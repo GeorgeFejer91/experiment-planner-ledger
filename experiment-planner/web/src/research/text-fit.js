@@ -41,7 +41,9 @@ function fitElement(element) {
   if (width <= 0 || height <= 0) return;
 
   const rootSize = number(view.getComputedStyle(element.ownerDocument.documentElement).fontSize, 16);
-  const preferred = number(element.dataset.fitTextPreferred, number(style.fontSize) / rootSize) * rootSize;
+  const preferred = element.dataset.fitTextPreferred === "inherit"
+    ? number(view.getComputedStyle(element.parentElement).fontSize, rootSize)
+    : number(element.dataset.fitTextPreferred, number(style.fontSize) / rootSize) * rootSize;
   const min = number(element.dataset.fitTextMin, 0.75) * rootSize;
   const maxLines = Math.max(1, Number.parseInt(element.dataset.fitTextLines ?? "1", 10) || 1);
   const sourceSize = number(style.fontSize, preferred);

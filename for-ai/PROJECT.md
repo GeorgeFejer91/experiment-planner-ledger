@@ -82,3 +82,19 @@ GitHub verified PUBLIC visibility and a pending write invitation for
 [`afourcade`](https://github.com/afourcade). He must accept the invitation;
 pending status is not active write access. No product code changed.
 Future product changes and publication follow matching session authorization.
+
+## Flubber settings layout — 2026-11-11
+
+- [x] Fit the settings companion with Pretext and the stretch accordion layout.
+  Headless Chrome passed 196 layout cases from 320×480 portrait and 568×360
+  landscape through 800×780, including the native 540×520 frame and long
+  color labels. Checked the header and footer anchors, spacing, and tab focus.
+- [x] Verified 28 cases connected to the live browser Planner, including square,
+  custom-grid, and continuous response modes. Text-spacing overrides passed 42
+  cases at 540×520, 320×660, and 800×780. At 320×520, the densest sections still
+  need more height with all spacing overrides applied.
+- [ ] Verify the updated companion in the installed Windows WebView.
+
+All 1,132 Node tests and both frontend builds passed. Local browser evidence is
+in `.for-ai-local/flubber-layout/`.
+The local branch `codex/flubber-settings-layout` is based on `0054b07`.

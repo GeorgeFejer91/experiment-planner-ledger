@@ -13,22 +13,28 @@ const root = document.querySelector("#preview-window-app");
 if (!(root instanceof HTMLElement)) throw new Error("Preview window root is missing.");
 
 root.innerHTML = `<main class="planner-preview-window-shell">
-  <header class="flubber-settings-header"><h1 data-fit-text data-fit-text-preferred="1" data-fit-text-min="0.85">Flubber Settings</h1><div class="planner-preview-window-actions"><button id="preview-trial-open" type="button" aria-label="Trial layout" title="Trial layout"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M5 13l3-3 2 2 3-4 2 3"/></svg></button><button id="preview-flubber-show" type="button" aria-label="Show feedback preview" title="Show feedback preview"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10c2.2-3 4.9-4.5 8-4.5s5.8 1.5 8 4.5c-2.2 3-4.9 4.5-8 4.5S4.2 13 2 10Z"/><circle cx="10" cy="10" r="2.2"/></svg></button><button id="preview-window-minimize" type="button" aria-label="Minimize Flubber settings" title="Minimize" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 14.5h12"/></svg></button></div></header>
+  <header class="flubber-settings-header"><h1 data-fit-text data-fit-text-preferred="inherit" data-fit-text-min="0.85">Flubber Settings</h1><div class="planner-preview-window-actions"><button id="preview-legacy-open" type="button" aria-label="Legacy feedback settings" aria-haspopup="dialog" aria-controls="preview-legacy-dialog" hidden>Legacy</button><button id="preview-trial-open" type="button" aria-label="Trial layout" title="Trial layout"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M5 13l3-3 2 2 3-4 2 3"/></svg></button><button id="preview-flubber-show" type="button" aria-label="Show feedback preview" title="Show feedback preview"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10c2.2-3 4.9-4.5 8-4.5s5.8 1.5 8 4.5c-2.2 3-4.9 4.5-8 4.5S4.2 13 2 10Z"/><circle cx="10" cy="10" r="2.2"/></svg></button><button id="preview-window-minimize" type="button" aria-label="Minimize Flubber settings" title="Minimize" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 14.5h12"/></svg></button></div></header>
   <div class="flubber-settings-display" aria-label="Feedback display"></div>
   <nav class="flubber-settings-tabs" role="tablist" aria-label="Flubber settings">
-    <button id="settings-tab-appearance" type="button" role="tab" aria-label="Appearance" aria-controls="preview-settings-panel" data-settings-tab="appearance" aria-selected="true"><span class="flubber-tab-icon" aria-hidden="true">◐</span><span data-fit-text data-fit-text-preferred="0.84" data-fit-text-min="0.75">Look</span></button>
-    <button id="settings-tab-colors" type="button" role="tab" aria-label="Colors" aria-controls="preview-settings-panel" data-settings-tab="colors" aria-selected="false" tabindex="-1"><span class="flubber-tab-icon" aria-hidden="true">◉</span><span data-fit-text data-fit-text-preferred="0.84" data-fit-text-min="0.75">Colors</span></button>
-    <button id="settings-tab-input" type="button" role="tab" aria-label="Input" aria-controls="preview-settings-panel" data-settings-tab="input" aria-selected="false" tabindex="-1"><span class="flubber-tab-icon" aria-hidden="true">⌘</span><span data-fit-text data-fit-text-preferred="0.84" data-fit-text-min="0.75">Input</span></button>
-    <button id="settings-tab-response" type="button" role="tab" aria-label="Response" aria-controls="preview-settings-panel" data-settings-tab="response" aria-selected="false" tabindex="-1"><span class="flubber-tab-icon" aria-hidden="true">↔</span><span data-fit-text data-fit-text-preferred="0.84" data-fit-text-min="0.75">Response</span></button>
-    <button id="settings-tab-advanced" type="button" role="tab" aria-label="Advanced" aria-controls="preview-settings-panel" data-settings-tab="advanced" aria-selected="false" tabindex="-1"><span class="flubber-tab-icon" aria-hidden="true">⚙</span><span data-fit-text data-fit-text-preferred="0.84" data-fit-text-min="0.75">More</span></button>
+    <button id="settings-tab-appearance" type="button" role="tab" aria-label="Look and appearance" aria-controls="preview-settings-panel" data-settings-tab="appearance" aria-selected="true" data-fit-text data-fit-text-preferred="inherit">Look</button>
+    <button id="settings-tab-colors" type="button" role="tab" aria-label="Colors" aria-controls="preview-settings-panel" data-settings-tab="colors" aria-selected="false" tabindex="-1" data-fit-text data-fit-text-preferred="inherit">Colors</button>
+    <button id="settings-tab-input" type="button" role="tab" aria-label="Input" aria-controls="preview-settings-panel" data-settings-tab="input" aria-selected="false" tabindex="-1" data-fit-text data-fit-text-preferred="inherit">Input</button>
+    <button id="settings-tab-response" type="button" role="tab" aria-label="Response" aria-controls="preview-settings-panel" data-settings-tab="response" aria-selected="false" tabindex="-1" data-fit-text data-fit-text-preferred="inherit">Response</button>
+    <button id="settings-tab-advanced" type="button" role="tab" aria-label="More settings" aria-controls="preview-settings-panel" data-settings-tab="advanced" aria-selected="false" tabindex="-1" data-fit-text data-fit-text-preferred="inherit">More</button>
   </nav>
   <div class="flubber-settings-detail-nav" hidden><label for="preview-input-section" hidden>Input</label><select id="preview-input-section" hidden><option value="device">Device</option><option value="bindings">Bindings</option><option value="test">Live test</option></select><label for="preview-detail-section" hidden>Controls</label><select id="preview-detail-section" hidden><option value="outline">Outline</option><option value="grid">Grid</option><option value="palette">Other colors</option><option value="motion">Motion mapping</option><option value="legacy">Legacy layout</option></select><select id="preview-detail-mapping" aria-label="Motion property" hidden></select></div>
   <div id="preview-settings-panel" class="planner-preview-window-content" role="tabpanel" aria-labelledby="settings-tab-appearance" tabindex="0"><p class="empty-state">Connecting to the Experiment Planner…</p></div>
   <footer>
     <p id="preview-window-status" role="status" aria-live="polite">Waiting for the Experiment Planner…</p>
-    <button id="preview-window-confirm" type="button" data-fit-text data-fit-text-preferred="0.85" data-fit-text-min="0.75" disabled>Confirm settings</button>
+    <button id="preview-window-confirm" type="button" data-fit-text data-fit-text-preferred="inherit" data-fit-text-min="0.75" disabled>Confirm settings</button>
   </footer>
 </main>
+<dialog id="preview-legacy-dialog" aria-labelledby="preview-legacy-title" aria-describedby="feedback-settings-version">
+  <div class="dialog-content">
+    <h2 id="preview-legacy-title">Legacy feedback settings</h2>
+  </div>
+  <form method="dialog" class="dialog-actions"><button type="submit" autofocus>Close</button></form>
+</dialog>
 <dialog id="preview-trial-dialog" class="preview-trial-dialog" aria-labelledby="preview-trial-title">
   <header><h2 id="preview-trial-title">Trial layout preview</h2><button id="preview-trial-close" type="button">Close</button></header>
   <p>Visual rehearsal of one authored video and feedback placement. No video playback, input sampling or recording occurs here.</p>
@@ -54,7 +60,12 @@ let trialPreview = null;
 let colorPicker = null;
 let currentState = null;
 let contentControls = [];
+let contentMirrors = [];
+const legacyDialog = root.querySelector("#preview-legacy-dialog");
+const legacyButton = root.querySelector("#preview-legacy-open");
+legacyButton.addEventListener("click", () => legacyDialog.showModal());
 const textFitter = createBoundedTextFitter(root);
+window.addEventListener("resize", textFitter.refresh);
 const status = root.querySelector("#preview-window-status");
 const confirmButton = root.querySelector("#preview-window-confirm");
 const targetOrigin = window.location.origin === "null" ? "*" : window.location.origin;
@@ -75,8 +86,20 @@ function ensureContent(markup) {
   const content = root.querySelector(".planner-preview-window-content");
   content.innerHTML = markup;
   contentControls = [...content.querySelectorAll(CONTROL_SELECTOR)];
+  contentMirrors = [...content.querySelectorAll([
+    "[data-response-preview-panel]", "[data-preview-grid-square]", "[data-preview-grid-custom]",
+    "[data-preview-repeat-settings]", "[data-color-anchor-label]", "[data-color-anchor-swatch]",
+    "[data-preview-mode-label]",
+    "[data-preview-tile-status]", "[data-preview-input-availability]", "#feedback-settings-version",
+  ].join(","))];
+  legacyDialog.querySelector(".dialog-content").append(content.querySelector("#feedback-settings-version"));
+  legacyDialog.querySelector(".dialog-actions").prepend(content.querySelector("#feedback-upgrade-v2"));
   const displayModes = content.querySelector(".preview-header-controls");
   if (displayModes) root.querySelector(".flubber-settings-display").append(displayModes);
+  for (const button of root.querySelectorAll(".preview-segmented-control button")) {
+    button.dataset.fitText = "";
+    button.dataset.fitTextPreferred = "inherit";
+  }
   content.querySelector(".preview-controls-scroll")?.removeAttribute("tabindex");
   const mappingSelect = root.querySelector("#preview-detail-mapping");
   for (const details of content.querySelectorAll("#preview-advanced-settings [data-mapping]")) {
@@ -210,21 +233,21 @@ function applyControls(snapshot = {}) {
   }
   const color = root.querySelector("#preview-color-hex");
   if (color instanceof HTMLInputElement) colorPicker?.setColor(color.value);
-  const mirrors = [...(root.querySelector("[data-feedback-window-content]")?.querySelectorAll([
-    "[data-response-preview-panel]", "[data-preview-grid-square]", "[data-preview-grid-custom]",
-    "[data-preview-repeat-settings]", "[data-color-anchor-label]", "[data-color-anchor-swatch]",
-    "[data-preview-mode-label]",
-    "[data-preview-tile-status]", "[data-preview-input-availability]", "#feedback-settings-version",
-  ].join(",")) ?? [])];
-  for (let index = 0; index < Math.min(mirrors.length, snapshot.mirrors?.length ?? 0); index += 1) {
-    const element = mirrors[index];
+  for (let index = 0; index < Math.min(contentMirrors.length, snapshot.mirrors?.length ?? 0); index += 1) {
+    const element = contentMirrors[index];
     const state = snapshot.mirrors[index];
     element.hidden = state.hidden;
-    element.textContent = state.text;
+    // Response and grid mirrors also contain the live controls indexed above.
+    if (!element.childElementCount && element.textContent !== state.text) element.textContent = state.text;
     for (const [name, value] of Object.entries(state.attributes ?? {})) {
       if (value === null) element.removeAttribute(name);
       else element.setAttribute(name, value);
     }
+  }
+  legacyButton.hidden = root.querySelector("#feedback-upgrade-v2")?.hidden !== false;
+  if (legacyButton.hidden && legacyDialog.open) {
+    legacyDialog.close();
+    root.querySelector('[role="tab"][aria-selected="true"]')?.focus();
   }
 }
 
@@ -376,6 +399,7 @@ window.addEventListener("beforeunload", () => {
   simulator?.destroy();
   trialPreview?.destroy();
   colorPicker?.destroy();
+  window.removeEventListener("resize", textFitter.refresh);
   textFitter.destroy();
   post("closed");
   channel?.close();
