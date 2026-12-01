@@ -24,8 +24,9 @@ cargo check --locked --manifest-path native/Cargo.toml --no-default-features
 
 Run Cargo serially. Native executable, hidden CLI, installed media save/reopen,
 visual geometry, accessibility, error recovery and installer checks require
-their own evidence. The standing laptop verification authorization below supplies
-opt-in for its required desktop checks; other desktop actions need matching authorization.
+their own evidence. The standing visual verification and laptop installation
+instructions below authorize their required desktop checks. Other desktop
+actions need matching authorization.
 Headless checks may inspect generated UI; they do not qualify an installed app.
 
 The extracted Node suite covers Planner and shared contract modules. Monorepo
@@ -35,6 +36,22 @@ outside this repository. Their exclusion does not establish a pass.
 Use VERIFIED, PARTIAL, BLOCKED or NOT RUN for the named scope. Builds and unit
 tests never prove participant playback, physical timing, recording or release
 readiness. Historical source receipts are not fresh extraction results.
+
+## Visual verification after UI edits
+
+Every UI edit requires fresh visual verification before completion, including
+small CSS and on-screen text changes. Use `uncodixfy-pretext` for HTML and
+WebView layout and follow the [UI layout verification contract](../docs/ui-layout.md#verification-on-every-affected-ui-path).
+Inspect the rendered result and measure the affected geometry in the browser or
+Tauri WebView for each affected target. For major desktop UI edits, include the
+edited flow in the installed laptop app after the update below.
+
+Fix any clipping, unintended overflow, overlap, or loss of readable text or
+controls, then repeat the affected checks. Record the surfaces, window sizes,
+states and results in `PROJECT.md`. Keep inspected screenshots and measurement
+receipts under `.for-ai-local/`. If a required target or visual check is
+unavailable, record the exact blocker and leave that check incomplete. Builds,
+unit tests, accessibility trees and Pretext predictions cannot establish visual fit.
 
 ## Laptop installation after major edits
 

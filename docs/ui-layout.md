@@ -262,6 +262,25 @@ does not itself accept a phase or alter the final JSON.
 
 ## Verification on every affected UI path
 
+After every UI edit, exercise the affected path in the running browser or Tauri
+WebView for each shipped target it affects. Capture and inspect current
+screenshots after fonts and layout settle. Include the most constrained state
+and representative normal and expanded states. Check the actual DOM geometry
+alongside the images:
+
+- For bounded text, confirm the shared Pretext fitter measures the loaded font
+  against the available inner box. Check rendered width, height, line count,
+  and access to the full required text at the readable minimum.
+- For stretch accordions, check minimum, normal and expanded sizes, including
+  narrow/tall and wide/short cases and both sides of any affected breakpoint.
+  Open the affected groups and their densest state. Verify header and footer
+  anchors, stable group order, adjacent label and input pairs, and that surplus
+  space goes between groups. Check that the bounded panel has no scrollbars.
+- For overflow, compare `scrollWidth` with `clientWidth` and `scrollHeight`
+  with `clientHeight` on the affected panel, shell and document as applicable.
+  Check text and control bounds for clipping and overlap, including where CSS
+  hides overflow. Preserve the existing policy for intentionally scrolling areas.
+
 Check short/long English and German labels, paths/unbroken IDs, accents/emoji;
 resize width **and height**, move the same component into another container,
 hide/reveal it, change its string, and load a font late. Verify shrink **and
@@ -272,8 +291,7 @@ Use [W3C Resize Text](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.ht
 and [Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) as checks,
 not a reason to cancel zoom by shrinking text again.
 
-Test resulting geometry/behavior in the browser and Tauri WebView, not exact
-prose, filenames or fixed screenshots. A docs change does not prove a fitter is
-installed or every existing element has been migrated. When implementing, add
-one focused behavioral regression check to the existing test tools, wire the
-shared helper into the affected surfaces, and report what was actually run.
+When implementing, add one focused behavioral regression check to the existing
+test tools and wire the shared helper into the affected surfaces. Use screenshots
+as evidence of visual inspection and geometry assertions for regression checks.
+Follow the [For-AI completion and evidence rules](../for-ai/VERIFICATION.md#visual-verification-after-ui-edits).

@@ -150,3 +150,12 @@ requested. Pre-existing skill edits and Windows-install notes remain untouched.
 
 Instruction-only change on `codex/grid-zero-axes`, starting from `c650ac8`.
 No product changes, installation, push or merge required for this instruction edit.
+
+## Standing visual verification instruction — 2026-12-01
+
+- [x] Required rendered inspection and measurement after every UI edit for
+  Pretext fitting, stretch accordions where used, and overflow prevention.
+  Major desktop UI edits include the changed flow in the installed laptop app.
+  Verified the instruction links and passed For-AI context and whitespace checks.
+
+Instruction-only change on `codex/grid-zero-axes`, starting from `88768e2`.

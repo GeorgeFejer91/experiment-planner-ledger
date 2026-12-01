@@ -8,8 +8,9 @@
    Follow the shared skill baseline in `SKILLS.md`.
 3. Preserve user work and distinguish pre-existing failures from regressions.
 4. Apply YAGNI: check the existing owner before adding anything.
-5. Implement one bounded outcome and verify it proportionately. After every
-   major product edit, complete the [laptop installation and launch](VERIFICATION.md#laptop-installation-after-major-edits)
+5. Implement one bounded outcome and verify it proportionately. After every UI
+   edit, complete [rendered visual verification](VERIFICATION.md#visual-verification-after-ui-edits).
+   After every major product edit, complete the [laptop installation and launch](VERIFICATION.md#laptop-installation-after-major-edits)
    before reporting completion.
 6. Review the diff for accidental scope, secrets, generated output, and stale
    context.

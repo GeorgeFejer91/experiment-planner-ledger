@@ -8,5 +8,6 @@ Direct session instructions take precedence.
 - Never silently substitute experiment settings or publish participant data.
 - Reuse existing owners and adapters; keep raw native invocation confined to them.
 - Read the sibling boundary before changing shared authoring or recipe contracts.
+- After every UI edit, complete [rendered visual verification](for-ai/VERIFICATION.md#visual-verification-after-ui-edits) for Pretext fitting, stretch accordions where used, and overflow.
 - After every major product edit, install and launch the updated app on the user's laptop; follow [the standing verification rule](for-ai/VERIFICATION.md#laptop-installation-after-major-edits).
 - Update the active checklist in for-ai/PROJECT.md with actual evidence.
