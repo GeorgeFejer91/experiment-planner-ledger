@@ -32,6 +32,11 @@ pub(crate) use controlled_geometry::RunnerVideoBindingV3;
 const MAX_SCAN_DEPTH: usize = 16;
 const MAX_SCAN_FILES: usize = 10_000;
 const VIDEO_EXTENSIONS: &[&str] = &["mp4", "webm", "mov", "m4v", "avi", "mkv"];
+pub(crate) const PLAYABLE_VIDEO_IMPORT_EXTENSIONS: &[&str] = &[
+    "mp4", "m4v", "mov", "webm", "mkv", "avi", "mpg", "mpeg", "mpe", "ts", "m2ts", "mts", "vob",
+    "wmv", "asf", "flv", "f4v", "ogv", "ogg", "ogm", "3gp", "3g2", "mxf", "dv", "rm", "rmvb",
+    "nut",
+];
 const MAX_PROTOCOL_CHUNK: u64 = 8 * 1024 * 1024;
 const MAX_QUESTIONNAIRE_SOURCE_BYTES: usize = 5 * 1024 * 1024;
 const WORKSPACE_LIBRARY_NAMES: [&str; 4] = ["stimuli", "settings", "outputs", "recovery"];
@@ -1058,19 +1063,60 @@ impl WorkspaceService {
         workspace_id: &str,
         selections: Vec<PathBuf>,
     ) -> ResearchResult<RescanResult> {
-        let destination = self.with_workspace(workspace_id, |root, _| {
-            let libraries = validate_workspace_libraries(root)?;
-            Ok(libraries.package_assets)
-        })?;
-        let mut sources = collect_import_videos(selections)?;
+        self.import_selected_paths(workspace_id, selections, false)
+    }
+
+    pub fn import_playable_paths(
+        &self,
+        workspace_id: &str,
+        selections: Vec<PathBuf>,
+    ) -> ResearchResult<RescanResult> {
+        self.import_selected_paths(workspace_id, selections, true)
+    }
+
+    fn import_selected_paths(
+        &self,
+        workspace_id: &str,
+        selections: Vec<PathBuf>,
+        prepare_for_playback: bool,
+    ) -> ResearchResult<RescanResult> {
+        self.with_workspace(workspace_id, |_, _| Ok(()))?;
+        let accepts_video = if prepare_for_playback {
+            is_playable_import_video
+        } else {
+            is_video
+        };
+        let mut sources = collect_import_videos(selections, accepts_video)?;
         sources.sort_by(|left, right| {
             left.relative_path
                 .cmp(&right.relative_path)
                 .then_with(|| left.source.cmp(&right.source))
         });
         sources.dedup();
-        for source in sources {
-            import_planner_video(&source, &destination)?;
+        let publish = |source: &ImportedVideo| {
+            self.with_workspace(workspace_id, |root, _| {
+                let libraries = validate_workspace_libraries(root)?;
+                import_planner_video(source, &libraries.package_assets)
+            })
+        };
+        if prepare_for_playback {
+            let staging =
+                std::env::temp_dir().join(format!("affect-video-import-{}", Uuid::new_v4()));
+            fs::create_dir(&staging).map_err(CommandError::io)?;
+            let result = (|| {
+                let prepared = sources
+                    .into_iter()
+                    .enumerate()
+                    .map(|(index, source)| {
+                        prepare_html_video_import(source, &staging.join(format!("{index}.mp4")))
+                    })
+                    .collect::<ResearchResult<Vec<_>>>()?;
+                prepared.iter().try_for_each(publish)
+            })();
+            let _ = fs::remove_dir_all(staging);
+            result?;
+        } else {
+            sources.iter().try_for_each(publish)?;
         }
         self.rescan_planner_videos(workspace_id)
     }
@@ -2321,6 +2367,8 @@ fn ffprobe_video(path: &Path) -> ResearchResult<FfprobeOutput> {
     let output = Command::new(video_tool("AFFECT_RESEARCH_FFPROBE", "ffprobe"))
         .arg("-v")
         .arg("error")
+        .arg("-protocol_whitelist")
+        .arg("file")
         .arg("-print_format")
         .arg("json")
         .arg("-show_streams")
@@ -2393,11 +2441,17 @@ fn convert_video_for_html(source: &Path, target: &Path) -> ResearchResult<()> {
         .ok_or_else(|| CommandError::forbidden("A converted video has no containing folder."))?;
     let staging = parent.join(format!(".{}.html-video.mp4", Uuid::new_v4()));
     let output = Command::new(video_tool("AFFECT_RESEARCH_FFMPEG", "ffmpeg"))
+        .arg("-nostdin")
+        .arg("-xerror")
+        .arg("-abort_on")
+        .arg("empty_output_stream")
         .arg("-y")
+        .arg("-protocol_whitelist")
+        .arg("file")
         .arg("-i")
         .arg(source)
         .arg("-map")
-        .arg("0:v:0")
+        .arg("0:V:0")
         .arg("-map")
         .arg("0:a?")
         .arg("-vf")
@@ -2454,10 +2508,18 @@ fn bounded_process_message(bytes: &[u8]) -> String {
 }
 
 fn is_video(path: &Path) -> bool {
+    has_video_extension(path, VIDEO_EXTENSIONS)
+}
+
+fn is_playable_import_video(path: &Path) -> bool {
+    has_video_extension(path, PLAYABLE_VIDEO_IMPORT_EXTENSIONS)
+}
+
+fn has_video_extension(path: &Path, extensions: &[&str]) -> bool {
     path.extension()
         .and_then(|extension| extension.to_str())
         .is_some_and(|extension| {
-            VIDEO_EXTENSIONS
+            extensions
                 .iter()
                 .any(|allowed| extension.eq_ignore_ascii_case(allowed))
         })
@@ -2712,7 +2774,10 @@ struct ImportedVideo {
     relative_path: String,
 }
 
-fn collect_import_videos(selections: Vec<PathBuf>) -> ResearchResult<Vec<ImportedVideo>> {
+fn collect_import_videos(
+    selections: Vec<PathBuf>,
+    accepts_video: fn(&Path) -> bool,
+) -> ResearchResult<Vec<ImportedVideo>> {
     let mut videos = Vec::new();
     let mut queue = VecDeque::new();
     for selection in selections {
@@ -2727,7 +2792,7 @@ fn collect_import_videos(selections: Vec<PathBuf>) -> ResearchResult<Vec<Importe
             .canonicalize()
             .map_err(|_| CommandError::forbidden("An imported selection is unavailable."))?;
         if canonical.is_file() {
-            if is_video(&canonical) {
+            if accepts_video(&canonical) {
                 let name = canonical.file_name().ok_or_else(|| {
                     CommandError::forbidden("An imported video name is unavailable.")
                 })?;
@@ -2763,7 +2828,7 @@ fn collect_import_videos(selections: Vec<PathBuf>) -> ResearchResult<Vec<Importe
             let relative_path = portable_import_relative_path(&Path::new(&prefix).join(name))?;
             if metadata.is_dir() {
                 queue.push_back((path, relative_path, depth + 1));
-            } else if metadata.is_file() && is_video(&path) {
+            } else if metadata.is_file() && accepts_video(&path) {
                 videos.push(ImportedVideo {
                     source: path,
                     relative_path,
@@ -2782,6 +2847,53 @@ fn collect_import_videos(selections: Vec<PathBuf>) -> ResearchResult<Vec<Importe
         ));
     }
     Ok(videos)
+}
+
+fn prepare_html_video_import(
+    source: ImportedVideo,
+    prepared: &Path,
+) -> ResearchResult<ImportedVideo> {
+    let probe = ffprobe_video(&source.source)?;
+    if html_video_ready(&source.source, &probe) {
+        let output = Command::new(video_tool("AFFECT_RESEARCH_FFMPEG", "ffmpeg"))
+            .args([
+                "-nostdin",
+                "-v",
+                "error",
+                "-xerror",
+                "-abort_on",
+                "empty_output_stream",
+            ])
+            .args(["-protocol_whitelist", "file", "-i"])
+            .arg(&source.source)
+            .args(["-map", "0:V:0", "-map", "0:a?", "-f", "null", "-"])
+            .output()
+            .map_err(|error| {
+                CommandError::forbidden(format!(
+                    "ffmpeg is required to validate imported video ({error})."
+                ))
+            })?;
+        if !output.status.success() {
+            return Err(CommandError::unsupported_source(format!(
+                "Could not decode {}: {}",
+                source.relative_path,
+                bounded_process_message(&output.stderr)
+            )));
+        }
+        return Ok(source);
+    }
+    let relative_path = format!("{}_converted.mp4", source.relative_path);
+    let relative_path = portable_import_relative_path(Path::new(&relative_path))?;
+    convert_video_for_html(&source.source, prepared)?;
+    if !html_video_ready(prepared, &ffprobe_video(prepared)?) {
+        return Err(CommandError::unsupported_source(
+            "The playback copy did not satisfy the HTML video contract.",
+        ));
+    }
+    Ok(ImportedVideo {
+        relative_path,
+        source: prepared.to_owned(),
+    })
 }
 
 fn import_planner_video(source: &ImportedVideo, destination: &Path) -> ResearchResult<()> {
@@ -3578,6 +3690,98 @@ mod tests {
         );
         drop(guard);
         fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    #[ignore = "requires FFmpeg and the generated Runner video format corpus"]
+    fn planner_playable_import_prepares_the_real_format_matrix() {
+        let corpus = std::env::var_os("AFFECT_VIDEO_FORMAT_STRESS_CORPUS")
+            .map(PathBuf::from)
+            .expect("set AFFECT_VIDEO_FORMAT_STRESS_CORPUS to the generated corpus");
+        let root = temporary_directory("playable-import");
+        let service = WorkspaceService::new(root.join("app-data")).unwrap();
+        let workspace = root.join("workspace");
+        fs::create_dir(&workspace).unwrap();
+        let workspace_id = service
+            .select(workspace.clone())
+            .unwrap()
+            .workspace_id
+            .unwrap();
+        let output_directory = workspace.join("assets/stimuli");
+        let a_valid_video = root.join("a-valid.mp4");
+        let broken_video = root.join("z-truncated.mp4");
+        let valid_bytes = fs::read(corpus.join("h264-aac.mp4")).unwrap();
+        fs::write(&a_valid_video, &valid_bytes).unwrap();
+        fs::write(&broken_video, &valid_bytes[..valid_bytes.len() / 2]).unwrap();
+        assert!(html_video_ready(
+            &broken_video,
+            &ffprobe_video(&broken_video).unwrap()
+        ));
+        assert!(service
+            .import_playable_paths(&workspace_id, vec![a_valid_video, broken_video])
+            .is_err());
+        assert!(fs::read_dir(&output_directory).unwrap().next().is_none());
+        let sources = fs::read_dir(corpus)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.is_file() && is_playable_import_video(path))
+            .filter(|path| {
+                !path
+                    .file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .ends_with("-prepared.mp4")
+            })
+            .collect::<Vec<_>>();
+        assert!(
+            sources.len() >= 26,
+            "the complete source matrix is required"
+        );
+        let original_identities = sources
+            .iter()
+            .map(|path| hash_file(path).unwrap())
+            .collect::<Vec<_>>();
+        let import = service
+            .import_playable_paths(&workspace_id, sources.clone())
+            .unwrap();
+        assert_eq!(import.stimuli.len(), sources.len());
+        assert!(import
+            .stimuli
+            .iter()
+            .all(|stimulus| matches!(stimulus.mime_type.as_str(), "video/mp4" | "video/x-m4v")));
+        let prepared = workspace.join("assets/stimuli");
+        for path in &sources {
+            let original_probe = ffprobe_video(path).unwrap();
+            let file_name = path.file_name().unwrap();
+            let output = if html_video_ready(path, &original_probe) {
+                let dest = prepared.join(file_name);
+                assert_eq!(hash_file(path).unwrap(), hash_file(&dest).unwrap());
+                dest
+            } else {
+                prepared.join(format!("{}_converted.mp4", file_name.to_string_lossy()))
+            };
+            assert!(html_video_ready(&output, &ffprobe_video(&output).unwrap()));
+        }
+        assert_eq!(
+            original_identities,
+            sources
+                .iter()
+                .map(|path| hash_file(path).unwrap())
+                .collect::<Vec<_>>()
+        );
+        let repeated = service
+            .import_playable_paths(&workspace_id, sources)
+            .unwrap();
+        assert_eq!(repeated.stimuli.len(), import.stimuli.len());
+        if let Some(output) = std::env::var_os("AFFECT_VIDEO_FORMAT_STRESS_PREPARED_OUTPUT") {
+            let output = PathBuf::from(output);
+            fs::create_dir(&output).unwrap();
+            for entry in fs::read_dir(prepared).unwrap() {
+                let entry = entry.unwrap();
+                fs::copy(entry.path(), output.join(entry.file_name())).unwrap();
+            }
+        }
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

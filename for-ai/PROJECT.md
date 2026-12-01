@@ -82,3 +82,14 @@ GitHub verified PUBLIC visibility and a pending write invitation for
 [`afourcade`](https://github.com/afourcade). He must accept the invitation;
 pending status is not active write access. No product code changed.
 Future product changes and publication follow matching session authorization.
+
+## Desktop video imports — 2026-12-01
+
+- [x] Prepare H.264 playback copies during explicit desktop import. Keep
+  original media in place and use the exact curated bytes in future recipes.
+- [x] Match the Classic native import implementation byte for byte. All 1,132
+  Ledger Node tests and both frontend builds passed.
+- [x] On Windows, imported and reimported all 30 sources. A batch containing
+  a malformed MP4 published no files. The 30 final outputs match the exact
+  bytes played in the [Runner format matrix](https://github.com/GeorgeFejer91/experiment-runner/blob/main/docs/video-format-compatibility.md).
+  All 30 ordinary native workspace tests passed.
