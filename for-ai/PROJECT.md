@@ -130,8 +130,13 @@ PowerShell treated the unsigned-build warning as an error. Local branch
   320×480, 568×360, 540×520 and 800×780, plus keyboard/pointer selection and
   the Affect Grid preview description. The screenshot was visually inspected.
   Evidence: `.for-ai-local/feedback-options/` and the adjacent build/test logs.
-- [ ] Verify the changed selector in the installed Windows WebView; no installer
-  was built or installed for this change.
+- [x] Built and installed the updated unsigned Windows x64 NSIS package from
+  `3872f37`; installer exited 0. Installed bytes match the release executable
+  apart from Tauri's expected NSIS marker. Launched the installed app without
+  a console and verified its responsive process and Windows WebView controls:
+  Flubber and Affect Grid are present, with no Face button. Native receipts and
+  accessibility evidence are in `.for-ai-local/feedback-options/`. Native visual
+  geometry was not requalified.
 
 Local changes started from `7351ff6` on `codex/grid-zero-axes`; no push or merge
 requested. Pre-existing skill edits and Windows-install notes remain untouched.
