@@ -20,6 +20,25 @@ experiment format. See [extraction provenance](docs/extraction.json).
 Ledger uses ordered planning sheets and separate Flubber preview/settings windows.
 The UI is a design tool; previews do not record research measurements.
 
+### Desktop video imports
+
+Install FFmpeg and make `ffmpeg` and `ffprobe` available on PATH before opening
+the desktop Planner. Managed installs can set `AFFECT_RESEARCH_FFMPEG` and
+`AFFECT_RESEARCH_FFPROBE` to the executable paths.
+
+Use **Add video files** or **Add video folder**. The importer copies
+compatible H.264 MP4/M4V files byte for byte. It prepares other supported
+inputs as H.264 MP4 playback copies, with AAC for audio where present. The
+curated copy keeps the original filename with `_converted.mp4` appended.
+Each file in a batch must decode before the Planner publishes the copies.
+Source files stay in their selected locations. Preview the imported copy
+before saving a recipe. The saved recipe binds the bytes the Runner will play.
+
+The desktop picker includes common source families such as MOV, WebM, MKV,
+AVI, MPEG program and transport streams, WMV, FLV, Ogg video, 3GP, MXF, DV,
+RealMedia and NUT. Compatibility depends on FFmpeg decoding the selected
+video and WebView2 verifying the prepared copy.
+
 ## Develop
 
 Node >=22.12, pnpm and Git are required. Native builds additionally require the
