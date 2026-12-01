@@ -109,5 +109,13 @@ The local branch `codex/flubber-settings-layout` is based on `0054b07`.
   transparent feedback on light, dark and grey backgrounds. Evidence:
   `.for-ai-local/grid-zero-axes/`.
 
-Installed Windows WebView visual check: NOT RUN. Local branch
+- [x] Built and installed the updated unsigned Windows x64 NSIS package from
+  `a1cd114`; installer exited 0. Installed executable matches the release build
+  apart from Tauri's expected NSIS bundle marker. Launched without a console;
+  process is responsive and Windows UI Automation confirms the loaded Planner
+  and seven-layer navigation. Receipts are in the same local evidence directory.
+
+Native screenshot verification: BLOCKED by window-capture timeouts; the browser
+visual checks above passed. Packaging succeeded under PowerShell 7 after Windows
+PowerShell treated the unsigned-build warning as an error. Local branch
 `codex/grid-zero-axes` is based on `33a3c3a`; no push or merge requested.
