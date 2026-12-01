@@ -98,3 +98,16 @@ Future product changes and publication follow matching session authorization.
 All 1,132 Node tests and both frontend builds passed. Local browser evidence is
 in `.for-ai-local/flubber-layout/`.
 The local branch `codex/flubber-settings-layout` is based on `0054b07`.
+
+## 2D Grid zero axes — 2026-12-01
+
+- [x] Emphasize both zero axes with a white cross and dark border in the
+  shared feedback surface, retaining the cross in continuous and stepwise modes.
+- [x] VERIFIED: 30 focused preview tests, `pnpm desktop:build`, and
+  `pnpm build:pages` passed. Headless Chrome passed 108 combinations of three
+  display sizes, square/rectangular grids, both response modes, and colored or
+  transparent feedback on light, dark and grey backgrounds. Evidence:
+  `.for-ai-local/grid-zero-axes/`.
+
+Installed Windows WebView visual check: NOT RUN. Local branch
+`codex/grid-zero-axes` is based on `33a3c3a`; no push or merge requested.

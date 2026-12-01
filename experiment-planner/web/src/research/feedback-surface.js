@@ -28,6 +28,8 @@ export function previewOverlayMarkup({ includeFace = false } = {}) {
         <line data-preview-grid-line class="preview-grid-lines" x1="0" y1="25" x2="100" y2="25"></line>
         <line data-preview-grid-line class="preview-grid-lines" x1="0" y1="50" x2="100" y2="50"></line>
         <line data-preview-grid-line class="preview-grid-lines" x1="0" y1="75" x2="100" y2="75"></line>
+        <path d="M50 0V100M0 50H100" fill="none" stroke="#111310" stroke-width="4" vector-effect="non-scaling-stroke"></path>
+        <path d="M50 0V100M0 50H100" fill="none" stroke="#ffffff" stroke-width="2" vector-effect="non-scaling-stroke"></path>
         <rect data-preview-grid-outline class="preview-grid-outline" x="0.5" y="0.5" width="99" height="99" fill="none"></rect>
         <circle data-preview-grid-cursor class="preview-grid-cursor" cx="50" cy="50" r="4"></circle>
       </svg>
