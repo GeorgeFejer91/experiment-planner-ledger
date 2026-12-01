@@ -4291,7 +4291,7 @@ body[data-planner-preview-window][data-native-window="true"] #preview-window-app
 }
 #preview-window-app .flubber-settings-display .preview-header-controls,
 #preview-window-app .flubber-settings-display .preview-feedback-modes { width: 100%; }
-#preview-window-app .flubber-settings-display .preview-feedback-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#preview-window-app .flubber-settings-display .preview-feedback-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #preview-window-app .flubber-settings-display .preview-feedback-modes button { min-width: 0; }
 #preview-window-app .flubber-settings-tabs {
   grid-row: 3;

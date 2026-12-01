@@ -332,7 +332,7 @@ export function createResearchPreview(root, options = {}) {
     }
     stage.setAttribute(
       "aria-label",
-      `${studio ? `${outputMode === "grid" ? "2D Grid" : outputMode === "face" ? "Responsive Face" : "Classic Flubber"} design preview.` : "Visual feedback preview."} Position ${Math.round(state.position.x * 100)} percent across and ${Math.round(state.position.y * 100)} percent down. ${state.lockPosition ? "Position locked." : "Pointer dragging is available; keyboard users can set the two normalized position fields."}`,
+      `${studio ? `${outputMode === "grid" ? "Affect Grid" : outputMode === "face" ? "Responsive Face" : "Classic Flubber"} design preview.` : "Visual feedback preview."} Position ${Math.round(state.position.x * 100)} percent across and ${Math.round(state.position.y * 100)} percent down. ${state.lockPosition ? "Position locked." : "Pointer dragging is available; keyboard users can set the two normalized position fields."}`,
     );
     root.querySelectorAll("[data-preview-x]").forEach((output) => { output.textContent = formatCoordinate(state.x); });
     root.querySelectorAll("[data-preview-y]").forEach((output) => { output.textContent = formatCoordinate(state.y); });

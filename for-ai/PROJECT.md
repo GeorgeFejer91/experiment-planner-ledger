@@ -119,3 +119,19 @@ Native screenshot verification: BLOCKED by window-capture timeouts; the browser
 visual checks above passed. Packaging succeeded under PowerShell 7 after Windows
 PowerShell treated the unsigned-build warning as an error. Local branch
 `codex/grid-zero-axes` is based on `33a3c3a`; no push or merge requested.
+
+## Visual feedback choices — 2026-12-01
+
+- [x] Offer only Flubber and Affect Grid in the feedback selector, with two
+  equal-width buttons. Rename grid status and accessible preview descriptions.
+  Preserve the saved `grid` token and existing `procedural-face` recipe support.
+- [x] VERIFIED: all 1,132 Node tests passed; both frontend builds passed.
+  Headless Chrome checked both labels with the existing Pretext fitter at
+  320×480, 568×360, 540×520 and 800×780, plus keyboard/pointer selection and
+  the Affect Grid preview description. The screenshot was visually inspected.
+  Evidence: `.for-ai-local/feedback-options/` and the adjacent build/test logs.
+- [ ] Verify the changed selector in the installed Windows WebView; no installer
+  was built or installed for this change.
+
+Local changes started from `7351ff6` on `codex/grid-zero-axes`; no push or merge
+requested. Pre-existing skill edits and Windows-install notes remain untouched.

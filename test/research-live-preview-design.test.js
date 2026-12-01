@@ -64,7 +64,7 @@ const studioMarkup = between(
   '<div class="preview-coordinates preview-coordinate-receipt"',
 );
 
-test("Flubber settings offer exactly three ordered feedback modes with one selected", () => {
+test("Flubber settings offer only Flubber and Affect Grid with one selected", () => {
   assert.match(settingsMarkup, /id="preview-flubber-release"[^>]*aria-label="Release Flubber into the preview"[^>]*aria-pressed="false"/u);
   assert.doesNotMatch(settingsMarkup.match(/<header class="preview-header"[\s\S]*?<\/header>/u)?.[0] ?? "", /binding-capture-dialog/u);
   const buttons = [...settingsMarkup.matchAll(
@@ -77,8 +77,7 @@ test("Flubber settings offer exactly three ordered feedback modes with one selec
 
   assert.deepEqual(buttons, [
     { mode: "flubber", pressed: "true", label: "Flubber" },
-    { mode: "grid", pressed: "false", label: "2D Grid" },
-    { mode: "face", pressed: "false", label: "Face" },
+    { mode: "grid", pressed: "false", label: "Affect Grid" },
   ]);
   assert.equal(buttons.filter(({ pressed }) => pressed === "true").length, 1);
   assert.equal(count(runMarkup, /\bdata-feedback-preview-mode=/gu), 0);
@@ -487,7 +486,7 @@ test("the application projects successor settings to Setup and invalidates saved
   assert.match(appSource, /createPreviewResponseSimulator\(\{[\s\S]*?previewDesignPoint = \{ x: point\.x, y: point\.y \};[\s\S]*?projectDesignPreview\(\)/u);
   assert.match(appSource, /if \(previewFlubberReleased && feedbackSettingsVersion === 2\) \{\s*previewReleasedPosition = \{ x: position\.x, y: position\.y \};\s*projectDesignPreview\(\);\s*return;\s*\}/u);
   assert.match(appSource, /if \(target\.id === "preview-flubber-release"\) \{[\s\S]*?feedbackPreviewMode = "flubber";[\s\S]*?previewFlubberReleased = true;[\s\S]*?announce\("Flubber released in the preview\. Drag it inside the preview field\."\)/u);
-  assert.match(appSource, /if \(\["flubber", "grid", "face"\]\.includes\(target\.dataset\.feedbackPreviewMode\)\) \{[\s\S]*?previewFlubberReleased = false;/u);
+  assert.match(appSource, /if \(\["flubber", "grid"\]\.includes\(target\.dataset\.feedbackPreviewMode\)\) \{[\s\S]*?previewFlubberReleased = false;/u);
   assert.match(
     appSource,
     /previewResponseSimulator\?\.configure\(\{[\s\S]*?mode: responsePreviewMode,[\s\S]*?fullSpanDurationMs:[\s\S]*?\.\.\.\(dimensions \?\? \{\}\),[\s\S]*?holdRule:[\s\S]*?repeatDelayMs:/u,

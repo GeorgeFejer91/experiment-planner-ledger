@@ -1302,7 +1302,7 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
     const modeLabel = query("[data-preview-mode-label]");
     if (modeLabel) {
       modeLabel.textContent = feedbackPreviewMode === "grid"
-        ? "2D Grid"
+        ? "Affect Grid"
         : feedbackPreviewMode === "face" ? "Responsive Face" : "Classic Flubber";
     }
     const simulatorHelp = query("#preview-response-simulator-help");
@@ -5515,7 +5515,7 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
       announce("Flubber released in the preview. Drag it inside the preview field.");
       return;
     }
-    if (["flubber", "grid", "face"].includes(target.dataset.feedbackPreviewMode)) {
+    if (["flubber", "grid"].includes(target.dataset.feedbackPreviewMode)) {
       if (feedbackSettingsVersion !== 2) return;
       packageEditRevision += 1;
       feedbackPreviewMode = target.dataset.feedbackPreviewMode;
@@ -5523,7 +5523,7 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
       previewReleasedPosition = { x: 0.5, y: 0.5 };
       refreshProjection();
       schedulePlanRefresh();
-      announce(`${feedbackPreviewMode === "grid" ? "2D Grid" : feedbackPreviewMode === "face" ? "Procedural Face" : "Classic Flubber"} selected for the experiment.`);
+      announce(`${feedbackPreviewMode === "grid" ? "Affect Grid" : "Classic Flubber"} selected for the experiment.`);
       return;
     }
     if (["continuous", "stepwise"].includes(target.dataset.responsePreviewMode)) {

@@ -58,7 +58,7 @@ function receiveData(data) {
     stage.dataset.displayMode = data.state.displayMode;
     preview.update({ ...data.state,
       lockPosition: true, position: { x: 0.5, y: 0.5 }, sizePercent: 100 });
-    const mode = data.state.displayMode === "grid" ? "2D Grid"
+    const mode = data.state.displayMode === "grid" ? "Affect Grid"
       : data.state.displayMode === "face" ? "Face" : "Flubber";
     stage.setAttribute("aria-label", `${mode} preview. Drag with the pointer or move with arrow keys.`);
   }

@@ -213,8 +213,7 @@ function feedbackSection() {
         <button id="preview-flubber-release" class="preview-flubber-release" type="button" aria-label="Release Flubber into the preview" aria-pressed="false" title="Release Flubber into the preview"><span aria-hidden="true"></span></button>
         <div class="preview-segmented-control preview-feedback-modes" role="group" aria-label="Feedback display mode, saved with experiment">
           <button type="button" data-feedback-preview-mode="flubber" aria-pressed="true">Flubber</button>
-          <button type="button" data-feedback-preview-mode="grid" aria-pressed="false">2D Grid</button>
-          <button type="button" data-feedback-preview-mode="face" aria-pressed="false">Face</button>
+          <button type="button" data-feedback-preview-mode="grid" aria-pressed="false">Affect Grid</button>
         </div>
       </div>
     </header>

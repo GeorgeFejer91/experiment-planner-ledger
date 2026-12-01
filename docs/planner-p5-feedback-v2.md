@@ -13,6 +13,10 @@ The renderer identities are `flubber`, `grid`, and `procedural-face`; the last
 identifies only this project's existing procedural SVG. No historical Face,
 Photoatlas, camera, participant-image or inference feature is restored.
 
+The Ledger's feedback selector offers **Flubber** and **Affect Grid**. Face is
+no longer offered as a button; existing `procedural-face` recipes retain their
+saved renderer when reopened. Affect Grid retains the saved `grid` identity.
+
 ## Ownership and fields
 
 Every field below is required, including the inactive alternative settings that
@@ -23,7 +27,7 @@ successor fields into a legacy document.
 | Current controls | Saved field | Units and allowed values |
 | --- | --- | --- |
 | Input device and four direction/axis bindings | `input` | Exact existing `InputBindingV1`; all nine presets and custom bindings retain their original tokens, uniqueness and N/A validation |
-| Flubber / 2D Grid / Face buttons | `presentation.renderer` | `flubber`, `grid`, `procedural-face`; sole current output selection |
+| Flubber / Affect Grid buttons | `presentation.renderer` | `flubber`, `grid`; `procedural-face` remains readable for existing recipes; sole current output selection |
 | Hide Visual Feedback | `visual.hideFeedback` | Boolean; suppresses all selected feedback paint |
 | Transparency | `visual.transparency` | Fraction 0–1; editor displays percent |
 | Show outline / outline thickness | `visual.flubber.showOutline`, `.outlineThickness` | Boolean; 0–20 CSS px, non-scaling stroke |
