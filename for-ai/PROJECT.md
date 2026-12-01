@@ -140,3 +140,13 @@ PowerShell treated the unsigned-build warning as an error. Local branch
 
 Local changes started from `7351ff6` on `codex/grid-zero-axes`; no push or merge
 requested. Pre-existing skill edits and Windows-install notes remain untouched.
+
+## Standing laptop verification instruction — 2026-12-01
+
+- [x] Added the user's continuing requirement to install and launch the updated
+  app on the laptop after every major product edit. `AGENTS.md` and the working
+  loop route to the canonical rule in `VERIFICATION.md`; documentation-only
+  changes do not trigger a reinstall. For-AI context and whitespace checks passed.
+
+Instruction-only change on `codex/grid-zero-axes`, starting from `c650ac8`.
+No product changes, installation, push or merge required for this instruction edit.

@@ -24,7 +24,8 @@ cargo check --locked --manifest-path native/Cargo.toml --no-default-features
 
 Run Cargo serially. Native executable, hidden CLI, installed media save/reopen,
 visual geometry, accessibility, error recovery and installer checks require
-their own evidence. Do not operate the user's live desktop without opt-in.
+their own evidence. The standing laptop verification authorization below supplies
+opt-in for its required desktop checks; other desktop actions need matching authorization.
 Headless checks may inspect generated UI; they do not qualify an installed app.
 
 The extracted Node suite covers Planner and shared contract modules. Monorepo
@@ -34,6 +35,30 @@ outside this repository. Their exclusion does not establish a pass.
 Use VERIFIED, PARTIAL, BLOCKED or NOT RUN for the named scope. Builds and unit
 tests never prove participant playback, physical timing, recording or release
 readiness. Historical source receipts are not fresh extraction results.
+
+## Laptop installation after major edits
+
+Standing user instruction: after every major product edit, build and install the
+updated Windows app on the user's laptop, launch the installed executable, and
+verify that its Planner window loads and responds before reporting completion.
+This is continuing authorization for the local build, installation, launch and
+necessary desktop smoke checks; do not ask for the same permission again.
+
+Major edits include meaningful changes to UI, behavior, native or domain logic,
+dependencies, or packaging. Apply this gate to each completed substantial change,
+not each intermediate file save. Documentation-only and trivial text edits do
+not require reinstalling the app.
+
+Run the relevant checks first, then build a fresh installer from the changed
+source using the locked dependencies and existing local installation setup.
+Update the existing laptop installation and preserve researcher files, saved
+settings and unsaved work. Verify the installed binary against the built artifact,
+accounting for Tauri's bundle marker, and check the edited user flow where possible.
+Record the source commit, installer result, installed artifact and launch evidence
+in `PROJECT.md`; keep detailed receipts in ignored `.for-ai-local/`.
+If build, installation, launch or laptop access fails, report the exact blocker
+and leave this gate incomplete. State any limits of native visual verification;
+browser checks alone do not prove the installed app was updated or launched.
 
 ## Current evidence — 2026-11-04
 
