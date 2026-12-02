@@ -203,8 +203,11 @@ remains open.
   confirmed the same existing workspace that the previous build rejected.
   The original video bytes matched. Inspected WebView rendering and measured
   heading fit and page bounds for Workspace & Libraries and the next layer.
-- [ ] Update and relaunch the installed app once the user's open Ledger
-  session is closed. NSIS would otherwise forcibly terminate that session.
+- [x] After the user closed Ledger, installed the update (NSIS exit 0) and
+  matched the installed executable to the build apart from its NSIS marker.
+  The installed app reopened the same test workspace and confirmed P1,
+  opening Languages & Study Assets. A normal launch remained open and
+  responsive with all seven Ledger sections.
 
 The local source fix is `2ffc07f` on `codex/grid-zero-axes`. The built installer,
 screenshots and test receipts are under the build target and
