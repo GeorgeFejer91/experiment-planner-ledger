@@ -219,3 +219,12 @@ screenshots and test receipts are under the build target and
   and six of six confirmations, with Review & Export open. Default layout
   confirmation also passed in the browser with synthetic catalogue geometry.
   The earlier failure message was unavailable and the source was unchanged.
+
+## Review & Export media preparation — 2026-12-02
+
+- [x] Observed the installed Ledger stop before the save dialog because
+  `ffprobe` was missing. Added the existing local FFmpeg and ffprobe binaries
+  and their licence to the Ledger installation directory with the user's
+  session still open. Verified the installed app found them there without PATH
+  configuration and prepared two synthetic MP4s without converting either.
+  Evidence: `.for-ai-local/review-export/`.
