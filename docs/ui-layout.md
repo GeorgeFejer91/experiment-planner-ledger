@@ -262,8 +262,8 @@ does not itself accept a phase or alter the final JSON.
 
 ## Verification on every affected UI path
 
-After every UI edit, exercise the affected path in the running browser or Tauri
-WebView for each shipped target it affects. Capture and inspect current
+For UI edits that require visual verification, exercise the affected path in
+the running browser or Tauri WebView for each shipped target. Capture and inspect current
 screenshots after fonts and layout settle. Include the most constrained state
 and representative normal and expanded states. Check the actual DOM geometry
 alongside the images:

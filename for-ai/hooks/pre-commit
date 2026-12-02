@@ -1,0 +1,2 @@
+#!/bin/sh
+exec node for-ai/scripts/check-ui-evidence.mjs

@@ -159,3 +159,15 @@ No product changes, installation, push or merge required for this instruction ed
   Verified the instruction links and passed For-AI context and whitespace checks.
 
 Instruction-only change on `codex/grid-zero-axes`, starting from `88768e2`.
+
+## UI verification enforcement — 2026-12-02
+
+- [x] Enabled the local Git pre-commit hook in the laptop checkout. It requires
+  fresh screenshots and geometry for staged UI changes, or a staged-change
+  skip with a specific reason for a minor UI edit. The repository workflow
+  still requires installed laptop verification for major desktop UI edits.
+- [x] VERIFIED: all 1,133 Node tests and the For-AI context and whitespace
+  checks passed. The hook test exercised real commits with missing, stale,
+  altered and valid evidence, plus accepted and stale skips.
+
+Workflow-only change on `codex/grid-zero-axes`, starting from `7d2e4bb`.

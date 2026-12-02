@@ -39,9 +39,9 @@ readiness. Historical source receipts are not fresh extraction results.
 
 ## Visual verification after UI edits
 
-Every UI edit requires fresh visual verification before completion, including
-small CSS and on-screen text changes. Use `uncodixfy-pretext` for HTML and
-WebView layout and follow the [UI layout verification contract](../docs/ui-layout.md#verification-on-every-affected-ui-path).
+UI edits require fresh visual verification before completion unless they qualify
+for the minor-edit skip below. Use `uncodixfy-pretext` for HTML and WebView layout
+and follow the [UI layout verification contract](../docs/ui-layout.md#verification-on-every-affected-ui-path).
 Inspect the rendered result and measure the affected geometry in the browser or
 Tauri WebView for each affected target. For major desktop UI edits, include the
 edited flow in the installed laptop app after the update below.
@@ -52,6 +52,38 @@ states and results in `PROJECT.md`. Keep inspected screenshots and measurement
 receipts under `.for-ai-local/`. If a required target or visual check is
 unavailable, record the exact blocker and leave that check incomplete. Builds,
 unit tests, accessibility trees and Pretext predictions cannot establish visual fit.
+
+The local pre-commit hook checks staged Planner frontend and desktop window
+files. Enable it once in a checkout with `git config --local core.hooksPath for-ai/hooks`.
+Stage the changed UI, run `node for-ai/scripts/check-ui-evidence.mjs start` with
+all affected targets (`browser`, `webview`, or `installed-laptop`), then run the
+visual checks. Use `installed-laptop` for major desktop UI edits. Record the
+inspected screenshots and measurements with
+`node for-ai/scripts/check-ui-evidence.mjs record .for-ai-local/<task>/review.json`.
+The manifest has a `checks` array. Use this shape for each checked state:
+
+```json
+{
+  "checks": [{
+    "target": "webview", "surface": "Flubber settings", "state": "Compact response settings",
+    "width": 540, "height": 520, "inspected": true,
+    "pretext": "pass", "accordion": "pass", "overflow": "pass",
+    "screenshot": "compact.png", "measurements": "geometry.json"
+  }]
+}
+```
+
+Artifact paths are relative to the manifest. Use `not-applicable` for Pretext or
+accordion only when the check has no such surface. Generate the PNG and JSON
+after starting the run. The hook rejects changed UI or evidence after recording.
+It checks the receipts. Visual inspection and target selection remain the
+reviewer's responsibility.
+
+For a fast, minor UI edit whose impact is cosmetic, run
+`node for-ai/scripts/check-ui-evidence.mjs skip "<specific reason>"` after staging.
+Record the reason in `PROJECT.md`. The skip is tied to that staged UI and does
+not apply to edits that affect text fit, layout, responsive behavior, accordions,
+or overflow. Major edits still require the laptop installation below.
 
 ## Laptop installation after major edits
 
