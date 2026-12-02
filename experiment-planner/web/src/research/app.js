@@ -3056,6 +3056,7 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
   }
 
   function renderPools() {
+    renderStimulusLibrary();
     const container = query("#condition-pools");
     if (!(container instanceof HTMLElement)) return;
     const blocks = experimentDocument?.definition.blocks ?? [];
@@ -3064,7 +3065,6 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
       empty.className = "empty-state";
       empty.textContent = "Load experiment.json to inspect its declared blocks.";
       container.replaceChildren(empty);
-      renderStimulusLibrary();
       renderCoverage();
       return;
     }
@@ -3112,7 +3112,6 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
     }));
     const summary = query("#pool-mode-summary");
     if (summary) summary.textContent = `${blocks.length} externally declared block${blocks.length === 1 ? "" : "s"} · order may differ by participant.`;
-    renderStimulusLibrary();
     renderCoverage();
   }
 

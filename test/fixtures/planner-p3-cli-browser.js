@@ -32,6 +32,9 @@ try {
   for (let i = 0; i < 200 && ui.getWorkspaceContributionSnapshot().pending; i++) await wait();
   const source = ui.getWorkspaceContributionSnapshot();
   check("synthetic P1 boundary became ready", !source.pending);
+  equal("published videos replace the Workspace & Libraries empty state",
+    [...root.querySelectorAll("#stimulus-library-table .video-location-id")].map(cell => cell.textContent),
+    sample.workspace.videoCatalogue.entries.map(entry => entry.annotationId));
   await ui.setStimulusOrderCatalogue(source);
   ui.openSetupSection("stimuli"); await wait(150);
   const editor = createStimulusOrderEditor({ root: { querySelector: () => null, querySelectorAll: () => [] }, operate: async () => { throw Error("No file side effect allowed"); } });
