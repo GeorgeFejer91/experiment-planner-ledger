@@ -171,3 +171,23 @@ Instruction-only change on `codex/grid-zero-axes`, starting from `88768e2`.
   altered and valid evidence, plus accepted and stale skips.
 
 Workflow-only change on `codex/grid-zero-axes`, starting from `7d2e4bb`.
+
+## Workspace & Libraries video imports — 2026-12-02
+
+- [x] Reproduced the empty list on the previous Windows build after the picker
+  copied and verified a synthetic MP4. Ledger now refreshes the library even
+  when the legacy condition-pools panel is absent.
+- [x] All 1,133 Node tests, the 129-check Planner browser qualification with the
+  catalogue regression, and both frontend builds passed. Inspected populated
+  library screenshots and verified Pretext heading fit, pagination and overflow
+  at 900×640, 1280×860 and 1480×960 in Chrome and the installed Windows WebView.
+- [x] Built and installed the unsigned x64 NSIS update for the source in
+  `6ef6416`. Setup exited 0 and the installed executable matched the release
+  build apart from the NSIS marker. Imported one MP4 and a nested MP4 via the
+  two Windows pickers in an isolated workspace. Both appeared in the library
+  and matched the original bytes. A normal launch remained open and responsive
+  with all seven Ledger sections.
+
+Evidence: `.for-ai-local/video-import/`. The fix is local on
+`codex/grid-zero-axes`; the real-media recipe comparison between both Planners
+remains open.
