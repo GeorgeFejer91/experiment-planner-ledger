@@ -212,3 +212,10 @@ remains open.
 The local source fix is `2ffc07f` on `codex/grid-zero-axes`. The built installer,
 screenshots and test receipts are under the build target and
 `.for-ai-local/video-confirmation/`. No push or merge requested.
+
+## Screen & Layout confirmation follow-up — 2026-12-02
+
+- [x] Verified the open installed Ledger reported Screen & Layout confirmed
+  and six of six confirmations, with Review & Export open. Default layout
+  confirmation also passed in the browser with synthetic catalogue geometry.
+  The earlier failure message was unavailable and the source was unchanged.
