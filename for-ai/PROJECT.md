@@ -191,3 +191,21 @@ Workflow-only change on `codex/grid-zero-axes`, starting from `7d2e4bb`.
 Evidence: `.for-ai-local/video-import/`. The fix is local on
 `codex/grid-zero-axes`; the real-media recipe comparison between both Planners
 remains open.
+
+## Workspace & Libraries confirmation — 2026-12-02
+
+- [x] Reproduced the P1 error on the previous Windows build with a verified
+  3041.667 ms MP4. Normalize WebView durations to the recipe's existing
+  whole-millisecond representation after validating the decoded positions.
+- [x] All 30 Rust workspace tests, all 1,133 Node tests, Rust formatting and
+  both frontend builds passed. The new Windows build imported both test
+  videos, opened Languages & Study Assets after confirmation, and also
+  confirmed the same existing workspace that the previous build rejected.
+  The original video bytes matched. Inspected WebView rendering and measured
+  heading fit and page bounds for Workspace & Libraries and the next layer.
+- [ ] Update and relaunch the installed app once the user's open Ledger
+  session is closed. NSIS would otherwise forcibly terminate that session.
+
+The local source fix is `2ffc07f` on `codex/grid-zero-axes`. The built installer,
+screenshots and test receipts are under the build target and
+`.for-ai-local/video-confirmation/`. No push or merge requested.
