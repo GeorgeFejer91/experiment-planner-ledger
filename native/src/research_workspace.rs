@@ -2320,7 +2320,7 @@ fn logical_relative_path_for_asset(root: &Path, path: &Path) -> ResearchResult<S
 }
 
 fn ffprobe_video(path: &Path) -> ResearchResult<FfprobeOutput> {
-    let output = Command::new(video_tool("AFFECT_RESEARCH_FFPROBE", "ffprobe"))
+    let output = video_tool_command("AFFECT_RESEARCH_FFPROBE", "ffprobe")
         .arg("-v")
         .arg("error")
         .arg("-print_format")
@@ -2394,7 +2394,7 @@ fn convert_video_for_html(source: &Path, target: &Path) -> ResearchResult<()> {
         .parent()
         .ok_or_else(|| CommandError::forbidden("A converted video has no containing folder."))?;
     let staging = parent.join(format!(".{}.html-video.mp4", Uuid::new_v4()));
-    let output = Command::new(video_tool("AFFECT_RESEARCH_FFMPEG", "ffmpeg"))
+    let output = video_tool_command("AFFECT_RESEARCH_FFMPEG", "ffmpeg")
         .arg("-y")
         .arg("-i")
         .arg(source)
@@ -2439,11 +2439,28 @@ fn convert_video_for_html(source: &Path, target: &Path) -> ResearchResult<()> {
     replace_with_staging(&staging, target)
 }
 
-fn video_tool(environment_key: &str, fallback: &str) -> String {
-    std::env::var(environment_key)
-        .ok()
-        .filter(|value| !value.trim().is_empty())
-        .unwrap_or_else(|| fallback.to_owned())
+fn video_tool_command(environment_key: &str, tool: &str) -> Command {
+    let configured = std::env::var_os(environment_key)
+        .filter(|value| !value.to_string_lossy().trim().is_empty())
+        .map(PathBuf::from);
+    let program = configured.unwrap_or_else(|| {
+        let filename = format!("{tool}{}", std::env::consts::EXE_SUFFIX);
+        std::env::current_exe()
+            .ok()
+            .map(|executable| executable.with_file_name(filename))
+            .filter(|bundled| bundled.is_file())
+            .unwrap_or_else(|| PathBuf::from(tool))
+    });
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let mut command = Command::new(program);
+        command.creation_flags(CREATE_NO_WINDOW);
+        command
+    }
+    #[cfg(not(windows))]
+    Command::new(program)
 }
 
 fn bounded_process_message(bytes: &[u8]) -> String {

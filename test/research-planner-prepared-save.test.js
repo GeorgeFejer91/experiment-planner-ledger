@@ -8,6 +8,7 @@ import { createPlannerContributionRegistry } from "../experiment-planner/web/src
 import { capturePlannerRecipeInputPreparedFeedback } from "../experiment-planner/web/src/research/planner-recipe-capture.js";
 import { canonicalJson } from "../experiment-planner/web/src/research/canonical.js";
 import { compilePlannerRecipeV1, compilePlannerRecipeV2, parseSupportedPlannerRecipe } from "../experiment-planner/web/src/research/planner-recipe.js";
+import { compilePlannerAssetDocument } from "../experiment-planner/web/src/research/planner-recipe-assets.js";
 import { plannerRecipeV2Fixture } from "./fixtures/planner-recipe-v2-fixture.js";
 
 const legacySource = await readFile(new URL("./fixtures/planner-recipe-current-v1.canonical.json", import.meta.url), "utf8");
@@ -199,6 +200,23 @@ test("prepared capture rejects substituted feedback and expires permanently on a
   for (const segment of ["P1", "P2", "P3", "P4", "P6"]) await f.registry.accept(segment);
   assert.equal(captured.isCurrent(), false);
   assert.equal(captured.input.version, 1); assert.deepEqual(captured.input.segments.P5, legacy.segments.P5);
+});
+
+test("the current acquisition policy saves with older questionnaire contributions", async () => {
+  for (const recipe of [legacy, typed]) {
+    const f = await fixture({ recipe });
+    const options = { recipeId: recipe.recipeId, presentationTarget: recipe.presentationTarget,
+      policy: { ...recipe.policy, version: 2, acquisitionWindow: "fullAttempt" }, isCurrent: () => true };
+    const preparedFeedback = await f.registry.prepareAcceptance("P5", {
+      isCurrent: options.isCurrent, signal: new AbortController().signal,
+    });
+    const captured = capturePlannerRecipeInputPreparedFeedback(f.registry, { ...options, preparedFeedback });
+    const document = await compilePlannerAssetDocument(captured.input);
+    assert.equal(document.recipe.version, 6);
+    assert.deepEqual(document.recipe.policy, options.policy);
+    assert.deepEqual(document.resolvedRecipe.segments.P2.questionnaires.definitions, recipe.segments.P2.questionnaires.definitions);
+    assert.deepEqual(document.resolvedRecipe.segments.P2.questionnaires.modules, recipe.segments.P2.questionnaires.modules);
+  }
 });
 
 test("prepared save dispatch is single-use and successful exact retries do not write again", async () => {

@@ -1266,8 +1266,11 @@ export class NativeResearchRuntimeBridge {
               isCurrent: current,
               reportProgress: true,
             });
+            const projection = await this.root.researchUi.preparePlannerCatalogueProjection(publication.projection, { isCurrent: current });
+            if (!publication.isCurrent() || !projection.isCurrent()) throw new Error("The video catalogue changed during HTML video preparation.");
             publication.commit();
-            this.#dispatch(RESEARCH_UI_EVENTS.stimuliCatalogued, publication.projection);
+            projection.commit();
+            projection.afterCommit();
             receipt = { ...result, projection: publication.projection };
           } else if (operation === "export-library") {
             if (!["csv", "xlsx"].includes(payload.format) || (Object.hasOwn(payload, "catalogue") && payload.catalogue?.version !== 2)) throw new TypeError("Unsupported catalogue export format or version.");

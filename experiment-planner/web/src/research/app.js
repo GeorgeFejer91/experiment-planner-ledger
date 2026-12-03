@@ -10,7 +10,7 @@ import { prepareFormSourceStorage } from "./form-source-storage.js";
 import { withPlannerCore9 } from "./planner-authoring-core9.js";
 import { createPlannerCore9Composition } from "./planner-core9-composition.js";
 import { QUESTIONNAIRE_HOOKS_V3_ALGORITHM_VERSION, verifySupportedQuestionnaireRecipeContribution } from "./questionnaire-recipe-v2.js";
-import { capturePlannerRecipeInputPreparedFeedback, capturePlannerRecipeInputVersion, plannerRecipeVersionForContributions } from "./planner-recipe-capture.js";
+import { capturePlannerRecipeInputPreparedFeedback, capturePlannerRecipeInputVersion } from "./planner-recipe-capture.js";
 import { createXrLayoutEditor } from "./xr-layout-editor.js";
 import { createXrLayoutAuthoring } from "./xr-layout-authoring.js";
 import {
@@ -392,10 +392,7 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
     documentAdapter: {
       parseDocument: parseSupportedPlannerRecipe,
       compileDocument: compileSupportedRecipeDocument,
-      captureInput: (registry, options) => capturePlannerRecipeInputVersion(registry, {
-        ...options, version: plannerRecipeVersionForContributions(getWorkspaceContributionSnapshot().contribution,
-          getQuestionnaireRecipeContributionSnapshot().contribution),
-      }),
+      captureInput: (registry, options) => capturePlannerRecipeInputVersion(registry, { ...options, version: 6 }),
     },
     getDocument: () => experimentPackageDocument,
     canOperate: () => !researchUiDisposed && mode === "setup" && (!plannerAuthoringSession?.publishing
@@ -3806,8 +3803,6 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
       stimuli: videoRequests,
     });
     if (!isCurrent()) throw new Error("The workspace changed during HTML video preparation.");
-    await refreshVideoCatalogueContribution();
-    if (!isCurrent()) throw new Error("The workspace changed after HTML video preparation.");
     const sourceChanged = receipt.prepared.some((item) => (
       item.originalRelativePath !== item.preparedRelativePath
     ));
@@ -6392,6 +6387,21 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
       questionnaireContributionRevision++;
     }, afterCommit() { prepared.afterCommit(); clearParticipantLanguageSelection(); renderQuestionnaires(); } };
   }
+  async function preparePlannerCatalogueProjection(detail, { isCurrent }) {
+    const before = JSON.stringify(stimuli), pending = pendingWorkspaceRestore;
+    let committed = false;
+    const current = () => !committed && isCurrent() && JSON.stringify(stimuli) === before && pendingWorkspaceRestore === pending;
+    const next = catalogueRecords(detail);
+    const entries = pending?.contribution.videoCatalogue.version === 1
+      ? workspaceStimuliToVideoCatalogueEntriesV1(next) : workspaceStimuliToVideoCatalogueEntries(next);
+    const restored = pending ? await verifyWorkspaceRestoredVideoEntries(pending.contribution, entries) : null;
+    const prepared = await videoCatalogueProducer.preparePublication({ entries, restored }, { isCurrent: current });
+    return { isCurrent: () => current() && prepared.isCurrent(), result: { count: entries.length }, commit() {
+      if (!current()) throw new Error("Workspace media changed before publication.");
+      prepared.commit(); stimuli.splice(0, stimuli.length, ...next);
+      videoCatalogueRefreshGeneration++; pendingWorkspaceRestore = null; committed = true;
+    }, afterCommit() { prepared.afterCommit(); renderPools(); refreshProjection(); schedulePlanRefresh(); } };
+  }
   const prepareCore9 = createPlannerCore9Composition({
     nativeEffects: () => plannerNativeEffects, nativeWorkspace: () => plannerNativeWorkspace,
     async prepareWorkspace(detail, { isCurrent, signal }) {
@@ -6409,21 +6419,7 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
         videoCatalogueProducer.withdraw({ notify: false }); committed = true;
       }, afterCommit() { reset?.afterCommit(); videoCatalogueProducer.notifyChange(); projectWorkspaceReady(detail); } };
     },
-    async prepareCatalogue(detail, { isCurrent }) {
-      const before = JSON.stringify(stimuli), pending = pendingWorkspaceRestore;
-      let committed = false;
-      const current = () => !committed && isCurrent() && JSON.stringify(stimuli) === before && pendingWorkspaceRestore === pending;
-      const next = catalogueRecords(detail);
-      const entries = pending?.contribution.videoCatalogue.version === 1
-        ? workspaceStimuliToVideoCatalogueEntriesV1(next) : workspaceStimuliToVideoCatalogueEntries(next);
-      const restored = pending ? await verifyWorkspaceRestoredVideoEntries(pending.contribution, entries) : null;
-      const prepared = await videoCatalogueProducer.preparePublication({ entries, restored }, { isCurrent: current });
-      return { isCurrent: () => current() && prepared.isCurrent(), result: { count: entries.length }, commit() {
-        if (!current()) throw new Error("Workspace media changed before publication.");
-        prepared.commit(); stimuli.splice(0, stimuli.length, ...next);
-        videoCatalogueRefreshGeneration++; pendingWorkspaceRestore = null; committed = true;
-      }, afterCommit() { prepared.afterCommit(); renderPools(); refreshProjection(); schedulePlanRefresh(); } };
-    },
+    prepareCatalogue: preparePlannerCatalogueProjection,
     async prepareQuestionnaireImport(source, args, context) {
       if (!/^(?:[0-9a-f]{2})+$/u.test(source.bytesHex)) throw new TypeError("Malformed questionnaire source bytes.");
       const bytes = Uint8Array.from(source.bytesHex.match(/../gu), byte => Number.parseInt(byte, 16));
@@ -6571,6 +6567,7 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
 
   return Object.freeze({
     plannerAuthoringSession,
+    preparePlannerCatalogueProjection,
     connectPlannerNativeWorkspace(connection) {
       if (surface !== "tauri" || plannerNativeWorkspace || ["getWorkspaceId", "prepareWorkspace", "prepareCatalogue"].some(key => typeof connection?.[key] !== "function")) throw new TypeError("One native workspace owner is required.");
       plannerNativeWorkspace = connection;

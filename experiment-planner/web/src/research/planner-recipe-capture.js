@@ -91,7 +91,7 @@ export function capturePlannerRecipeInputPreparedFeedback(registry, {
     segments[segment] = segment === "P6" ? { status: "included", profile: structuredClone(snapshot.contribution) }
       : structuredClone(snapshot.contribution);
   }
-  const version = plannerRecipeVersionForContributions(segments.P1, segments.P2);
+  const version = policy?.version === 2 ? 6 : plannerRecipeVersionForContributions(segments.P1, segments.P2);
   const validate = captureStructure(version);
   const core = validate({ schema: PLANNER_RECIPE_SCHEMA, version, recipeId, presentationTarget,
     policy: structuredClone(policy), segments }, { integrity: false });

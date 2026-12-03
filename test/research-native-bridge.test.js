@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { requestStimulusAuthoring } from "../experiment-planner/web/src/research/stimulus-authoring-request.js";
 
 import {
   NativeResearchRuntimeBridge,
@@ -1463,6 +1464,10 @@ async function preparedBridgeFixture() {
       if (command === "research_native_media_capability") return nativeMediaCapability();
       if (command === "research_input_capability") return { nativeAuthorityReady: false, supportedPresets: [] };
       if (command === "research_rescan_stimuli") return structuredClone(scan);
+      if (command === "research_prepare_html_video_assets") return {
+        ...structuredClone(scan), checkedCount: 1,
+        prepared: [{ stimulusId: "one", title: "one.mp4", preparedRelativePath: "stimuli/one.mp4" }],
+      };
       if (command === "research_workspace_media_url") return {
         mediaGrantId: `grant-${payload.workspaceFileId}`,
         workspaceFileId: payload.workspaceFileId,
@@ -1539,6 +1544,29 @@ test("prepared catalogue uses existing sequential authority without early state/
   assert.equal(f.bridge.catalog.get("one").stimulus.title, "one.mp4");
   assert.equal(f.events.length, 0); assert.equal(f.progress.textContent, "unchanged");
   assert.throws(() => prepared.commit(), /stale|already committed/u);
+  f.bridge.destroy();
+});
+
+test("HTML video preparation publishes both catalogues before reporting success", async () => {
+  const f = await preparedBridgeFixture();
+  f.connector.prepareWorkspace(preparedWorkspaceReceipt()).commit();
+  const phases = [];
+  f.root.researchUi.preparePlannerCatalogueProjection = async (detail, { isCurrent }) => {
+    assert.equal(f.bridge.catalog.size, 0);
+    assert.equal(detail.items[0].stimulus.source.relativePath, "stimuli/one.mp4");
+    return {
+      isCurrent,
+      commit() {
+        assert.ok(f.bridge.catalog.has("one"));
+        phases.push("committed");
+      },
+      afterCommit() { phases.push("projected"); },
+    };
+  };
+  const receipt = await requestStimulusAuthoring(f.root, "prepare-html-video-assets", { stimuli: [] });
+  assert.equal(receipt.checkedCount, 1);
+  assert.deepEqual(phases, ["committed", "projected"]);
+  assert.deepEqual(f.events, []);
   f.bridge.destroy();
 });
 

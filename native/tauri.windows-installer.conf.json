@@ -1,0 +1,14 @@
+{
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "windows": {
+      "webviewInstallMode": {"type": "offlineInstaller"}
+    },
+    "externalBin": ["target/video-tools/ffmpeg", "target/video-tools/ffprobe"],
+    "resources": {
+      "target/video-tools/LICENSE": "video-tools/LICENSE",
+      "target/video-tools/README.txt": "video-tools/README.txt"
+    }
+  }
+}

@@ -246,3 +246,34 @@ screenshots and test receipts are under the build target and
   launched with all seven Ledger sections and both renamed companion
   windows. FFmpeg and ffprobe retained their existing hashes.
   Evidence: `.for-ai-local/feedback-window-install/`.
+
+## Windows runtime packaging and final JSON save — 2026-12-03
+
+- [x] Package FFmpeg and ffprobe 9.1 with the Windows x64 NSIS installer and
+  resolve them beside the installed Ledger executable. Verified the pinned
+  archive and all four tool and notice hashes. The generated NSIS script
+  includes the offline WebView2 runtime installer.
+- [x] Preserve confirmations when media references stay the same. Capture the
+  current acquisition policy in recipe v6 with or without questionnaires.
+  The 1,135 Node tests, Rust formatting, locked release build and static browser
+  build passed. The browser test saved and read back a Desktop screen recipe
+  with two synthetic videos and no questionnaires.
+- [x] In the Windows build, switching the variant to the converted video and
+  reconfirming the affected layers allowed Save to write the converted asset
+  reference. Converting a source changes the catalogue identity.
+- [x] Added the native dependency requirement to the shared For AI skill,
+  AffectTracker verification, and Ledger installer verification instructions.
+- [x] Installed the locked Windows build from `87381a4` plus the changes in
+  this entry. Setup exited 0. Its SHA-256 begins `47DC4D12BB28C0FC`, and the
+  installed executable matches the build apart from the Tauri NSIS marker.
+  Setup restored both tools to the app directory. Without either tool on PATH
+  or an override, the installed app probed MP4 and converted a synthetic WebM.
+- [x] From the installed app, saved and read back a Desktop screen recipe with
+  two synthetic MP4s and no questionnaires. All six confirmations remained
+  current. Inspected Review & Export at 900×640, 1280×860 and 1480×960 in the
+  installed WebView and Chrome. Pretext and overflow checks passed. Relaunched
+  the installed app with all seven Ledger sections visible and responsive.
+
+Local test receipts and screenshots are under `.for-ai-local/bundled-video-tools/`.
+This laptop already had WebView2. Installation of that offline payload on a
+fresh Windows system remains untested. The changes are local.

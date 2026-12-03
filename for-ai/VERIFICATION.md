@@ -85,6 +85,12 @@ Record the reason in `PROJECT.md`. The skip is tied to that staged UI and does
 not apply to edits that affect text fit, layout, responsive behavior, accordions,
 or overflow. Major edits still require the laptop installation below.
 
+## Windows installer dependencies
+
+Build the installer with `pnpm desktop:installer`. Verify FFmpeg and ffprobe
+from the installed Ledger with a clean PATH and no tool overrides. Test both
+probing a compatible MP4 and converting an input that requires it.
+
 ## Laptop installation after major edits
 
 The user has given standing authorization to build, install, launch, and verify

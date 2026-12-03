@@ -4,6 +4,7 @@ import { createQuestionnairePresentationV3 } from "./questionnaire-recipe-v2.js"
 import { readPlannerRecipeJsonBytes, exactRecipeObject, freezeRecipeValue, PLANNER_RECIPE_SEGMENTS } from "./planner-recipe-wire.js";
 import { PLANNER_ASSET_BUNDLE_SCHEMA } from "./planner-recipe-transport.js";
 import { plannerRecipePolicyV1FromV2, validatePlannerRecipePolicyV2 } from "./planner-recipe-policy.js";
+import { plannerRecipeVersionForContributions } from "./planner-recipe-capture.js";
 
 const encoder = new TextEncoder();
 const HASH = /^[a-f0-9]{64}$/u;
@@ -109,17 +110,16 @@ export async function externalizePlannerRecipe(document) {
 /** Fresh authored saves use the complete current semantic contract. Unchanged
  * loaded files bypass this compiler and keep their original schema and bytes. */
 export async function compilePlannerAssetDocument(input) {
+  let content = input;
+  let policy;
   if (input.version === 6) {
-    const policy = validatePlannerRecipePolicyV2(input.policy);
-    const legacy = structuredClone(input);
-    legacy.version = 4;
-    legacy.policy = plannerRecipePolicyV1FromV2(policy);
-    const recipe = await compilePlannerRecipeV4(legacy);
-    return externalizePlannerRecipeV6({ canonicalSourceText: fileText(recipe) }, policy);
+    policy = validatePlannerRecipePolicyV2(input.policy);
+    const version = plannerRecipeVersionForContributions(input.segments.P1, input.segments.P2);
+    content = { ...input, version: version === 6 ? 4 : version, policy: plannerRecipePolicyV1FromV2(policy) };
   }
-  const compile = ({ 1: compilePlannerRecipeV1, 2: compilePlannerRecipeV2, 3: compilePlannerRecipeV3, 4: compilePlannerRecipeV4 })[input.version];
+  const compile = ({ 1: compilePlannerRecipeV1, 2: compilePlannerRecipeV2, 3: compilePlannerRecipeV3, 4: compilePlannerRecipeV4 })[content.version];
   if (!compile) throw new TypeError("Unsupported authored recipe version.");
-  let recipe = await compile(input);
+  let recipe = await compile(content);
   if (recipe.version !== 4) {
     const { integrity, ...core } = structuredClone(recipe), p2 = core.segments.P2;
     core.version = 4; p2.version = 3; p2.questionnaires.algorithmVersion = "questionnaire-hooks-v4";
@@ -127,7 +127,8 @@ export async function compilePlannerAssetDocument(input) {
       p2.presentation.definitions.map(entry => entry.repeatLabelsEvery ?? 1));
     recipe = await compilePlannerRecipeV4(core);
   }
-  return externalizePlannerRecipe({ canonicalSourceText: fileText(recipe) });
+  const document = { canonicalSourceText: fileText(recipe) };
+  return policy ? externalizePlannerRecipeV6(document, policy) : externalizePlannerRecipe(document);
 }
 
 export async function externalizePlannerRecipeV6(document, policy) {

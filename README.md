@@ -36,10 +36,18 @@ pnpm build:pages
 pnpm planner:cli:build
 ```
 
-`desktop:build` builds the WebView frontend; it does not create an installer.
-`build:pages` creates an offline-capable static artifact in `dist-pages/`; this
-repository does not automatically deploy a website. Native installer release
-configuration is deliberately inactive pending separate identity/packaging checks.
+`desktop:build` builds the WebView frontend. `build:pages` creates an
+offline-capable static artifact in `dist-pages/`.
+
+On Windows x64, run `pnpm desktop:installer` to build the NSIS installer. Use
+`pnpm desktop:installer -NoSign` for an unsigned local test build. The build
+checks the SHA-256 of the pinned [FFmpeg 9.1 Essentials archive](https://github.com/GyanD/codexffmpeg/releases/tag/9.1).
+Setup includes the offline WebView2 runtime installer. The FFmpeg tools sit
+beside Ledger, with the upstream GPLv3
+licence and build notes in `video-tools/`. The tools work without a separate
+installation or PATH setup. Managed deployments can set
+`AFFECT_RESEARCH_FFMPEG` and `AFFECT_RESEARCH_FFPROBE` to explicit executable
+paths. Source-only builds also support tools on PATH.
 
 ## Boundaries and compatibility
 

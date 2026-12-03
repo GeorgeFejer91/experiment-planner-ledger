@@ -16,6 +16,7 @@
     "serve": "node scripts/serve-site.mjs",
     "desktop:dev": "vite --config experiment-planner/desktop/vite.config.js",
     "desktop:build": "vite build --config experiment-planner/desktop/vite.config.js && node scripts/verify-research-build.js desktop",
+    "desktop:installer": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-windows-installer.ps1",
     "desktop:preview": "vite preview --config experiment-planner/desktop/vite.config.js",
     "build:pages": "node scripts/build-research-pages.js && node scripts/verify-research-build.js pages",
     "planner:cli:build": "node scripts/build-planner-cli.js",
