@@ -87,27 +87,30 @@ or overflow. Major edits still require the laptop installation below.
 
 ## Laptop installation after major edits
 
-Standing user instruction: after every major product edit, build and install the
-updated Windows app on the user's laptop, launch the installed executable, and
-verify that its Planner window loads and responds before reporting completion.
-This is continuing authorization for the local build, installation, launch and
-necessary desktop smoke checks; do not ask for the same permission again.
+The user has given standing authorization to build, install, launch, and verify
+Ledger on their Windows laptop after every major product edit. The agent making
+the change runs this gate automatically as part of the same task.
 
 Major edits include meaningful changes to UI, behavior, native or domain logic,
-dependencies, or packaging. Apply this gate to each completed substantial change,
-not each intermediate file save. Documentation-only and trivial text edits do
-not require reinstalling the app.
+dependencies, or packaging. Apply the gate to each completed substantial change.
+Documentation-only and trivial text changes need installation when the user
+requests it.
 
-Run the relevant checks first, then build a fresh installer from the changed
-source using the locked dependencies and existing local installation setup.
-Update the existing laptop installation and preserve researcher files, saved
-settings and unsaved work. Verify the installed binary against the built artifact,
-accounting for Tauri's bundle marker, and check the edited user flow where possible.
-Record the source commit, installer result, installed artifact and launch evidence
-in `PROJECT.md`; keep detailed receipts in ignored `.for-ai-local/`.
-If build, installation, launch or laptop access fails, report the exact blocker
-and leave this gate incomplete. State any limits of native visual verification;
-browser checks alone do not prove the installed app was updated or launched.
+1. Run the relevant checks and package a fresh Windows installer from the
+   verified source using locked dependencies and the existing local setup.
+2. Update the existing Ledger installation in place. Preserve researcher files,
+   settings, and unsaved work. If the running app needs the user's attention to
+   save and close a draft, ask for that step and continue the update once cleared.
+3. Check the installed executable against the build, allowing Tauri's bundle
+   marker. Launch the installed executable and confirm that the Planner window
+   loads and responds. Exercise the edited flow where applicable and leave the
+   app running.
+4. Record the source commit, installer result, installed artifact, and launch
+   evidence in `PROJECT.md`. Store detailed receipts in ignored `.for-ai-local/`.
+
+The task is complete only when this gate passes. If a failure is recoverable,
+resolve it and retry. If installation, launch, or laptop access remains blocked,
+record the exact blocker and the pending check in `PROJECT.md` and report both.
 
 ## Current evidence — 2026-11-04
 

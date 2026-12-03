@@ -10,8 +10,9 @@
 4. Apply YAGNI: check the existing owner before adding anything.
 5. Implement one bounded outcome and verify it proportionately. For UI edits,
    follow the [visual verification gate](VERIFICATION.md#visual-verification-after-ui-edits).
-   After every major product edit, complete the [laptop installation and launch](VERIFICATION.md#laptop-installation-after-major-edits)
-   before reporting completion.
+   For every major product edit, carry the task automatically through the
+   [Windows installation and launch gate](VERIFICATION.md#laptop-installation-after-major-edits).
+   Verify the installed app and record the evidence before closing the task.
 6. Review the diff for accidental scope, secrets, generated output, and stale
    context.
 7. Update the active checklist with evidence, blockers, and the next concrete

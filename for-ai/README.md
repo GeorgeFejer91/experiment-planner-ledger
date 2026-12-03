@@ -13,6 +13,7 @@ actual state; historical receipts establish only their original tested scope.
 | Goal, architecture, resume/handoff | [PROJECT.md](PROJECT.md) |
 | Skill choice | [SKILLS.md](SKILLS.md) |
 | Build, test, qualification | [VERIFICATION.md](VERIFICATION.md) |
+| Complete a major product edit | [Required Windows installation and launch](VERIFICATION.md#laptop-installation-after-major-edits) |
 | Git/publication and session loop | [WORKFLOW.md](WORKFLOW.md) |
 | Product decisions and sibling relationship | [DECISIONS.md](DECISIONS.md) |
 | UI layout or text | [UI contract](../docs/ui-layout.md) |
