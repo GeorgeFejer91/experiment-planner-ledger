@@ -241,5 +241,9 @@ screenshots and test receipts are under the build target and
   buttons fit at 320×660, 900×640 and 1280×860. Windows UI Automation reported
   both new window titles. Evidence: `.for-ai-local/feedback-window-titles/`.
 
-Local on `codex/grid-zero-axes`. Verification ran from the build directory.
-The standing installation gate exempts this text-only change.
+- [x] Installed the Windows NSIS package from `75ffef7` on
+  `codex/grid-zero-axes`. Setup exited 0, and the installed executable
+  matches the build apart from Tauri's NSIS marker. The installed app
+  launched with all seven Ledger sections and both renamed companion
+  windows. FFmpeg and ffprobe retained their existing hashes.
+  Evidence: `.for-ai-local/feedback-window-install/`.
