@@ -107,7 +107,7 @@ export function createPlannerPreviewWindow({
       popup = features
         ? windowObject.open(url, "affect-planner-preview", features)
         : windowObject.open(url, "affect-planner-preview");
-      if (!popup) throw new Error("The Flubber settings window was blocked. Allow popups for this Planner and try again.");
+      if (!popup) throw new Error("The Visual Feedback Settings window was blocked. Allow popups for this Planner and try again.");
       popup.focus();
       return true;
     },

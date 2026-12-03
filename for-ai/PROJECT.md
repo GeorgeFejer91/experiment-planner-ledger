@@ -228,3 +228,18 @@ screenshots and test receipts are under the build target and
   session still open. Verified the installed app found them there without PATH
   configuration and prepared two synthetic MP4s without converting either.
   Evidence: `.for-ai-local/review-export/`.
+
+## Visual Feedback window titles — 2026-12-03
+
+- [x] Rename the two companion windows and their Ledger controls to Visual
+  Feedback Settings and Visual Feedback Preview. All 1,133 Node tests, both
+  frontend builds, Rust formatting and the locked Windows build passed.
+- [x] Inspected and measured 12 browser and four Windows WebView states. The
+  Settings title passed Pretext and fit alongside the header actions at
+  320×480, 568×360, 540×520 and 800×780. The settings panel retained its anchors
+  and fit without overflow in the tested Look and Response tabs. The Ledger
+  buttons fit at 320×660, 900×640 and 1280×860. Windows UI Automation reported
+  both new window titles. Evidence: `.for-ai-local/feedback-window-titles/`.
+
+Local on `codex/grid-zero-axes`. Verification ran from the build directory.
+The standing installation gate exempts this text-only change.

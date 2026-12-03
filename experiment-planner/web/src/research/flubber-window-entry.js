@@ -4,7 +4,7 @@ import { PLANNER_FLUBBER_CHANNEL, PLANNER_FLUBBER_SCHEMA } from "./planner-flubb
 
 const root = document.querySelector("#flubber-window-app");
 if (!(root instanceof HTMLElement)) throw new Error("Flubber preview root is missing.");
-root.innerHTML = `<div class="research-preview-stage flubber-only-stage" data-preview-variant="studio" role="img" aria-label="Draggable Flubber preview" tabindex="0">${previewOverlayMarkup({ includeFace: true })}</div>`;
+root.innerHTML = `<div class="research-preview-stage flubber-only-stage" data-preview-variant="studio" role="img" aria-label="Draggable Visual Feedback Preview" tabindex="0">${previewOverlayMarkup({ includeFace: true })}</div>`;
 const stage = root.firstElementChild;
 const preview = createResearchPreview(stage, {
   initialState: { displayMode: "flubber", sizePercent: 100, lockPosition: true },

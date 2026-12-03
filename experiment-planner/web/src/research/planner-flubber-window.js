@@ -38,7 +38,7 @@ export function createPlannerFlubberWindow({ windowObject, url, readState, showN
       if (showNative) return showNative();
       if (popup && !popup.closed) { popup.focus(); return; }
       popup = windowObject.open(url, "affect-planner-flubber", "popup,width=280,height=280");
-      if (!popup) throw new Error("The Flubber preview window was blocked. Allow popups for this Planner and try again.");
+      if (!popup) throw new Error("The Visual Feedback Preview window was blocked. Allow popups for this Planner and try again.");
       popup.focus();
     },
     update,

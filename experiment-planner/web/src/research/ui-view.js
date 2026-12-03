@@ -229,9 +229,9 @@ function ledgerFeedbackMarkup() {
   return `<section class="ledger-feedback-handoff" aria-labelledby="ledger-feedback-window-title">
     <div>
       <h3 id="ledger-feedback-window-title">Flubber</h3>
-      <output id="ledger-feedback-window-status" role="status" aria-live="polite">Connecting to the Flubber settings window…</output>
+      <output id="ledger-feedback-window-status" role="status" aria-live="polite">Connecting to the Visual Feedback Settings window…</output>
     </div>
-    <div class="ledger-feedback-actions"><button id="flubber-window-open" type="button">Show Flubber preview</button><button id="preview-window-open" type="button">Show Flubber settings</button></div>
+    <div class="ledger-feedback-actions"><button id="flubber-window-open" type="button">Show Visual Feedback Preview</button><button id="preview-window-open" type="button">Show Visual Feedback Settings</button></div>
   </section>`;
 }
 

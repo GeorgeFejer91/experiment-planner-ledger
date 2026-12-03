@@ -675,8 +675,8 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
         const status = query("#ledger-feedback-window-status");
         if (status) {
           status.textContent = connected
-            ? "Flubber settings window connected to this experiment draft."
-            : "Flubber settings window closed. Reopen it to edit or confirm feedback.";
+            ? "Visual Feedback Settings window connected to this experiment draft."
+            : "Visual Feedback Settings window closed. Reopen it to edit or confirm feedback.";
           status.classList.toggle("sr-only", connected);
         }
       },

@@ -253,7 +253,7 @@ fn launch(
                     "preview",
                     tauri::WebviewUrl::App("preview.html".into()),
                 )
-                .title("Flubber settings")
+                .title("Visual Feedback Settings")
                 .inner_size(540.0, 520.0)
                 .decorations(false)
                 .transparent(true)
@@ -290,7 +290,7 @@ fn launch(
                     "flubber",
                     tauri::WebviewUrl::App("flubber.html".into()),
                 )
-                .title("Flubber preview")
+                .title("Visual Feedback Preview")
                 .inner_size(260.0, 260.0)
                 .decorations(false)
                 .transparent(true)

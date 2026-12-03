@@ -154,8 +154,8 @@ test("both app surfaces end every ledger page with one confirmation or final-sav
       const action = id === "review" ? 'id="package-generate"' : `data-confirm-section="${id}"`;
       assert.ok(panel.includes(action));
     }
-    assert.match(markup, /id="preview-window-open"[^>]*>Show Flubber settings<\/button>/u);
-    assert.match(markup, /id="flubber-window-open"[^>]*>Show Flubber preview<\/button>/u);
+    assert.match(markup, /id="preview-window-open"[^>]*>Show Visual Feedback Settings<\/button>/u);
+    assert.match(markup, /id="flubber-window-open"[^>]*>Show Visual Feedback Preview<\/button>/u);
     assert.match(markup, /data-ledger-feedback-authority hidden/u);
     assert.match(markup, /id="ledger-feedback-window-title">Flubber</u);
   }

@@ -80,15 +80,21 @@ pub fn research_show_flubber(
         .app_handle()
         .get_webview_window("flubber")
         .ok_or_else(|| {
-            CommandError::new("flubber_unavailable", "The Flubber preview is unavailable.")
+            CommandError::new(
+                "flubber_unavailable",
+                "The Visual Feedback Preview window is unavailable.",
+            )
         })?;
     preview.show().map_err(|_| {
-        CommandError::new("flubber_unavailable", "Could not show the Flubber preview.")
+        CommandError::new(
+            "flubber_unavailable",
+            "Could not show Visual Feedback Preview.",
+        )
     })?;
     preview.set_focus().map_err(|_| {
         CommandError::new(
             "flubber_unavailable",
-            "Could not focus the Flubber preview.",
+            "Could not focus Visual Feedback Preview.",
         )
     })
 }
@@ -105,15 +111,27 @@ pub fn research_show_preview(
         .app_handle()
         .get_webview_window("preview")
         .ok_or_else(|| {
-            CommandError::new("preview_unavailable", "Flubber settings are unavailable.")
+            CommandError::new(
+                "preview_unavailable",
+                "The Visual Feedback Settings window is unavailable.",
+            )
         })?;
     settings.show().map_err(|_| {
-        CommandError::new("preview_unavailable", "Could not show Flubber settings.")
+        CommandError::new(
+            "preview_unavailable",
+            "Could not show Visual Feedback Settings.",
+        )
     })?;
     settings.unminimize().map_err(|_| {
-        CommandError::new("preview_unavailable", "Could not restore Flubber settings.")
+        CommandError::new(
+            "preview_unavailable",
+            "Could not restore Visual Feedback Settings.",
+        )
     })?;
-    settings
-        .set_focus()
-        .map_err(|_| CommandError::new("preview_unavailable", "Could not focus Flubber settings."))
+    settings.set_focus().map_err(|_| {
+        CommandError::new(
+            "preview_unavailable",
+            "Could not focus Visual Feedback Settings.",
+        )
+    })
 }
