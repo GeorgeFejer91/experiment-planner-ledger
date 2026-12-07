@@ -330,3 +330,32 @@ Evidence is under `.for-ai-local/remove-vr-layer/`. The changes are local on
 
 Evidence is under `.for-ai-local/remove-questionnaire-layer/`. The changes are
 local on `codex/grid-zero-axes`. Real-media comparison against Classic remains open.
+
+
+## Visual Feedback Settings in Flubber & Controls — 2026-12-07
+
+- [x] Moved the five settings tabs into the Ledger sheet and removed its
+  standalone Settings window. The separate Visual Feedback Preview, trial layout,
+  color editor, input capture, and explicit P5 confirmation remain available.
+- [x] Passed all 1,129 Node tests at bounded concurrency, the SurveyJS checks,
+  both frontend builds, Rust formatting, and the For-AI context check. Two
+  CLI-driver deadline failures during the concurrent installer build passed on
+  the bounded rerun. Checked the Classic sibling's shared rendering defaults.
+- [x] Measured 53 Chrome and 25 installed WebView states and inspected 48
+  screenshots. Browser coverage included 320×480 and 568×360, and Windows
+  coverage ranged from 900×640 to 1480×960. Pretext, pagination, keyboard tabs,
+  dialog focus, and overflow checks passed. Verified that confirming feedback
+  advances to Review & Export.
+- [x] Authored and reopened a version 6 browser recipe with two synthetic videos.
+  The installed app saved the same edited grid mode, color, and response duration,
+  which matched in the saved JSON. The unattended native reopen retry stopped
+  at the Workspace picker.
+- [x] Built the locked unsigned Windows x64 NSIS update from the changes based
+  on `ff1bb5a`. Setup exited 0, the installer SHA-256 begins `9811B9493C5D8B8B`,
+  and the installed binary matched the build apart from the Tauri NSIS marker.
+  Windows UI Automation confirmed the responsive Planner, all five settings
+  tabs inline, and the separate Preview window. Ledger remains open on
+  Flubber & Controls.
+
+Evidence is under `.for-ai-local/feedback-inline/`. The changes are local on
+`codex/grid-zero-axes`. Real-media comparison against Classic remains open.

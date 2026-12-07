@@ -52,23 +52,25 @@ function escapeAttribute(value) {
 }
 
 
-function previewMarkup(label, { studio = false } = {}) {
-  const escapedLabel = escapeAttribute(label);
-  if (!studio) {
-    return `
-      <div class="research-preview-stage" role="img" aria-label="${escapedLabel}">
-        ${previewOverlayMarkup()}
-      </div>`;
-  }
+function previewMarkup(label) {
+  return `<div class="research-preview-stage" role="img" aria-label="${escapeAttribute(label)}">${previewOverlayMarkup()}</div>`;
+}
 
+const FEEDBACK_TABS = Object.freeze({ appearance: "Look", colors: "Colors", input: "Input", response: "Response", advanced: "More" });
+
+function feedbackPanel(tab, content) {
+  return `<div id="feedback-panel-${tab}" role="tabpanel" aria-labelledby="feedback-tab-${tab}" data-ledger-page-spread${tab === "appearance" ? "" : " hidden"}>${content}</div>`;
+}
+
+function colorMapMarkup() {
   return `
-    <div class="research-preview-stage research-preview-studio" data-preview-variant="studio" role="group" aria-label="${escapedLabel}">
-      <div class="preview-primary-stage" tabindex="0" role="group" aria-label="Selected feedback rendering and configured input preview" aria-describedby="preview-response-simulator-help">
+      <div class="preview-primary-stage" hidden>
         ${previewOverlayMarkup({ includeFace: true })}
         <p class="sr-only">Previewing <span data-preview-mode-label>Flubber</span></p>
       </div>
 
-      <section class="preview-affect-map" aria-labelledby="preview-affect-map-title">
+      <section class="preview-affect-map" aria-labelledby="preview-affect-map-title" data-ledger-page-spread>
+        <div class="feedback-color-map">
         <div class="preview-subsection-heading">
           <h3 id="preview-affect-map-title">2D affect map</h3>
           <p>Choose an anchor to edit its color.</p>
@@ -101,6 +103,7 @@ function previewMarkup(label, { studio = false } = {}) {
             <span class="preview-color-swatch" data-color-anchor-swatch="down" aria-hidden="true"></span><span data-color-anchor-label>Low arousal</span>
           </button>
         </div>
+        </div>
         <div class="preview-simulator-help">
           <p id="preview-response-simulator-help">Focus the map and use the arrow keys to try the selected response behavior.</p>
           <button id="preview-response-reset" type="button">Reset to neutral</button>
@@ -108,25 +111,21 @@ function previewMarkup(label, { studio = false } = {}) {
         </div>
         <output data-preview-tile-status class="field-help" role="status" aria-live="polite" aria-atomic="true"></output>
         <output data-preview-input-availability class="field-help" role="status" aria-live="polite"></output>
-      </section>
+      </section>`;
+}
 
-      <div class="preview-controls-scroll" tabindex="0" role="region" aria-label="Flubber and Controls settings">
-      ${feedbackAppearanceMarkup()}
-      ${feedbackInputMarkup()}
-
-      <details class="preview-response-settings inner-disclosure">
-        <summary>Response control</summary>
-        <div class="disclosure-content">
-        <div class="preview-subsection-heading"><h3 id="preview-response-title">Response control</h3></div>
+function responseSettingsMarkup() {
+  return `
+      <section class="preview-response-settings" aria-label="Response control" data-ledger-page-spread>
         <div class="preview-segmented-control" role="group" aria-label="Saved response mode">
-          <button type="button" data-response-preview-mode="continuous" aria-pressed="false">Continuous</button>
-          <button type="button" data-response-preview-mode="stepwise" aria-pressed="true">Stepwise</button>
+          <button type="button" data-response-preview-mode="continuous" aria-pressed="false" data-fit-text data-fit-text-preferred="inherit">Continuous</button>
+          <button type="button" data-response-preview-mode="stepwise" aria-pressed="true" data-fit-text data-fit-text-preferred="inherit">Stepwise</button>
         </div>
-        <div data-response-preview-panel="continuous" hidden>
+        <div data-response-preview-panel="continuous" data-ledger-page-spread hidden>
           <label class="field"><span>Full-span duration</span><div class="range-field"><input id="preview-full-span-duration" type="range" min="250" max="15000" step="250" value="2000"><output for="preview-full-span-duration">2,000 ms</output></div></label>
           <p class="field-help">Saved time for a held direction to travel from −1 to +1. Absolute inputs supply their own position.</p>
         </div>
-        <div data-response-preview-panel="stepwise">
+        <div data-response-preview-panel="stepwise" data-ledger-page-spread>
           <fieldset class="check-group">
             <legend>Grid dimensions</legend>
             <label class="radio-field"><input type="radio" name="previewGridSizing" value="square" checked><span>Steps each side of zero</span></label>
@@ -146,19 +145,7 @@ function previewMarkup(label, { studio = false } = {}) {
           <label class="field" data-preview-repeat-settings><span>Repeat interval</span><div class="range-field"><input id="preview-repeat-delay" type="range" min="500" max="5000" step="100" value="500"><output for="preview-repeat-delay">500 ms</output></div></label>
           <p class="field-help">Saved grid dimensions determine each directional step. A held control repeats at the selected interval; separate presses move once per press.</p>
         </div>
-        </div>
-      </details>
-
-      ${feedbackAdvancedMarkup()}
-      <div class="preview-coordinates preview-coordinate-receipt" aria-label="Current affect coordinates"><span>Valence</span><span data-preview-x>+0.000</span><span>Arousal</span><span data-preview-y>+0.000</span></div>
-      <footer class="preview-footer">
-        <div class="preview-metric"><span>Position</span><span data-preview-position>0.50, 0.50</span></div>
-        <div class="preview-metric"><span>Input test</span><span id="preview-input-source">Arrow keys</span></div>
-        <div class="preview-metric"><span>Sampling</span><span id="preview-sampling-rate">130 Hz</span></div>
-      </footer>
-      <p class="field-help">Feedback settings are captured with the final JSON in Section 7.</p>
-      </div>
-    </div>`;
+      </section>`;
 }
 
 function bindingCaptureDialogMarkup() {
@@ -204,34 +191,43 @@ function previewColorDialogMarkup() {
   </dialog>`;
 }
 
-function feedbackSection() {
-  return `<aside class="preview-pane" aria-labelledby="preview-title">
-    <header class="preview-header">
-      <div><h3 id="preview-title" tabindex="-1">Appearance and response</h3><p id="feedback-settings-version">Feedback type, appearance and response controls are saved in the final recipe.</p><button id="feedback-upgrade-v2" type="button" hidden>Use current feedback settings</button></div>
-      <div class="preview-header-controls">
-        <button id="preview-flubber-release" class="preview-flubber-release" type="button" aria-label="Release Flubber into the preview" aria-pressed="false" title="Release Flubber into the preview"><span aria-hidden="true"></span></button>
-        <div class="preview-segmented-control preview-feedback-modes" role="group" aria-label="Feedback display mode, saved with experiment">
-          <button type="button" data-feedback-preview-mode="flubber" aria-pressed="true">Flubber</button>
-          <button type="button" data-feedback-preview-mode="grid" aria-pressed="false">Affect Grid</button>
-        </div>
-      </div>
-    </header>
-    ${previewMarkup("Interactive live feedback settings preview", { studio: true })}
-  </aside>`;
-}
-
-export function feedbackWindowMarkup() {
-  return `<div data-feedback-window-content>${feedbackSection()}${bindingCaptureDialogMarkup()}${previewColorDialogMarkup()}</div>`;
-}
-
-function ledgerFeedbackMarkup() {
-  return `<section class="ledger-feedback-handoff" aria-labelledby="ledger-feedback-window-title">
-    <div>
-      <h3 id="ledger-feedback-window-title">Flubber</h3>
-      <output id="ledger-feedback-window-status" role="status" aria-live="polite">Connecting to the Visual Feedback Settings window…</output>
+function feedbackSettingsNavigationMarkup() {
+  return `<div class="ledger-feedback-tools">
+    <div class="flubber-settings-tabs" role="tablist" aria-label="Visual Feedback Settings">
+      ${Object.entries(FEEDBACK_TABS).map(([id, label]) => `<button id="feedback-tab-${id}" type="button" role="tab" aria-controls="feedback-panel-${id}" aria-selected="${id === "appearance"}" tabindex="${id === "appearance" ? 0 : -1}" data-fit-text data-fit-text-preferred="inherit" data-fit-text-min="0.75">${label}</button>`).join("")}
     </div>
-    <div class="ledger-feedback-actions"><button id="flubber-window-open" type="button">Show Visual Feedback Preview</button><button id="preview-window-open" type="button">Show Visual Feedback Settings</button></div>
-  </section>`;
+    <div class="ledger-feedback-actions">
+      <button id="preview-trial-open" type="button" aria-label="Trial layout preview" aria-haspopup="dialog" aria-controls="preview-trial-dialog" title="Trial layout preview"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M5 13l3-3 2 2 3-4 2 3"/></svg></button>
+      <button id="flubber-window-open" type="button" aria-label="Show Visual Feedback Preview" title="Show Visual Feedback Preview"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M2 10c2.2-3 4.9-4.5 8-4.5s5.8 1.5 8 4.5c-2.2 3-4.9 4.5-8 4.5S4.2 13 2 10Z"/><circle cx="10" cy="10" r="2.2"/></svg></button>
+    </div>
+  </div>`;
+}
+
+function feedbackSection() {
+  const displayModes = `<div class="preview-segmented-control preview-feedback-modes" role="group" aria-label="Feedback display mode, saved with experiment">
+    <button type="button" data-feedback-preview-mode="flubber" aria-pressed="true" data-fit-text data-fit-text-preferred="inherit">Flubber</button>
+    <button type="button" data-feedback-preview-mode="grid" aria-pressed="false" data-fit-text data-fit-text-preferred="inherit">Affect Grid</button>
+  </div>`;
+  return `<div class="preview-pane" data-ledger-page-spread>
+    <div class="research-preview-stage research-preview-studio" data-preview-variant="studio" data-ledger-page-spread>
+      ${feedbackPanel("appearance", `<div class="feedback-legacy-notice" id="feedback-legacy-notice" hidden><p id="feedback-settings-version"></p><button id="feedback-upgrade-v2" type="button" hidden>Use current feedback settings</button></div>${displayModes}${feedbackAppearanceMarkup()}`)}
+      ${feedbackPanel("colors", colorMapMarkup())}
+      ${feedbackPanel("input", feedbackInputMarkup())}
+      ${feedbackPanel("response", responseSettingsMarkup())}
+      ${feedbackPanel("advanced", feedbackAdvancedMarkup())}
+    </div>
+  </div>`;
+}
+
+function trialPreviewDialogMarkup() {
+  return `<dialog id="preview-trial-dialog" class="preview-trial-dialog" aria-labelledby="preview-trial-title">
+    <header><h2 id="preview-trial-title">Trial layout preview</h2><button id="preview-trial-close" type="button">Close</button></header>
+    <p id="preview-trial-message" role="status"></p>
+    <div id="preview-trial-stage" class="research-preview-stage preview-trial-stage" data-preview-variant="studio" role="img" aria-label="Trial screen layout" hidden>
+      <div class="preview-trial-video" data-preview-trial-video></div>
+      ${previewOverlayMarkup({ includeFace: true, haloFilterId: "preview-trial-halo-fade" })}
+    </div>
+  </dialog>`;
 }
 
 function stimulusInspirationMarkup() {
@@ -554,13 +550,14 @@ function sectionConfirmationMarkup(section, index) {
         ${isLast ? 'id="package-generate"' : `data-confirm-section="${section.id}"`}
         data-review-state="pending"
         aria-describedby="setup-confirmation-status-${section.id}"
-      >${isLast ? "Save final JSON…" : section.id === "feedback" ? "Confirm preview" : "Confirm layer"}</button>
+      >${isLast ? "Save final JSON…" : section.id === "feedback" ? "Confirm settings" : "Confirm layer"}</button>
     </div>`;
 }
 
 function ledgerPageMarkup(section, index) {
   const expanded = index === 0;
-  const content = section.id === "feedback" ? ledgerFeedbackMarkup() : SECTION_CONTENT[section.id]();
+  const content = SECTION_CONTENT[section.id]();
+  const feedbackNavigation = section.id === "feedback" ? feedbackSettingsNavigationMarkup() : "";
   return `
     <section class="setup-accordion ledger-page" data-setup-section="${section.id}" data-reviewed="false">
       <div
@@ -570,7 +567,7 @@ function ledgerPageMarkup(section, index) {
         aria-labelledby="setup-trigger-${section.id}"
         data-motion-state="${expanded ? "open" : "closed"}"
         ${expanded ? "" : "aria-hidden=\"true\" hidden inert"}
-      ><div class="setup-accordion-panel-clip"><div class="setup-accordion-panel-inner"><header class="ledger-page-header"><h2 data-fit-text data-fit-text-preferred="1.25" data-fit-text-min="0.85">${section.label}</h2><p class="sr-only" data-section-summary="${section.id}">${SECTION_SUMMARIES[section.id]}</p></header><div class="ledger-page-flow" data-ledger-page-flow>${content}${sectionConfirmationMarkup(section, index)}</div><nav class="ledger-page-pagination" data-ledger-pagination aria-label="Pages within ${escapeAttribute(section.label)}"><button type="button" data-ledger-page-previous>Previous</button><output data-ledger-page-status aria-live="polite">Page 1 of 1</output><button type="button" data-ledger-page-next>Next</button></nav></div></div></div>
+      ><div class="setup-accordion-panel-clip"><div class="setup-accordion-panel-inner"><header class="ledger-page-header"><h2 data-fit-text data-fit-text-preferred="1.25" data-fit-text-min="0.85">${section.label}</h2><p class="sr-only" data-section-summary="${section.id}">${SECTION_SUMMARIES[section.id]}</p>${feedbackNavigation}</header><div class="ledger-page-flow" data-ledger-page-flow>${content}${sectionConfirmationMarkup(section, index)}</div><nav class="ledger-page-pagination" data-ledger-pagination aria-label="Pages within ${escapeAttribute(section.label)}"><button type="button" data-ledger-page-previous>Previous</button><output data-ledger-page-status aria-live="polite">Page 1 of 1</output><button type="button" data-ledger-page-next>Next</button></nav></div></div></div>
     </section>`;
 }
 
@@ -677,7 +674,6 @@ export function renderResearchUiMarkup(surface = "browser") {
         </section>
       </main>
     </div>
-    <div data-ledger-feedback-authority hidden>${feedbackSection()}</div>
     <input id="settings-file-input" type="file" accept="application/json,.json" hidden>
     <input id="experiment-file-input" type="file" accept="application/json,.json" hidden>
     <input id="video-file-input" type="file" accept="video/*" multiple hidden>
@@ -689,6 +685,7 @@ export function renderResearchUiMarkup(surface = "browser") {
     </dialog>
     ${bindingCaptureDialogMarkup()}
     ${previewColorDialogMarkup()}
+    ${trialPreviewDialogMarkup()}
     <dialog id="stop-early-dialog" aria-labelledby="stop-early-title">
       <div class="dialog-content"><h2 id="stop-early-title">Stop this attempt early?</h2><p>A controlled stop finalizes an explicitly partial result and cannot be resumed. Accepted samples and events are retained. Only an interrupted, recoverable attempt restarts its current video from the beginning.</p></div>
       <div class="dialog-actions"><button id="stop-early-cancel" type="button">Keep running</button><button id="stop-early-confirm" type="button" class="danger-action">Finalize partial result</button></div>

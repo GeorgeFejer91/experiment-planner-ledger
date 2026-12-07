@@ -25,7 +25,6 @@ export default defineConfig({
     rollupOptions: {
       input: {
         research: resolve(desktopRoot, "index.html"),
-        "research-preview": resolve(desktopRoot, "preview.html"),
         "research-flubber": resolve(desktopRoot, "flubber.html"),
       },
     },

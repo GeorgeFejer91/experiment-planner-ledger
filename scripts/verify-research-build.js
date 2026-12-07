@@ -32,32 +32,23 @@ async function verifyRelativeModuleClosure(root, files) {
 }
 
 async function verifySelectedLogo(root, files, buildTarget) {
-  const selectedLogo = await readFile(resolve(repositoryRoot, "experiment-planner", "web", "assets", "app-logo.svg"));
-  const expectedLogoFiles = buildTarget === "pages"
-    ? ["assets/app-logo.svg"]
-    : files.filter((path) => /^assets\/app-logo-[A-Za-z0-9_-]+\.svg$/u.test(path));
-
-  if (expectedLogoFiles.length !== 1) {
-    throw new Error(`${buildTarget} build must contain exactly one selected app-logo SVG.`);
-  }
-
-  const emittedLogo = await readFile(resolve(root, expectedLogoFiles[0]));
-  if (!emittedLogo.equals(selectedLogo)) {
-    throw new Error(`${buildTarget} build app-logo SVG differs from the selected Aurora Axis source.`);
-  }
-
   const index = await readFile(resolve(root, "index.html"), "utf8");
-  const logoFilename = expectedLogoFiles[0].split("/").at(-1);
-  if (buildTarget === "pages" && !index.includes(logoFilename) && !index.includes("affect-planner-ledger-icon.svg")) {
-    throw new Error("Pages index.html does not reference its emitted app-logo SVG.");
-  }
-  if (buildTarget === "desktop") {
+  let logoFilename;
+  if (buildTarget === "pages") {
+    logoFilename = "app-logo.svg";
+    const source = await readFile(resolve(repositoryRoot, "experiment-planner/web/assets", logoFilename));
+    const emitted = await readFile(resolve(root, "assets", logoFilename));
+    if (!emitted.equals(source) || (!index.includes(logoFilename) && !index.includes("affect-planner-ledger-icon.svg"))) {
+      throw new Error("Pages must contain the selected app-logo SVG and link to a Planner icon.");
+    }
+  } else {
     const ledgerSource = await readFile(resolve(repositoryRoot, "experiment-planner/web/assets/affect-planner-ledger-icon.svg"));
     const ledgerFiles = files.filter((path) => /^assets\/affect-planner-ledger-icon-[A-Za-z0-9_-]+\.svg$/u.test(path));
     if (ledgerFiles.length !== 1 || !(await readFile(resolve(root, ledgerFiles[0]))).equals(ledgerSource)
         || !index.includes(ledgerFiles[0].split("/").at(-1))) {
       throw new Error("Desktop index.html must use the exact scoped Planner ledger icon.");
     }
+    logoFilename = ledgerFiles[0].split("/").at(-1);
   }
 
   const selectedSymbol = await readFile(resolve(repositoryRoot, "experiment-planner", "web", "assets", "app-symbol.svg"));
@@ -82,7 +73,7 @@ async function verifySelectedLogo(root, files, buildTarget) {
 }
 
 async function verifyPagesEntrypoints(root, files) {
-  const entries = ["index.html", "planner/index.html", "planner-ledger/index.html", "research.html", "preview.html", "flubber.html"];
+  const entries = ["index.html", "planner/index.html", "planner-ledger/index.html", "research.html", "flubber.html"];
   const build = JSON.parse(await readFile(resolve(root, "build-info.json"), "utf8"));
   if (build.schema !== "affect-tracker-pages-build-v1" || !/^[0-9a-f]{40}$/u.test(build.revision)) {
     throw new Error("Pages build identity is missing or invalid.");
@@ -111,7 +102,6 @@ const rules = {
     root: resolve(repositoryRoot, "dist-pages"),
     allowed: (path) => path === "index.html"
       || path === "research.html"
-      || path === "preview.html"
       || path === "flubber.html"
       || path === "launcher.css"
       || path === "planner/index.html"
@@ -143,7 +133,6 @@ const rules = {
   desktop: {
     root: resolve(repositoryRoot, "experiment-planner", "desktop", "dist"),
     allowed: (path) => path === "index.html"
-      || path === "preview.html"
       || path === "flubber.html"
       || path === "surveyjs-notices.txt"
       || /^assets\/research-[A-Za-z0-9_-]+\.(?:css|js)$/u.test(path)
@@ -154,7 +143,7 @@ const rules = {
       || /^assets\/(?:maia-2-(?:de|en)|ssq-six-item-en|vr-exp-en)-[A-Za-z0-9_-]+\.csv$/u.test(path)
       || /^assets\/questionnaire-template-[A-Za-z0-9_-]+\.(?:csv|txt|json)$/u.test(path)
       || /^assets\/experiment-template-[A-Za-z0-9_-]+\.json$/u.test(path)
-      || /^assets\/app-(?:logo|symbol)-[A-Za-z0-9_-]+\.svg$/u.test(path)
+      || /^assets\/app-symbol-[A-Za-z0-9_-]+\.svg$/u.test(path)
       || /^assets\/affect-planner-ledger-icon-[A-Za-z0-9_-]+\.svg$/u.test(path)
       || /^assets\/ledger-tab-icons-[A-Za-z0-9_-]+\.svg$/u.test(path)
   },

@@ -122,7 +122,7 @@ test("each owner, including Preview, requires acceptance before the final save",
   assert.equal((markup.match(/id="package-generate"/gu) ?? []).length, 1);
   assert.ok(markup.includes("0 of 5 confirmations · 5 ledger layers"));
   assert.match(markup, /id="package-generate"[\s\S]*?>Save final JSON…<\/button>/u);
-  assert.match(markup, /data-confirm-section="feedback"[\s\S]*?>Confirm preview<\/button>/u);
+  assert.match(markup, /data-confirm-section="feedback"[\s\S]*?>Confirm settings<\/button>/u);
   assert.doesNotMatch(markup, /data-confirm-section="review"/u);
   assert.match(markup, /data-section-review-check="feedback"/u);
   for (const id of confirmable) {
@@ -155,25 +155,27 @@ test("both app surfaces end every ledger page with one confirmation or final-sav
       const action = id === "review" ? 'id="package-generate"' : `data-confirm-section="${id}"`;
       assert.ok(panel.includes(action));
     }
-    assert.match(markup, /id="preview-window-open"[^>]*>Show Visual Feedback Settings<\/button>/u);
-    assert.match(markup, /id="flubber-window-open"[^>]*>Show Visual Feedback Preview<\/button>/u);
-    assert.match(markup, /data-ledger-feedback-authority hidden/u);
-    assert.match(markup, /id="ledger-feedback-window-title">Flubber</u);
+    assert.match(markup, /id="flubber-window-open"[^>]*aria-label="Show Visual Feedback Preview"/u);
   }
 });
 
-test("the Flubber companion owns its visible dialogs and interactive color map", async () => {
-  const markup = renderResearchUiMarkup("browser", "ledger");
-  const appSource = await read("experiment-planner/web/src/research/app.js");
-  const companionSource = await read("experiment-planner/web/src/research/preview-window-entry.js");
-  const css = await read("experiment-planner/web/research.css");
-  const ledgerEnd = markup.indexOf('<nav class="ledger-rail"');
-  const authority = markup.indexOf("data-ledger-feedback-authority");
-  assert.ok(authority > ledgerEnd, "the hidden JSON authority stays outside the ledger object");
-  assert.match(appSource, /dialog\.show\(\)/u);
-  assert.match(companionSource, /createInlineColorPicker\(content\.querySelector\("#preview-color-picker"\)/u);
-  assert.match(companionSource, /input\.dispatchEvent\(new Event\("input", \{ bubbles: true \}\)\)/u);
-  assert.match(css, /data-planner-interface="ledger"\][\s\S]*?#binding-capture-dialog,[\s\S]*?#preview-color-dialog[\s\S]*?visibility:\s*hidden;/u);
+test("Visual Feedback Settings are editable directly inside Flubber & Controls on both surfaces", () => {
+  for (const surface of ["browser", "tauri"]) {
+    const markup = renderResearchUiMarkup(surface);
+    const sheet = markup.slice(markup.indexOf('id="setup-panel-feedback"'), markup.indexOf('id="setup-panel-review"'));
+    assert.match(sheet, /role="tablist" aria-label="Visual Feedback Settings"/u);
+    for (const [tab, control] of Object.entries({
+      appearance: "visual-transparency", colors: "main-gradient-canvas", input: "input-preset",
+      response: "preview-tile-count", advanced: "preview-advanced-settings",
+    })) {
+      assert.match(sheet, new RegExp(`aria-controls="feedback-panel-${tab}"`, "u"));
+      assert.match(sheet.slice(sheet.indexOf(`id="feedback-panel-${tab}"`)), new RegExp(`id="${control}"`, "u"));
+      assert.equal(markup.split(`id="${control}"`).length, 2, `${surface}: one ${control}`);
+    }
+    assert.doesNotMatch(markup, /preview-window-open|data-ledger-feedback-authority/u);
+    assert.match(markup, /<dialog id="preview-color-dialog"/u);
+    assert.match(markup, /<dialog id="binding-capture-dialog"/u);
+  }
 });
 
 test("both Planner surfaces use the canonical Ledger controls", () => {
@@ -184,7 +186,7 @@ test("both Planner surfaces use the canonical Ledger controls", () => {
     assert.match(markup, /class="ledger-rail"/u);
     assert.equal((markup.match(/data-confirm-section=/gu) ?? []).length, 6);
     assert.equal((markup.match(/id="package-generate"/gu) ?? []).length, 1);
-    assert.equal((markup.match(/id="preview-window-open"/gu) ?? []).length, 1);
+    assert.equal((markup.match(/id="flubber-window-open"/gu) ?? []).length, 1);
   }
 });
 
@@ -776,7 +778,7 @@ test("the prototype and desktop entrypoints load only the shared Research instru
   assert.match(browserEntry, /initializeRuntime: bootRuntimeBridge/u);
   assert.match(nativeEntry, /initializeRuntime: bootNativeBridge/u);
   assert.equal((bootstrap.match(/DOMContentLoaded/gu) ?? []).length, 1);
-  assert.match(bootstrap, /bootResearchUi\(\{ surface, showFlubber, showPreview \}\)[\s\S]*await initializeRuntime\(root\)/u);
+  assert.match(bootstrap, /bootResearchUi\(\{ surface, showFlubber \}\)[\s\S]*await initializeRuntime\(root\)/u);
   assert.match(packageSource, /"serve": "node scripts\/serve-site\.mjs"/u);
   assert.match(serveSource, /"\.json": "application\/json; charset=utf-8"/u);
   for (const html of [siteIndex, desktopIndex]) {

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { renderResearchUiMarkup } from "../experiment-planner/web/src/research/ui-view.js";
 
-test("top preview button releases Flubber while custom bindings stay in Controls", () => {
+test("the separate visual preview and custom input bindings remain accessible in the Ledger", () => {
   const markup = renderResearchUiMarkup("tauri");
   assert.equal([...markup.matchAll(/<dialog\b/gu)].length, [...markup.matchAll(/<\/dialog>/gu)].length,
     "dialog markup must have balanced element boundaries");
@@ -12,10 +12,10 @@ test("top preview button releases Flubber while custom bindings stay in Controls
   assert.doesNotMatch(area, /<button/u);
   assert.match(dialog, /class="binding-centre-pending" disabled/u);
   assert.doesNotMatch(markup, /id="preview-input-menu"/u);
-  assert.match(markup, /id="preview-flubber-release"[^>]*aria-label="Release Flubber into the preview"[^>]*aria-pressed="false"/u);
-  assert.doesNotMatch(markup.match(/<header class="preview-header"[\s\S]*?<\/header>/u)?.[0] ?? "", /binding-capture-dialog/u);
+  assert.match(markup, /id="flubber-window-open"[^>]*aria-label="Show Visual Feedback Preview"/u);
+  const inputTab = markup.slice(markup.indexOf('id="feedback-panel-input"'), markup.indexOf('id="feedback-panel-response"'));
   for (const direction of ["up", "down", "left", "right"]) {
-    assert.match(markup, new RegExp(`data-binding-direction="${direction}"[^>]*aria-controls="binding-capture-dialog"`, "u"));
+    assert.match(inputTab, new RegExp(`data-binding-direction="${direction}"[^>]*aria-controls="binding-capture-dialog"`, "u"));
   }
   assert.match(dialog, /individual axis directions cannot be assigned here/u);
 });

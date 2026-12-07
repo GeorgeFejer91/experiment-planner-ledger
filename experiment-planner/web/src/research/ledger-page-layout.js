@@ -76,7 +76,7 @@ function fitSingleItem(flow, items) {
 export function createLedgerPageLayout(root) {
   const view = root.ownerDocument.defaultView;
   if (root.dataset.plannerInterface !== "ledger" || typeof view.ResizeObserver !== "function") {
-    return Object.freeze({ refresh() {}, reveal(target) { target?.focus(); }, destroy() {} });
+    return Object.freeze({ refresh() {}, reset() {}, reveal(target) { target?.focus(); }, destroy() {} });
   }
 
   const textFitter = createBoundedTextFitter(root);
@@ -170,6 +170,10 @@ export function createLedgerPageLayout(root) {
 
   return Object.freeze({
     refresh,
+    reset(section) {
+      selectedPages.delete(section);
+      refresh();
+    },
     reveal(target) {
       const section = target?.closest(".ledger-page");
       if (!section) return;

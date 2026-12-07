@@ -48,8 +48,6 @@ import { connectScreenLayoutProducers } from "./screen-layout-composition.js";
 import { createPreviewResponseSimulator } from "./preview-response-simulator.js";
 import { createInlineColorPicker } from "./inline-color-picker.js";
 import { createPreviewInteraction } from "./preview-interaction.js";
-import { createPreviewLayout } from "./preview-layout.js";
-import { createPlannerPreviewWindow } from "./planner-preview-window.js";
 import { createPlannerFlubberWindow } from "./planner-flubber-window.js";
 import { DEFAULT_PREVIEW_TILE_COUNT, parsePreviewTileCount, parsePreviewSteps, parsePreviewGrid } from "./preview-tiles.js";
 import { setSetupAccordionPanelExpanded } from "./setup-accordion-motion.js";
@@ -173,7 +171,6 @@ import {
 import {
   COLOR_FIELDS,
   describeInputToken,
-  feedbackWindowMarkup,
   renderResearchUiMarkup,
 } from "./ui-view.js";
 
@@ -215,7 +212,7 @@ const PRESET_BUNDLED_ASSETS = Object.freeze({
   "phencon-short": Object.freeze([]),
 });
 const SPECIFICATION_SOURCE_SHA256 = "7402c80c6da71d4a11543676acdf0a7640cdb842d55afc10dde6ad3d4978fdbe";
-export function bootResearchUi({ surface: requestedSurface, showFlubber = null, showPreview = null } = {}) {
+export function bootResearchUi({ surface: requestedSurface, showFlubber = null } = {}) {
   const mount = document.querySelector("#research-app");
   if (!(mount instanceof HTMLElement)) return null;
   const declaredSurface = mount.dataset.researchSurface === "tauri" ? "tauri" : "browser";
@@ -225,14 +222,14 @@ export function bootResearchUi({ surface: requestedSurface, showFlubber = null, 
   mount.innerHTML = renderResearchUiMarkup(surface);
   if (mount.dataset.researchProgram === "planner") preparePlannerSurface(mount);
   mount.setAttribute("aria-busy", "false");
-  initializeResearchUi(mount, { surface, showFlubber, showPreview });
+  initializeResearchUi(mount, { surface, showFlubber });
   return mount;
 }
 
-export function initializeResearchUi(root, { surface = "browser", showFlubber = null, showPreview = null } = {}) {
+export function initializeResearchUi(root, { surface = "browser", showFlubber = null } = {}) {
   const shell = root.querySelector(".research-shell");
   if (!(shell instanceof HTMLElement)) throw new Error("Research shell is missing");
-  const controller = installPlannerContributions(root, createUiController(root, { surface, showFlubber, showPreview }));
+  const controller = installPlannerContributions(root, createUiController(root, { surface, showFlubber }));
   try {
     controller.initializeXrLayoutAuthoring();
     controller.connectScreenLayoutProducers();
@@ -243,16 +240,16 @@ export function initializeResearchUi(root, { surface = "browser", showFlubber = 
 
 // Interaction and projection code is kept below the declarative instrument so
 // importing this module for contract tests never requires a DOM.
-function createUiController(root, { surface, showFlubber, showPreview }) {
-  return createInteractionController(root, { surface, showFlubber, showPreview });
+function createUiController(root, { surface, showFlubber }) {
+  return createInteractionController(root, { surface, showFlubber });
 }
 
-function createInteractionController(root, { surface, showFlubber, showPreview }) {
+function createInteractionController(root, { surface, showFlubber }) {
   // Implemented in the following section of this module.
-  return bindResearchInteractions(root, { surface, showFlubber, showPreview });
+  return bindResearchInteractions(root, { surface, showFlubber });
 }
 
-function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
+function bindResearchInteractions(root, { surface, showFlubber }) {
   const shell = root.querySelector(".research-shell");
   const ledgerPageLayout = createLedgerPageLayout(root);
   let disconnectScreenLayout = () => {};
@@ -333,7 +330,6 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
   let observedContributions = canonicalJson({ snapshots: [], issues: [] });
   let packageContributionFingerprint = null;
   let observedSuccessfulSave = null;
-  let previewWindow = null;
   let flubberWindow = null;
   let plannerFileWorkflow = null;
   const packageSaveDialog = surface === "browser" ? createPackageSaveDialog(root, {
@@ -580,63 +576,7 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
     return root.querySelector(selector);
   }
 
-  const FEEDBACK_WINDOW_CONTROL_SELECTOR = "input,select,textarea,button,details,summary,output:not([data-preview-x]):not([data-preview-y]):not([data-preview-position]),dialog";
-  const FEEDBACK_WINDOW_MIRROR_SELECTOR = [
-    "[data-response-preview-panel]", "[data-preview-grid-square]", "[data-preview-grid-custom]",
-    "[data-preview-repeat-settings]", "[data-color-anchor-label]", "[data-color-anchor-swatch]",
-    "[data-preview-mode-label]",
-    "[data-preview-tile-status]", "[data-preview-input-availability]", "#feedback-settings-version",
-  ].join(",");
-
-  function feedbackWindowRoots() {
-    return [query(".preview-pane"), query("#binding-capture-dialog"), query("#preview-color-dialog")]
-      .filter((element) => element instanceof Element);
-  }
-
-  function feedbackWindowElements(selector) {
-    return feedbackWindowRoots().flatMap((element) => [
-      ...(element.matches(selector) ? [element] : []),
-      ...element.querySelectorAll(selector),
-    ]);
-  }
-
-  function feedbackWindowControls() {
-    const controls = feedbackWindowElements(FEEDBACK_WINDOW_CONTROL_SELECTOR).map((element) => ({
-      ...(typeof element.value === "string" ? { value: element.value } : {}),
-      ...(typeof element.checked === "boolean" ? { checked: element.checked } : {}),
-      ...(typeof element.disabled === "boolean" ? { disabled: element.disabled } : {}),
-      hidden: element.hidden,
-      ...(element instanceof HTMLDetailsElement || element instanceof HTMLDialogElement ? { open: element.open } : {}),
-      ...(element instanceof HTMLOutputElement ? { text: element.textContent ?? "" } : {}),
-      attributes: Object.fromEntries(["aria-pressed", "aria-expanded", "data-state", "data-review-state", "style"]
-        .map((name) => [name, element.getAttribute(name)])),
-    }));
-    const mirrors = feedbackWindowElements(FEEDBACK_WINDOW_MIRROR_SELECTOR).map((element) => ({
-      hidden: element.hidden,
-      text: element.textContent ?? "",
-      attributes: Object.fromEntries(["data-state", "style"].map((name) => [name, element.getAttribute(name)])),
-    }));
-    return Object.freeze({ controls, mirrors });
-  }
-
-  function applyFeedbackWindowEdit(edit) {
-    const target = feedbackWindowElements(FEEDBACK_WINDOW_CONTROL_SELECTOR)[edit?.index];
-    if (!(target instanceof Element)) return;
-    if (edit.type === "click") target.click();
-    else if (["input", "change"].includes(edit.type)) {
-      if (typeof edit.value === "string" && "value" in target) target.value = edit.value;
-      if (typeof edit.checked === "boolean" && "checked" in target) target.checked = edit.checked;
-      target.dispatchEvent(new Event(edit.type, { bubbles: true }));
-    } else if (edit.type === "focusout") {
-      target.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
-    } else if (edit.type === "keydown") {
-      target.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: edit.key ?? "", code: edit.code ?? "" }));
-    }
-    queueMicrotask(() => previewWindow?.update());
-  }
-
   if (root.dataset.researchProgram === "planner") {
-    const previewUrl = new URL(surface === "tauri" ? "preview.html" : "../preview.html", window.location.href).href;
     const flubberUrl = new URL(surface === "tauri" ? "flubber.html" : "../flubber.html", window.location.href).href;
     flubberWindow = createPlannerFlubberWindow({
       windowObject: window,
@@ -644,39 +584,68 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
       readState: () => previewState({ design: true }),
       showNative: surface === "tauri" ? showFlubber : null,
     });
-    previewWindow = createPlannerPreviewWindow({
-      windowObject: window,
-      url: previewUrl,
-      features: surface === "tauri" ? "popup,width=640,height=720" : "",
-      showNative: surface === "tauri" ? showPreview : null,
-      readMarkup: feedbackWindowMarkup,
-      readState: () => previewState({ design: true }),
-      readControls: feedbackWindowControls,
-      readConfirmation: () => setupConfirmationFlow.read().find(({ id }) => id === "feedback"),
-      applyEdit: applyFeedbackWindowEdit,
-      applyPosition: applyDesignPreviewPosition,
-      applyPoint: point => previewResponseSimulator?.setPoint(point),
-      confirm: () => confirmSetupSection("feedback"),
-      showFlubber: () => flubberWindow?.open(),
-      readTrial: () => {
-        const projection = layoutDraftEditor.projection;
-        const video = projection.videos[0];
-        return projection.geometry && video
-          ? { geometry: projection.geometry, video, state: { ...previewState({ design: true }),
-            displayMode: feedbackSettingsVersion === 2 ? feedbackPreviewMode : "legacy" } }
-          : { error: "Complete the screen layout and verify at least one video to preview a trial." };
-      },
-      onConnectionChange(connected) {
-        const status = query("#ledger-feedback-window-status");
-        if (status) {
-          status.textContent = connected
-            ? "Visual Feedback Settings window connected to this experiment draft."
-            : "Visual Feedback Settings window closed. Reopen it to edit or confirm feedback.";
-          status.classList.toggle("sr-only", connected);
-        }
-      },
-    });
   }
+
+  const feedbackSheet = query('[data-setup-section="feedback"]');
+  const feedbackTabs = [...feedbackSheet.querySelectorAll('[role="tab"]')];
+
+  function selectFeedbackTab(selected) {
+    for (const tab of feedbackTabs) {
+      const active = tab === selected;
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+      query(`#${tab.getAttribute("aria-controls")}`).hidden = !active;
+    }
+    ledgerPageLayout.reset(feedbackSheet);
+  }
+
+  feedbackSheet.querySelector('[role="tablist"]').addEventListener("keydown", (event) => {
+    const current = feedbackTabs.indexOf(event.target);
+    if (current < 0 || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    const count = feedbackTabs.length;
+    const next = event.key === "Home" ? 0 : event.key === "End" ? count - 1
+      : (current + (event.key === "ArrowRight" ? 1 : -1) + count) % count;
+    event.preventDefault();
+    selectFeedbackTab(feedbackTabs[next]);
+    feedbackTabs[next].focus();
+  });
+
+  const trialDialog = query("#preview-trial-dialog");
+  let trialPreview = null;
+
+  function openTrialPreview() {
+    const { geometry, videos } = layoutDraftEditor.projection;
+    const stage = query("#preview-trial-stage");
+    const message = query("#preview-trial-message");
+    const video = videos[0];
+    stage.hidden = !geometry || !video?.bounds;
+    if (stage.hidden) {
+      message.textContent = "Complete the screen layout and verify at least one video to preview a trial.";
+    } else {
+      const { screen, feedback } = geometry;
+      const frame = query("[data-preview-trial-video]");
+      stage.style.aspectRatio = `${screen.width} / ${screen.height}`;
+      stage.style.setProperty("--trial-screen-ratio", String(screen.width / screen.height));
+      for (const [property, value] of Object.entries({
+        left: video.bounds.x / screen.width, top: video.bounds.y / screen.height,
+        width: video.bounds.width / screen.width, height: video.bounds.height / screen.height,
+      })) frame.style[property] = `${value * 100}%`;
+      trialPreview ??= createResearchPreview(stage);
+      trialPreview.update({ ...previewState({ design: true }), lockPosition: true,
+        displayMode: feedbackSettingsVersion === 2 ? feedbackPreviewMode : "legacy",
+        position: { x: feedback.cx / screen.width, y: feedback.cy / screen.height },
+        sizePercent: feedback.width / screen.width * 100,
+      });
+      stage.setAttribute("aria-label", `Trial layout for ${video.label}. Video frame and feedback are positioned as authored.`);
+      message.textContent = `${video.label} · screen ${screen.width} × ${screen.height} · layout only`;
+    }
+    if (!trialDialog.open) trialDialog.showModal();
+  }
+
+  trialDialog.addEventListener("close", () => {
+    trialPreview?.destroy();
+    trialPreview = null;
+  });
 
   function value(id, fallback = "") {
     const element = query(`#${id}`);
@@ -841,7 +810,7 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
         button.disabled = reviewed || confirmations.some(({ busy }) => busy);
         button.dataset.reviewState = reviewed ? "reviewed" : state?.busy ? "confirming" : "pending";
         button.textContent = state?.busy ? "Confirming…" : reviewed ? "Confirmed"
-          : id === "feedback" ? "Confirm preview" : id === "xr" ? "Confirm WebXR layout"
+          : id === "feedback" ? "Confirm settings" : id === "xr" ? "Confirm WebXR layout"
             : id === "questionnaires" ? "Confirm languages and questionnaires" : "Confirm layer";
         button.setAttribute("aria-busy", String(Boolean(state?.busy)));
       }
@@ -853,7 +822,6 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
       const confirmedCount = REQUIRED_SETUP_CONFIRMATIONS.filter(id => reviewedSetupSections.has(id)).length;
       progress.textContent = `${confirmedCount} of ${REQUIRED_SETUP_CONFIRMATIONS.length} confirmations · ${SETUP_SECTIONS.length} ledger layers · ${reviewedSetupSections.has("review") ? "Final JSON saved" : "Export locked"}`;
     }
-    previewWindow?.update();
   }
 
   function openSetupSection(sectionId, { focus = false } = {}) {
@@ -887,9 +855,7 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
         panelChanges.push([panel, isOpen]);
       }
     });
-    if (openSection === "feedback") focusTarget = query("#ledger-feedback-window-title");
     focusTarget?.focus();
-    if (openSection === "feedback") focusTarget?.scrollIntoView({ block: "start", behavior: "auto" });
     panelChanges.forEach(([panel, isOpen]) => setSetupAccordionPanelExpanded(panel, isOpen));
     ledgerPageLayout.refresh();
     if (surface === "tauri" && openSection === "feedback") {
@@ -991,7 +957,7 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
     setErrorReference(hex, "preview-color-error", false);
     const apply = query("#preview-color-apply");
     if (apply instanceof HTMLButtonElement) apply.disabled = false;
-    dialog.show();
+    dialog.showModal();
     queueMicrotask(() => hex.focus());
   }
 
@@ -1334,6 +1300,7 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
       : "Feedback type, appearance and response settings are saved in the final recipe.";
     const upgrade = query("#feedback-upgrade-v2");
     if (upgrade) upgrade.hidden = !legacy;
+    query("#feedback-legacy-notice").hidden = !legacy;
     const labelInput = query("#preview-color-label");
     if (labelInput instanceof HTMLInputElement) labelInput.disabled = legacy;
     for (const control of root.querySelectorAll('input,button[data-feedback-preview-mode],button[data-response-preview-mode]')) {
@@ -1357,7 +1324,6 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
       if (canvas instanceof HTMLCanvasElement) drawAffectField(canvas, projected.colors, projected.colorAnchorMode);
     }
     setupPreview.update(projected);
-    previewWindow?.update();
     flubberWindow?.update();
   }
 
@@ -4956,7 +4922,7 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
     cancelBindingCapture();
     const dialog = query("#binding-capture-dialog");
     if (!dialog?.open) {
-      dialog?.show();
+      dialog?.showModal();
     }
     renderBindings();
     const receipt = query("#binding-capture-receipt");
@@ -5302,7 +5268,6 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
       if (output && output.textContent !== message) output.textContent = message;
     },
   });
-  const previewLayout = createPreviewLayout(query(".preview-pane"));
 
   const runInputHandlers = {
     keydown(event) {
@@ -5620,9 +5585,16 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
       announce("Each color anchor was assigned a random color.");
       return;
     }
-    if (target.id === "preview-window-open") {
-      try { void Promise.resolve(previewWindow?.open()).catch(error => announce(error instanceof Error ? error.message : String(error))); }
-      catch (error) { announce(error instanceof Error ? error.message : String(error)); }
+    if (feedbackTabs.includes(target)) {
+      selectFeedbackTab(target);
+      return;
+    }
+    if (target.id === "preview-trial-open") {
+      openTrialPreview();
+      return;
+    }
+    if (target.id === "preview-trial-close") {
+      trialDialog.close();
       return;
     }
     if (target.id === "flubber-window-open") {
@@ -5870,7 +5842,7 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
     if (isValidationControl(target) && touchedValidationControls.has(target)) {
       syncControlValidation(target);
     }
-    if (target instanceof Element && target.closest("#research-settings-form, [data-ledger-feedback-authority]")) {
+    if (target instanceof Element && target.closest("#research-settings-form")) {
       refreshProjection();
       schedulePlanRefresh();
     }
@@ -5900,7 +5872,7 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
       clearParticipantLanguageSelection();
     }
     if (isValidationControl(target)) syncControlValidation(target);
-    if (target instanceof Element && target.closest("#research-settings-form, [data-ledger-feedback-authority]")) {
+    if (target instanceof Element && target.closest("#research-settings-form")) {
       refreshProjection();
       schedulePlanRefresh();
     }
@@ -6819,10 +6791,9 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
       unsubscribeStimulusCatalogue();
       xrLayoutAuthoring?.destroy();
       setupConfirmationFlow.destroy();
-      previewWindow?.destroy();
+      trialPreview?.destroy();
       flubberWindow?.destroy();
       feedbackContribution.destroy();
-      previewLayout.destroy();
       previewInteraction?.destroy();
       previewInteraction = null;
       inlineColorPicker.destroy();

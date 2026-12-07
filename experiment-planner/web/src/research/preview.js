@@ -151,6 +151,7 @@ export function createResearchPreview(root, options = {}) {
   const flubberHalo = stage.querySelector("[data-preview-flubber-halo]");
   const haloBlur = stage.querySelector("[data-preview-halo-blur]");
   const haloFalloff = stage.querySelector("[data-preview-halo-falloff]");
+  const haloFilterId = flubberSvg?.querySelector("filter")?.id ?? "preview-studio-halo-fade";
   const controlCanvas = stage.querySelector("[data-preview-control-canvas]");
   const controlGrid = stage.querySelector("[data-preview-control-grid]");
   const tileLines = [...stage.querySelectorAll("[data-preview-tile-lines]")];
@@ -253,7 +254,7 @@ export function createResearchPreview(root, options = {}) {
     flubberHalo.setAttribute("transform", `scale(${studio ? 1 : haloWidth})`);
     if (studio && haloBlur instanceof SVGElement) {
       haloBlur.setAttribute("stdDeviation", String(0.03 * haloWidth));
-      flubberHalo.setAttribute("filter", state.flubber.haloGradient ? "url(#preview-studio-halo-fade)" : "none");
+      flubberHalo.setAttribute("filter", state.flubber.haloGradient ? `url(#${haloFilterId})` : "none");
       haloFalloff?.setAttribute("exponent", String(state.flubber.haloSteepness));
     }
 

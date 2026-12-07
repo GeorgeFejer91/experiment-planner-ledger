@@ -41,14 +41,13 @@ export function feedbackInputMarkup() {
       <span>${label}</span><output data-binding-value="${id}">${describeInputToken(DEFAULT_SETTINGS.input.directions[id])}</output>
     </button>`).join("");
   return `
-    <section id="feedback-input-settings" class="feedback-input-settings" aria-labelledby="feedback-input-title">
-    <h3 id="feedback-input-title">Controls</h3>
+    <section id="feedback-input-settings" class="feedback-input-settings" aria-label="Input controls" data-ledger-page-spread>
     <p class="field-help">Saved device and bindings. Response control sets movement and hold behavior; operating-system repeat is ignored.</p>
     <div class="field-grid">
       <label class="field"><span>Input device</span><select id="input-preset">${options}</select></label>
       <label class="field"><span>Legacy input step size</span><input id="input-step-size" type="number" min="0.001" max="1" step="0.001" value="0.1" required><output id="input-step-applicability" class="field-help">Compatibility value for existing packages.</output></label>
     </div>
-    <details class="inner-disclosure" open>
+    <details class="inner-disclosure">
       <summary>Custom bindings</summary>
       <div class="disclosure-content">
         <p class="field-help">Select a direction, then perform the keyboard, mouse, wheel, or gamepad action. A captured action cannot be assigned twice.</p>
@@ -56,7 +55,7 @@ export function feedbackInputMarkup() {
         <button id="binding-reset" type="button" class="section-actions">Restore selected preset</button>
       </div>
     </details>
-    <details class="inner-disclosure" open>
+    <details class="inner-disclosure">
       <summary>Live input test</summary>
       <div class="disclosure-content">
         <div id="input-test" class="input-test" role="group" aria-label="Live input test">
@@ -105,10 +104,8 @@ function mappingDisclosure(mapping) {
 
 export function feedbackAppearanceMarkup() {
   return `
-      <section id="preview-quick-appearance" class="preview-quick-appearance" aria-labelledby="preview-appearance-title">
-        <div class="preview-subsection-heading"><h3 id="preview-appearance-title">Appearance</h3></div>
-        <p class="field-help">Feedback type, visibility, transparency and halo appearance are saved.</p>
-        <div class="field-grid">
+      <section id="preview-quick-appearance" class="preview-quick-appearance" aria-label="Appearance" data-ledger-page-spread>
+        <div class="field-grid" data-ledger-page-spread>
           <label class="check-field"><input id="visual-hide-feedback" type="checkbox"><span><strong>Hide Visual Feedback</strong><br><span class="field-help">Acquisition continues while Grid and Flubber are hidden.</span></span></label>
           <label class="field"><span>Transparency</span><div class="range-field"><input id="visual-transparency" type="range" min="0" max="100" step="1" value="${DEFAULT_SETTINGS.visual.transparency * 100}"><output for="visual-transparency">${DEFAULT_SETTINGS.visual.transparency * 100}%</output></div></label>
           <label class="check-field"><input id="flubber-halo-visible" type="checkbox" checked><span><strong>Show Halo</strong><br><span class="field-help">The halo stays centered behind Flubber.</span></span></label>
@@ -123,12 +120,10 @@ export function feedbackAppearanceMarkup() {
 
 export function feedbackAdvancedMarkup() {
   return `
-      <details id="preview-advanced-settings" class="inner-disclosure preview-advanced-settings">
-        <summary>Advanced</summary>
-        <div class="disclosure-content">
-          <p class="field-help">Saved rendering details and animation mappings. Animation frequency is separate from the acquisition sampling rate.</p>
-          <section aria-labelledby="preview-visibility-title">
-            <h3 id="preview-visibility-title">Legacy package layout</h3>
+      <section id="preview-advanced-settings" class="preview-advanced-settings" aria-label="More feedback settings" data-ledger-page-spread>
+          <details class="inner-disclosure">
+            <summary>Legacy package layout</summary>
+            <div class="disclosure-content">
             <p class="field-help">Retained for existing packages. Current recipes use Screen Layout or XR Layout for position and size, and the feedback type selected above.</p>
             <div class="field-grid">
               <label class="check-field"><input id="visual-grid-visible" type="checkbox" checked><span>Legacy Grid visibility</span></label>
@@ -138,7 +133,8 @@ export function feedbackAdvancedMarkup() {
               <label class="field"><span>Normalized horizontal position</span><input id="visual-position-x" type="number" min="0" max="1" step="0.01" value="${DEFAULT_SETTINGS.visual.overlayPosition.x}" required></label>
               <label class="field"><span>Normalized vertical position</span><input id="visual-position-y" type="number" min="0" max="1" step="0.01" value="${DEFAULT_SETTINGS.visual.overlayPosition.y}" required></label>
             </div>
-          </section>
+            </div>
+          </details>
           <details class="inner-disclosure" open>
             <summary>Flubber outline</summary>
             <div class="disclosure-content field-grid">
@@ -162,11 +158,11 @@ export function feedbackAdvancedMarkup() {
               <div class="color-list">${colorRows()}</div>
             </div>
           </details>
-          <section aria-labelledby="preview-mapping-title">
-            <h3 id="preview-mapping-title" class="mapping-title">Flubber–Affect Mapping</h3>
+          <section aria-labelledby="preview-mapping-title" data-ledger-page-spread>
+            <div><h3 id="preview-mapping-title" class="mapping-title">Flubber–Affect Mapping</h3>
             <p class="field-help">x-axis and y-axis normalize from [−1, 1], radius from [0, 1], and angle from [0°, 360°). Neutral angle is zero. Reverse changes t to 1−t before interpolation.</p>
+            <p class="field-help">Animation frequency is separate from the acquisition sampling rate.</p></div>
             ${MAPPING_FIELDS.map(mappingDisclosure).join("")}
           </section>
-        </div>
-      </details>`;
+      </section>`;
 }

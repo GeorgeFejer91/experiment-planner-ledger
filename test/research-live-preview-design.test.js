@@ -3,10 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { createResearchPreview, normalizePreviewState } from "../experiment-planner/web/src/research/preview.js";
-import { COLOR_FIELDS, feedbackWindowMarkup, renderResearchUiMarkup } from "../experiment-planner/web/src/research/ui-view.js";
+import { COLOR_FIELDS, renderResearchUiMarkup } from "../experiment-planner/web/src/research/ui-view.js";
 
 const markup = renderResearchUiMarkup("browser");
-const settingsMarkup = feedbackWindowMarkup();
 const appSource = readFileSync(new URL("../experiment-planner/web/src/research/app.js", import.meta.url), "utf8");
 const previewSource = readFileSync(new URL("../experiment-planner/web/src/research/preview.js", import.meta.url), "utf8");
 const nativeBridgeSource = readFileSync(new URL("../experiment-planner/web/src/research/native-bridge.js", import.meta.url), "utf8");
@@ -59,15 +58,13 @@ const setupMarkup = between(
 );
 const runMarkup = between(markup, '<section class="run-mode"', "</main>");
 const studioMarkup = between(
-  settingsMarkup,
+  setupMarkup,
   '<div class="research-preview-stage research-preview-studio"',
-  '<div class="preview-coordinates preview-coordinate-receipt"',
+  '<div class="setup-section-confirmation"',
 );
 
 test("Flubber settings offer only Flubber and Affect Grid with one selected", () => {
-  assert.match(settingsMarkup, /id="preview-flubber-release"[^>]*aria-label="Release Flubber into the preview"[^>]*aria-pressed="false"/u);
-  assert.doesNotMatch(settingsMarkup.match(/<header class="preview-header"[\s\S]*?<\/header>/u)?.[0] ?? "", /binding-capture-dialog/u);
-  const buttons = [...settingsMarkup.matchAll(
+  const buttons = [...studioMarkup.matchAll(
     /<button\b[^>]*\bdata-feedback-preview-mode="([^"]+)"[^>]*>[\s\S]*?<\/button>/gu,
   )].map((match) => ({
     mode: match[1],
@@ -105,7 +102,7 @@ test("the settings studio nests its output stage before the affect map", () => {
 
 test("the procedural Face is confined to the settings studio and wired to affect coordinates", () => {
   const faceRoot = /<svg\s+data-preview-face(?=\s)/gu;
-  assert.equal(count(settingsMarkup, faceRoot), 1);
+  assert.equal(count(studioMarkup, faceRoot), 1);
   assert.equal(count(runMarkup, faceRoot), 0);
   assert.match(previewSource, /import \{ createResponsiveFaceGeometry \} from "\.\/responsive-face\.js";/u);
   assert.match(
@@ -208,8 +205,8 @@ test("Stepwise owns grid dimensions and retains the legacy step field for compat
   assert.equal(countId(markup, "input-step-size"), 1);
   const stepwisePanel = between(
     studioMarkup,
-    '<div data-response-preview-panel="stepwise">',
-    '<details id="preview-advanced-settings"',
+    '<div data-response-preview-panel="stepwise"',
+    '<section id="preview-advanced-settings"',
   );
   assertAttributes(inputTag(stepwisePanel, "preview-tile-count"), {
     type: "number", min: "1", max: "1000", step: "1", value: "10",
@@ -275,6 +272,7 @@ test("only the Setup halo fades behind the exact fill and outline", () => {
   assert.ok(halo < studioMarkup.indexOf('<path data-preview-flubber-outline'));
   assert.match(studioMarkup, /filter="url\(#preview-studio-halo-fade\)"/u);
   assert.equal(count(markup, /filter="url\(#preview-studio-halo-fade\)"/gu), 1);
+  assert.equal(count(markup, /id="preview-trial-halo-fade"/gu), 1);
 });
 
 test("animated studio halo stays on the boundary at every width; legacy rendering is unchanged", () => {
@@ -403,7 +401,7 @@ test("animated studio halo stays on the boundary at every width; legacy renderin
 });
 
 test("advanced preview settings retain every detailed visual control and six unique mappings", () => {
-  const advancedStart = studioMarkup.indexOf('<details id="preview-advanced-settings"');
+  const advancedStart = studioMarkup.indexOf('<section id="preview-advanced-settings"');
   assert.ok(advancedStart >= 0);
   const advanced = studioMarkup.slice(advancedStart);
   const advancedVisualIds = [
@@ -481,8 +479,8 @@ test("the application projects successor settings to Setup and invalidates saved
   ), 2);
   assert.equal(count(
     appSource,
-    /target\.closest\("#research-settings-form, \[data-ledger-feedback-authority\]"\)\) \{\s*refreshProjection\(\);\s*schedulePlanRefresh\(\);\s*\}/gu,
-  ), 2, "input and change from the detached Settings controls must refresh the live Flubber");
+    /target\.closest\("#research-settings-form"\)\) \{\s*refreshProjection\(\);\s*schedulePlanRefresh\(\);\s*\}/gu,
+  ), 2, "input and change in the Ledger must refresh the live Flubber");
   assert.match(appSource, /createPreviewResponseSimulator\(\{[\s\S]*?previewDesignPoint = \{ x: point\.x, y: point\.y \};[\s\S]*?projectDesignPreview\(\)/u);
   assert.match(appSource, /if \(previewFlubberReleased && feedbackSettingsVersion === 2\) \{\s*previewReleasedPosition = \{ x: position\.x, y: position\.y \};\s*projectDesignPreview\(\);\s*return;\s*\}/u);
   assert.match(appSource, /if \(target\.id === "preview-flubber-release"\) \{[\s\S]*?feedbackPreviewMode = "flubber";[\s\S]*?previewFlubberReleased = true;[\s\S]*?announce\("Flubber released in the preview\. Drag it inside the preview field\."\)/u);

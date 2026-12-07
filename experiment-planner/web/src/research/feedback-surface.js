@@ -1,5 +1,5 @@
 /** Shared render-only SVG surface; no authoring, input or acquisition authority. */
-export function previewOverlayMarkup({ includeFace = false } = {}) {
+export function previewOverlayMarkup({ includeFace = false, haloFilterId = "preview-studio-halo-fade" } = {}) {
   const faceMarkup = includeFace ? `
       <svg data-preview-face class="preview-face" viewBox="0 0 200 200" aria-hidden="true" focusable="false" hidden>
         <ellipse data-preview-face-head class="preview-face-head" cx="100" cy="100" rx="65" ry="78"></ellipse>
@@ -35,12 +35,12 @@ export function previewOverlayMarkup({ includeFace = false } = {}) {
       </svg>
       <svg data-preview-flubber class="preview-flubber" viewBox="-1.62 -1.62 3.24 3.24" aria-hidden="true" focusable="false">
         ${includeFace ? `<defs>
-          <filter id="preview-studio-halo-fade" x="-100%" y="-100%" width="300%" height="300%" color-interpolation-filters="sRGB">
+          <filter id="${haloFilterId}" x="-100%" y="-100%" width="300%" height="300%" color-interpolation-filters="sRGB">
             <feGaussianBlur data-preview-halo-blur stdDeviation="0.045"></feGaussianBlur>
             <feComponentTransfer><feFuncA data-preview-halo-falloff type="gamma" amplitude="1" exponent="1" offset="0"></feFuncA></feComponentTransfer>
           </filter>
         </defs>` : ""}
-        <path data-preview-flubber-halo class="preview-flubber-halo"${includeFace ? ' filter="url(#preview-studio-halo-fade)"' : ""}></path>
+        <path data-preview-flubber-halo class="preview-flubber-halo"${includeFace ? ` filter="url(#${haloFilterId})"` : ""}></path>
         <path data-preview-flubber-base class="preview-flubber-base"></path>
         <path data-preview-flubber-outline class="preview-flubber-outline"></path>
       </svg>
