@@ -19,7 +19,8 @@ import german from '../../experiment-planner/web/questionnaires/maia-2-de.csv';
     const cell=root.querySelector('[data-sheet-cell="0:2"]');
     cell.value='invalid'; cell.dispatchEvent(new Event('input',{bubbles:true}));
   }
-  root.researchUi.openSetupSection('questionnaires');
+  root.researchUi.openSetupSection('review');
+  root.querySelector('#review-questionnaires-open').click();
   if (['german','settings','footer'].includes(state)) {
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     root.querySelector('[data-sheet-key="maia-2/en"]').open=false;
@@ -29,7 +30,7 @@ import german from '../../experiment-planner/web/questionnaires/maia-2-de.csv';
     settings.open=state!=='german';
     await new Promise(resolve=>setTimeout(resolve,1000));
     const target=state==='german' ? sheet : state==='settings' ? settings : sheet.querySelector('.sheet-footer');
-    const pane=root.querySelector('.setup-pane');
+    const pane=root.querySelector('#review-questionnaires');
     pane.scrollTop += target.getBoundingClientRect().top-pane.getBoundingClientRect().top-(state==='footer' ? pane.clientHeight/2 : 12);
     await new Promise(resolve=>setTimeout(resolve,100));
     if(pane.scrollTop===0) throw new Error(`Expected scrolled questionnaire pane: ${JSON.stringify({clientHeight:pane.clientHeight,scrollHeight:pane.scrollHeight,targetTop:target.getBoundingClientRect().top,paneTop:pane.getBoundingClientRect().top,connected:target.isConnected,overflow:getComputedStyle(pane).overflowY})}`);
@@ -37,7 +38,7 @@ import german from '../../experiment-planner/web/questionnaires/maia-2-de.csv';
     const rect=node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};};
     const metrics=document.createElement('script');
     metrics.id='questionnaire-visual-metrics'; metrics.type='application/json';
-    metrics.textContent=JSON.stringify({state,paneScrollTop:root.querySelector('.setup-pane').scrollTop,language:sheet.querySelector('.sheet-heading').textContent,settingsOpen:settings.open,controls:Object.fromEntries(selectors.map(selector=>[selector,rect(sheet.querySelector(selector))])),confirmation:rect(root.querySelector('[data-confirm-section="questionnaires"]'))});
+    metrics.textContent=JSON.stringify({state,paneScrollTop:pane.scrollTop,language:sheet.querySelector('.sheet-heading').textContent,settingsOpen:settings.open,controls:Object.fromEntries(selectors.map(selector=>[selector,rect(sheet.querySelector(selector))])),confirmation:rect(root.querySelector('[data-confirm-section="questionnaires"]'))});
     document.body.append(metrics);
   }
   root.dataset.visualReceipt=state;

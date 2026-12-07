@@ -4,7 +4,8 @@ export const SETUP_CONFIRMATION_SEGMENTS = Object.freeze({
   workspace: "P1", questionnaires: "P2", stimuli: "P3", layout: "P4", feedback: "P5", xr: "P6",
 });
 const CONFIRMABLE_SECTIONS = Object.keys(SETUP_CONFIRMATION_SEGMENTS);
-export const SETUP_CONFIRMATION_ORDER = Object.freeze(CONFIRMABLE_SECTIONS.filter((id) => id !== "xr"));
+export const REQUIRED_SETUP_CONFIRMATIONS = Object.freeze(CONFIRMABLE_SECTIONS.filter((id) => id !== "xr"));
+const LEDGER_CONFIRMATION_ORDER = REQUIRED_SETUP_CONFIRMATIONS.filter((id) => id !== "questionnaires");
 const complete = (status) => status === "accepted" || status === "excluded";
 
 export function createSetupConfirmationFlow({ acceptContribution, readAcceptance, onChange = () => {} }) {
@@ -43,8 +44,8 @@ export function createSetupConfirmationFlow({ acceptContribution, readAcceptance
         if (!read().find(({ id }) => id === sectionId).confirmed) {
           throw new Error("The section changed during confirmation. Review its current values and try again.");
         }
-        const index = SETUP_CONFIRMATION_ORDER.indexOf(sectionId);
-        return { status: "confirmed", nextSectionId: index < 0 ? null : SETUP_CONFIRMATION_ORDER[index + 1] ?? "review" };
+        const index = LEDGER_CONFIRMATION_ORDER.indexOf(sectionId);
+        return { status: "confirmed", nextSectionId: index < 0 ? null : LEDGER_CONFIRMATION_ORDER[index + 1] ?? "review" };
       } catch (error) {
         if (disposed) return { status: "disposed" };
         const message = error instanceof Error ? error.message : "The section could not be confirmed.";

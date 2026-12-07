@@ -89,16 +89,25 @@ try {
   const expectedFeedback = ui.getFeedbackContributionSnapshot().contribution;
   const layoutDraft = ui.getScreenLayoutDraftDocument().draft;
   const confirm = async (section, app = root, controller = ui) => {
-    if (controller.openSection !== section) controller.openSetupSection(section);
+    const questionnaires = section === "questionnaires";
+    const layer = questionnaires ? "review" : section;
+    if (controller.openSection !== layer) controller.openSetupSection(layer);
+    if (questionnaires) {
+      app.querySelector("#review-questionnaires-open").click();
+      check("questionnaires open from Review", app.querySelector("#review-questionnaires").open);
+    }
     const button = app.querySelector(`[data-confirm-section="${section}"]`);
     check(`${section} footer exists and is enabled`, button && !button.disabled);
     button.click();
     await until(() => button.getAttribute("aria-busy") === "false", `${section} confirmation completion`);
     await wait(50);
     check(`${section} confirms exact current owner`, controller.reviewedSetupSections.includes(section));
-    check(`${section} circled check is visible`, !app.querySelector(`[data-section-review-check="${section}"]`).hidden);
+    if (questionnaires) check("questionnaire confirmation returns to Review", !app.querySelector("#review-questionnaires").open && controller.openSection === "review");
+    else check(`${section} circled check is visible`, !app.querySelector(`[data-section-review-check="${section}"]`).hidden);
   };
-  for (const section of ["workspace", "questionnaires", "stimuli", "layout", "feedback"]) await confirm(section);
+  await confirm("workspace");
+  check("Workspace confirmation opens Stimulus Presentation Order directly", ui.openSection === "stimuli");
+  for (const section of ["stimuli", "layout", "feedback", "questionnaires"]) await confirm(section);
   const expectedLayout = ui.getScreenLayoutContributionSnapshot().contribution;
   const expectedQuestionnaires = ui.getQuestionnaireRecipeContributionSnapshot().contribution;
   check("cycle reaches Review without a separate XR confirmation", ui.openSection === "review"
@@ -177,7 +186,7 @@ try {
   sampling.value = "112"; sampling.dispatchEvent(new Event("input", { bubbles: true }));
   sampling.value = "111"; sampling.dispatchEvent(new Event("input", { bubbles: true }));
   check("edit and revert requires current composition after rebind", !other.canSaveUnchangedPlannerRecipe);
-  for (const section of ["workspace", "questionnaires", "stimuli", "layout", "feedback"]) await confirm(section, reopened, other);
+  for (const section of ["workspace", "stimuli", "layout", "feedback", "questionnaires"]) await confirm(section, reopened, other);
   const reboundSave = other.savePlannerRecipe();
   await until(() => reopened.querySelector("#package-save-dialog").open, "rebound current compile dialog");
   reopened.querySelector("#package-save-choose").click();

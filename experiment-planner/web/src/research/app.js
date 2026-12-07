@@ -106,7 +106,7 @@ import { createPlannerAuthoringP6 } from "./planner-authoring-p6.js";
 import { createPlannerPolicyCommandOwner } from "./planner-authoring-p7.js";
 import { renderPlannerContributionIssues } from "./planner-issue-view.js";
 import { createPlannerContributionRegistry, installPlannerContributions, PLANNER_SEGMENT_SECTIONS } from "./planner-contributions.js";
-import { createSetupConfirmationFlow, SETUP_CONFIRMATION_ORDER } from "./setup-confirmation-flow.js";
+import { createSetupConfirmationFlow, REQUIRED_SETUP_CONFIRMATIONS } from "./setup-confirmation-flow.js";
 import {
   applyLegacySettingsV1ToResearchSettingsV3,
   QUESTIONNAIRE_HOOKS_V2_ALGORITHM_VERSION,
@@ -841,7 +841,8 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
         button.disabled = reviewed || confirmations.some(({ busy }) => busy);
         button.dataset.reviewState = reviewed ? "reviewed" : state?.busy ? "confirming" : "pending";
         button.textContent = state?.busy ? "Confirming…" : reviewed ? "Confirmed"
-          : id === "feedback" ? "Confirm preview" : id === "xr" ? "Confirm WebXR layout" : "Confirm layer";
+          : id === "feedback" ? "Confirm preview" : id === "xr" ? "Confirm WebXR layout"
+            : id === "questionnaires" ? "Confirm languages and questionnaires" : "Confirm layer";
         button.setAttribute("aria-busy", String(Boolean(state?.busy)));
       }
     }
@@ -849,8 +850,8 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
     if (saveButton) saveButton.dataset.reviewState = save.phase === "saved" && !packageIsStale ? "reviewed" : save.busy ? "confirming" : "pending";
     const progress = query("#setup-progress");
     if (progress) {
-      const confirmedLayers = SETUP_CONFIRMATION_ORDER.filter(id => reviewedSetupSections.has(id)).length;
-      progress.textContent = `${confirmedLayers} of ${SETUP_CONFIRMATION_ORDER.length} confirmations · ${SETUP_SECTIONS.length} ledger layers · ${reviewedSetupSections.has("review") ? "Final JSON saved" : "Export locked"}`;
+      const confirmedCount = REQUIRED_SETUP_CONFIRMATIONS.filter(id => reviewedSetupSections.has(id)).length;
+      progress.textContent = `${confirmedCount} of ${REQUIRED_SETUP_CONFIRMATIONS.length} confirmations · ${SETUP_SECTIONS.length} ledger layers · ${reviewedSetupSections.has("review") ? "Final JSON saved" : "Export locked"}`;
     }
     previewWindow?.update();
   }
@@ -904,6 +905,11 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
     const transition = await setupConfirmationFlow.confirm(sectionId);
     if (transition.status === "error") { announce(transition.message); return; }
     if (transition.status !== "confirmed") return;
+    if (sectionId === "questionnaires") {
+      query("#review-questionnaires").close();
+      announce("Study languages and questionnaires confirmed.");
+      return;
+    }
     if (sectionId === "xr") {
       if (setupNavigationRevision === navigationRevision && openSection === "review") {
         query("#setup-trigger-review")?.focus();
@@ -2391,7 +2397,6 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
     const pass = (id) => items.some((item) => item.id === id && item.result !== "block");
     const readinessBySection = {
       workspace: pass("workspace") && pass("experiment"),
-      questionnaires: pass("questionnaires") || selectedPendingFinalization(),
       stimuli: pass("stimuli") && pass("plan"),
       feedback: pass("input") && (Boolean(protocolSettingsSnapshot) || selectedPendingFinalization()),
       review: items.every(({ result }) => result !== "block"),
@@ -5658,11 +5663,17 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
     }
     if (target.id === "package-generate") void generateExperimentPackage({ reexport: languageEditorLocked });
     if (target.id === "package-edit") void editExperimentPackage();
+    if (target.id === "review-questionnaires-open") query("#review-questionnaires").showModal();
+    if (target.id === "review-questionnaires-close") query("#review-questionnaires").close();
     if (target.dataset.plannerSegment) {
       const section = PLANNER_SEGMENT_SECTIONS[target.dataset.plannerSegment];
       if (section === "xr") {
         openSetupSection("review", { focus: true });
         ledgerPageLayout.reveal(query("[data-xr-enabled]"));
+      } else if (section === "questionnaires") {
+        const opener = query("#review-questionnaires-open");
+        ledgerPageLayout.reveal(opener);
+        opener.click();
       } else if (SETUP_SECTIONS.some(({ id }) => id === section)) openSetupSection(section, { focus: true });
       else announce(`${target.dataset.plannerSegment} has no accepted editor in this build. Its active contribution blocks export.`);
     }

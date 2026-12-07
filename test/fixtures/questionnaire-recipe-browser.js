@@ -100,10 +100,11 @@ const rejection = promise => promise.then(() => false, () => true);
   change(`${sheet("de")} [data-sheet-repeat]`, "1");
   check("legacy restore shares the same edit fence", await oldLegacyRestore && query(`${sheet("de")} [data-sheet-repeat]`).value === "1");
   await ui.restoreQuestionnaireRecipeContribution(edited);
-  ui.openSetupSection("questionnaires");
+  ui.openSetupSection("review");
+  query("#review-questionnaires-open").click();
   query(sheet("en")).open = true; query(`${sheet("en")} .sheet-options`).open = true;
   await new Promise(resolve => setTimeout(resolve, 500));
-  const pane = query(".setup-pane");
+  const pane = query("#review-questionnaires");
   pane.scrollTop += query(`${sheet("en")} .sheet-options`).getBoundingClientRect().top - pane.getBoundingClientRect().top;
   check("new presentation control is labelled and contained", query(`${sheet("en")} [data-sheet-repeat]`).closest("label").textContent.includes("Repeat answer labels")
     && pane.scrollWidth <= pane.clientWidth + 1);

@@ -3,10 +3,6 @@
     <path d="M3.5 7.5h6l2-2h4l2 2h3v11a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5Z"/>
     <path d="M3.5 10.5h17M7 14h4m-4 3h7"/>
   </symbol>
-  <symbol id="ledger-questionnaires" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M4 4.5h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z"/>
-    <path d="M7 8h6m-6 3h4M17 17h3l2 2v-7a2 2 0 0 0-2-2"/>
-  </symbol>
   <symbol id="ledger-stimuli" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
     <rect x="3" y="3.5" width="7" height="5" rx="1"/>
     <rect x="14" y="9.5" width="7" height="5" rx="1"/>

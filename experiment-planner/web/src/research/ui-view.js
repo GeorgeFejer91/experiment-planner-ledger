@@ -3,6 +3,7 @@ import { createDefaultResearchSettings } from "./contracts.js";
 import { xrLayoutEditorMarkup } from "./xr-layout-view.js";
 import { STIMULUS_INSPIRATION_GROUPS } from "./stimulus-inspiration.js";
 import { SETUP_SECTIONS } from "./ui-contracts.js";
+import { REQUIRED_SETUP_CONFIRMATIONS } from "./setup-confirmation-flow.js";
 import { feedbackAppearanceMarkup, feedbackInputMarkup, feedbackAdvancedMarkup } from "./feedback-controls-view.js";
 import { screenLayoutDraftMarkup } from "./screen-layout-view.js";
 import { PLANNER_TARGETS } from "./planner-target.js";
@@ -38,9 +39,8 @@ const SECTION_SUMMARIES = Object.freeze({
   workspace: "Work folder, videos, project JSON",
   stimuli: "Variants, video order, intervals",
   layout: "Video fit and feedback placement",
-  questionnaires: "Languages, demographics, questionnaires",
   feedback: "Feedback preview and controls",
-  review: "Final JSON export",
+  review: "Study languages, questionnaires, final JSON export",
 });
 
 function escapeAttribute(value) {
@@ -427,6 +427,18 @@ function lslSettingsMarkup() {
 
 function reviewSection() {
   return `
+    <div class="button-row">
+      <button id="review-questionnaires-open" type="button" aria-haspopup="dialog" aria-controls="review-questionnaires" aria-describedby="review-questionnaires-summary">Study languages and questionnaires</button>
+      <span id="review-questionnaires-summary" class="sr-only" data-section-summary="questionnaires"></span>
+    </div>
+    <dialog id="review-questionnaires" aria-labelledby="review-questionnaires-title">
+      <div class="dialog-content">
+        <div class="dialog-heading"><h2 id="review-questionnaires-title" data-fit-text data-fit-text-preferred="1.125" data-fit-text-min="0.85" data-fit-text-lines="2">Study languages and questionnaires</h2><button id="review-questionnaires-close" type="button" autofocus>Close</button></div>
+        ${questionnairesSection()}
+        <p id="setup-confirmation-status-questionnaires" class="sr-only" data-section-confirmation-status="questionnaires" role="status">Not confirmed</p>
+        <button class="setup-section-confirm-button" data-confirm-section="questionnaires" type="button" aria-describedby="setup-confirmation-status-questionnaires">Confirm languages and questionnaires</button>
+      </div>
+    </dialog>
     <section class="package-finalization" aria-labelledby="package-finalization-title">
       <div><h3 id="package-finalization-title">Recipe file</h3><p>Includes questionnaires and settings. Keep videos in the project library.</p></div>
       <div class="button-row">
@@ -527,7 +539,6 @@ const SECTION_CONTENT = Object.freeze({
   workspace: workspaceSection,
   layout: screenLayoutDraftMarkup,
   stimuli: stimuliSection,
-  questionnaires: questionnairesSection,
   feedback: feedbackSection,
   review: reviewSection,
 });
@@ -596,7 +607,7 @@ function ledgerSetupMarkup() {
   return `<form id="research-settings-form" class="setup-layout" novalidate>
     <div class="setup-pane" id="setup-sections">
       <div class="ledger-page-stack">
-        <output id="setup-progress" class="sr-only" role="status">0 of ${SETUP_SECTIONS.length - 1} confirmations · ${SETUP_SECTIONS.length} ledger layers · Export locked</output>
+        <output id="setup-progress" class="sr-only" role="status">0 of ${REQUIRED_SETUP_CONFIRMATIONS.length} confirmations · ${SETUP_SECTIONS.length} ledger layers · Export locked</output>
         ${SETUP_SECTIONS.map(ledgerPageMarkup).join("")}
       </div>
       <nav class="ledger-rail" aria-label="Experiment planning layers">

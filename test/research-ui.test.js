@@ -36,7 +36,6 @@ const read = (path) => readFile(new URL(path, root), "utf8");
 
 const expectedSections = [
   ["workspace", "Workspace & Libraries"],
-  ["questionnaires", "Languages & Study Assets"],
   ["stimuli", "Stimulus Presentation Order"],
   ["layout", "Screen & Layout"],
   ["feedback", "Flubber & Controls"],
@@ -53,14 +52,15 @@ test("the active instrument exposes exactly Setup and Run modes", () => {
   assert.equal(normalizeResearchMode("unknown"), "setup");
 });
 
-test("Setup presents six ordered ledger layers with WebXR settings in Review", () => {
+test("Setup presents five ordered ledger layers with questionnaire and WebXR settings in Review", () => {
   assert.deepEqual(SETUP_SECTIONS.map(({ id, label }) => [id, label]), expectedSections);
   const markup = renderResearchUiMarkup("browser", "ledger");
   assert.equal((markup.match(/class="setup-accordion ledger-page"/gu) ?? []).length, expectedSections.length);
   assert.equal((markup.match(/class="setup-accordion-trigger ledger-tab"/gu) ?? []).length, expectedSections.length);
   assert.equal((markup.match(/class="ledger-tab-icon"/gu) ?? []).length, expectedSections.length);
-  assert.ok(markup.includes("6 ledger layers"));
-  assert.doesNotMatch(markup, /data-(?:setup|open)-section="xr"/u);
+  assert.ok(markup.includes("5 ledger layers"));
+  assert.doesNotMatch(markup, /data-(?:setup|open)-section="(?:questionnaires|xr)"/u);
+  assert.match(markup, /data-setup-section="review"[\s\S]*?id="review-questionnaires-open"[^>]*aria-haspopup="dialog"/u);
   assert.match(markup, /data-setup-section="review"[\s\S]*?data-xr-layout-editor/u);
   let cursor = -1;
   for (const [id, label] of expectedSections) {
@@ -117,10 +117,10 @@ test("each owner, including Preview, requires acceptance before the final save",
   const markup = renderResearchUiMarkup("browser", "ledger");
   const source = await read("experiment-planner/web/src/research/app.js");
   const confirmable = ["workspace", "questionnaires", "stimuli", "layout", "feedback", "xr"];
-  assert.equal((markup.match(/class="setup-section-confirmation"/gu) ?? []).length, 6);
+  assert.equal((markup.match(/class="setup-section-confirmation"/gu) ?? []).length, 5);
   assert.equal((markup.match(/data-confirm-section=/gu) ?? []).length, 6);
   assert.equal((markup.match(/id="package-generate"/gu) ?? []).length, 1);
-  assert.ok(markup.includes("0 of 5 confirmations · 6 ledger layers"));
+  assert.ok(markup.includes("0 of 5 confirmations · 5 ledger layers"));
   assert.match(markup, /id="package-generate"[\s\S]*?>Save final JSON…<\/button>/u);
   assert.match(markup, /data-confirm-section="feedback"[\s\S]*?>Confirm preview<\/button>/u);
   assert.doesNotMatch(markup, /data-confirm-section="review"/u);
@@ -265,12 +265,13 @@ test("the desktop Ledger uses Secret Tunnel's transparent custom window silhouet
   }
 });
 
-test("Section 2 uses multilingual questionnaire tables and hides backend documents", async () => {
+test("Review's questionnaire dialog uses multilingual tables and hides backend documents", async () => {
   const source = await read("experiment-planner/web/src/research/app.js");
   const editor = await read("experiment-planner/web/src/research/questionnaire-editor.js");
   const markup = renderResearchUiMarkup();
-  const sectionStart = markup.indexOf('id="setup-panel-questionnaires"');
-  const sectionEnd = markup.indexOf('data-setup-section="stimuli"', sectionStart);
+  const sectionStart = markup.indexOf('id="review-questionnaires"');
+  const sectionEnd = markup.indexOf('id="package-finalization-title"', sectionStart);
+  assert.ok(sectionStart >= 0 && sectionEnd > sectionStart);
   const section = markup.slice(sectionStart, sectionEnd);
   for (const id of [
     "study-language-add", "study-language-add-button", "study-language-list",
@@ -303,7 +304,7 @@ test("Workspace keeps primary actions visible and secondary tools behind one dis
   const source = await read("experiment-planner/web/src/research/app.js");
   const markup = renderResearchUiMarkup();
   const workspacePanelStart = markup.indexOf('id="setup-panel-workspace"');
-  const workspacePanelEnd = markup.indexOf('data-setup-section="questionnaires"', workspacePanelStart);
+  const workspacePanelEnd = markup.indexOf('data-setup-section="stimuli"', workspacePanelStart);
   assert.ok(workspacePanelStart >= 0 && workspacePanelEnd > workspacePanelStart, "the workspace accordion panel must be independently inspectable");
   const workspacePanel = markup.slice(workspacePanelStart, workspacePanelEnd);
 
@@ -884,7 +885,7 @@ test("Segment 3 prepares variants while Segment 1 owns verified media and the re
   assert.match(section, /data-video-library-export="csv"/u);
   assert.doesNotMatch(section, /id="assignment-preview"|id="participant-count"|id="video-import"/u);
   const workspaceStart = markup.indexOf('data-setup-section="workspace"');
-  const workspace = markup.slice(workspaceStart, markup.indexOf('data-setup-section="questionnaires"'));
+  const workspace = markup.slice(workspaceStart, markup.indexOf('data-setup-section="stimuli"'));
   for (const id of ["video-import", "video-folder-import", "workspace-rescan"]) assert.ok(workspace.includes(`id="${id}"`));
   const source = await read("experiment-planner/web/src/research/app.js");
   assert.match(source, /await stimulusOrderEditor\.prepareContribution\([\s\S]*?return plannerContributions\.accept\(segment, /u);

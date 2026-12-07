@@ -22,7 +22,6 @@ export const CONTRACT_PRESET_IDS = Object.freeze(Object.fromEntries(
 
 export const SETUP_SECTIONS = Object.freeze([
   Object.freeze({ id: "workspace", label: "Workspace & Libraries" }),
-  Object.freeze({ id: "questionnaires", label: "Languages & Study Assets" }),
   Object.freeze({ id: "stimuli", label: "Stimulus Presentation Order" }),
   Object.freeze({ id: "layout", label: "Screen & Layout" }),
   Object.freeze({ id: "feedback", label: "Flubber & Controls" }),

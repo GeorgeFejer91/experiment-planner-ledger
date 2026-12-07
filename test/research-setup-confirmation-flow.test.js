@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createPlannerContributionRegistry } from "../experiment-planner/web/src/research/planner-contributions.js";
-import { createSetupConfirmationFlow, SETUP_CONFIRMATION_ORDER } from "../experiment-planner/web/src/research/setup-confirmation-flow.js";
+import { createSetupConfirmationFlow, REQUIRED_SETUP_CONFIRMATIONS } from "../experiment-planner/web/src/research/setup-confirmation-flow.js";
 
 function fixture() {
   const registry = createPlannerContributionRegistry();
@@ -20,11 +20,13 @@ function fixture() {
 test("preconfigured values still require explicit owner confirmation, including the live preview", async () => {
   const { registry, flow } = fixture();
   assert.ok(flow.read().every(({ confirmed }) => !confirmed));
-  for (const [index, id] of SETUP_CONFIRMATION_ORDER.entries()) {
+  const ledgerOrder = ["workspace", "stimuli", "layout", "feedback", "review"];
+  for (const [index, id] of ledgerOrder.slice(0, -1).entries()) {
     assert.deepEqual(await flow.confirm(id), { status: "confirmed",
-      nextSectionId: SETUP_CONFIRMATION_ORDER[index + 1] ?? "review" });
+      nextSectionId: ledgerOrder[index + 1] });
   }
-  assert.deepEqual(SETUP_CONFIRMATION_ORDER, ["workspace", "questionnaires", "stimuli", "layout", "feedback"]);
+  assert.deepEqual(REQUIRED_SETUP_CONFIRMATIONS, ["workspace", "questionnaires", "stimuli", "layout", "feedback"]);
+  assert.deepEqual(await flow.confirm("questionnaires"), { status: "confirmed", nextSectionId: null });
   assert.deepEqual(await flow.confirm("xr"), { status: "confirmed", nextSectionId: null });
   assert.equal(flow.read().find(({ id }) => id === "xr").status, "excluded");
   assert.equal(registry.readAccepted().entries.find(({ segment }) => segment === "P5").status, "accepted");

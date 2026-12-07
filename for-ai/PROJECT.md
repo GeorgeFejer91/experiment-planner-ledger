@@ -305,3 +305,28 @@ fresh Windows system remains untested. The changes are local.
 
 Evidence is under `.for-ai-local/remove-vr-layer/`. The changes are local on
 `codex/grid-zero-axes`. Real-media comparison against Classic remains open.
+
+## Study languages and questionnaires — 2026-12-07
+
+- [x] Removed the standalone Languages & Study Assets tab. Workspace confirmation
+  opens Stimulus Presentation Order. Review & Export opens the existing editor,
+  and its confirmation still applies before saving a new recipe.
+- [x] Passed all 1,135 Node tests, the SurveyJS checks and both frontend builds.
+  Chrome passed 69 live authoring checks and 79 historical codec assertions.
+  Saved and read back version 6 recipes with two synthetic MP4s in Chrome and
+  the installed app. A separate legacy questionnaire browser fixture failed
+  its presentation undo assertion on both the baseline and this change.
+- [x] Inspected and measured the five-layer navigation, pagination, and
+  questionnaire dialog in Chrome from 320×480 and 568×360 through 1480×960,
+  and in the installed WebView at 900×640, 1280×860 and 1480×960. Pretext and
+  overflow checks passed. Verified the Review issue link, Escape and focus
+  return, and the nested prebuilt questionnaire dialog.
+- [x] Built the locked Windows x64 NSIS update from `2e41fc8` with this change.
+  Setup exited 0 and the installer SHA-256 begins `AB1E0D96ADBB9A06`. The
+  installed binary matched the build apart from the Tauri NSIS marker. Bundled
+  media tools matched their staged hashes and converted a synthetic WebM without
+  PATH entries or overrides. Windows UI Automation confirmed five sections and
+  a responsive Planner after normal launch. The app remains open.
+
+Evidence is under `.for-ai-local/remove-questionnaire-layer/`. The changes are
+local on `codex/grid-zero-axes`. Real-media comparison against Classic remains open.
