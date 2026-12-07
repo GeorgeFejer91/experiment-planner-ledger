@@ -1,7 +1,8 @@
 import { bootResearchUi, initializeResearchUi, renderResearchUiMarkup } from "../../experiment-planner/web/src/research/app.js";
 import { preparePlannerSurface } from "../../experiment-planner/web/src/research/planner-surface.js";
 import { canonicalJson } from "../../experiment-planner/web/src/research/canonical.js";
-import { parsePlannerRecipeV1 } from "../../experiment-planner/web/src/research/planner-recipe.js";
+import { readBrowserPlannerAssets } from "../../experiment-planner/web/src/research/planner-asset-browser-files.js";
+import { plannerRecipeTransportText } from "../../experiment-planner/web/src/research/planner-recipe-transport.js";
 import { RESEARCH_UI_EVENTS } from "../../experiment-planner/web/src/research/ui-contracts.js";
 import sample from "./planner-recipe-locations-current-v1.canonical.json";
 
@@ -9,6 +10,33 @@ const checks = [], errors = [];
 const check = (name, condition) => { if (!condition) throw Error(name); checks.push(name); };
 const wait = (ms = 20) => new Promise(resolve => setTimeout(resolve, ms));
 const until = async (predicate, label) => { for (let i = 0; i < 300; i++) { if (predicate()) return; await wait(); } throw Error(label); };
+function testDirectory() {
+  const children = new Map();
+  function get(name, { create } = {}, make) {
+    if (!children.has(name)) {
+      if (!create) throw new DOMException("Missing test entry", "NotFoundError");
+      children.set(name, make());
+    }
+    return children.get(name);
+  }
+  return {
+    async getDirectoryHandle(name, options) { return get(name, options, testDirectory); },
+    async getFileHandle(name, options) {
+      return get(name, options, () => {
+        let bytes = new Uint8Array();
+        return { kind: "file", name,
+          async getFile() { return new Blob([bytes]); },
+          async createWritable() {
+            let writing;
+            return { async write(value) { writing = value.slice(); }, async close() { bytes = writing; } };
+          },
+        };
+      });
+    },
+    async resolve(handle) { return children.get(handle.name) === handle ? [handle.name] : null; },
+    values() { return children.values(); },
+  };
+}
 addEventListener("error", event => errors.push(event.message));
 addEventListener("unhandledrejection", event => errors.push(String(event.reason)));
 let ui, root;
@@ -54,11 +82,12 @@ try {
   q('[data-order-row="0"][data-order-column="0"]').dispatchEvent(new ClipboardEvent("paste", { clipboardData: clipboard, bubbles: true, cancelable: true }));
   edit('[data-isi-id="ISI2"]', "625", "change");
   edit('[data-layout-field="referencePolicy"]', "maximum-oriented-dimensions", "change");
-  edit('[data-layout-field="offsetX"]', "5");
+  edit('[data-layout-field="feedbackX"]', "55");
   edit("#color-idle-hex", "#123abc");
   edit("#preview-full-span-duration", "5500");
   await wait(150);
   const expectedFeedback = ui.getFeedbackContributionSnapshot().contribution;
+  const layoutDraft = ui.getScreenLayoutDraftDocument().draft;
   const confirm = async (section, app = root, controller = ui) => {
     if (controller.openSection !== section) controller.openSetupSection(section);
     const button = app.querySelector(`[data-confirm-section="${section}"]`);
@@ -69,28 +98,36 @@ try {
     check(`${section} confirms exact current owner`, controller.reviewedSetupSections.includes(section));
     check(`${section} circled check is visible`, !app.querySelector(`[data-section-review-check="${section}"]`).hidden);
   };
-  for (const section of ["workspace", "questionnaires", "stimuli", "layout", "xr"]) await confirm(section);
-  check("cycle automatically reaches Section 7", ui.openSection === "review");
+  for (const section of ["workspace", "questionnaires", "stimuli", "layout", "feedback"]) await confirm(section);
+  const expectedLayout = ui.getScreenLayoutContributionSnapshot().contribution;
+  const expectedQuestionnaires = ui.getQuestionnaireRecipeContributionSnapshot().contribution;
+  check("cycle reaches Review without a separate XR confirmation", ui.openSection === "review"
+    && ui.getPlannerAcceptanceReview().entries.find(entry => entry.segment === "P6").status === "missing");
   ui.openSetupSection("workspace"); ui.openSetupSection("workspace");
   check("chevron navigation keeps completed receipt", ui.reviewedSetupSections.includes("workspace")
     && q('[data-confirm-section="workspace"]').disabled);
   ui.openSetupSection("review");
-  check("Preview is captured only at final save", !ui.getPlannerAcceptanceReview().entries.some(x => x.segment === "P5" && x.status === "accepted")
-    && !q('[data-confirm-section="feedback"]'));
-  const diskHandle = id => ({ kind: "file", async createWritable() { return {
-    async write(bytes) { const response = await fetch(`/saved-file?id=${id}`, { method: "POST", body: bytes }); if (!response.ok) throw Error("disk write"); },
-    async close() {}, async abort() {},
-  }; }, async getFile() {
-    const response = await fetch(`/saved-file?id=${id}`); if (!response.ok) throw Error("disk read");
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    return { size: bytes.length, arrayBuffer: async () => bytes.slice().buffer };
-  } });
+  let destination;
+  const readSaved = async () => {
+    const { directory, id } = destination;
+    for await (const handle of directory.values()) {
+      if (handle.kind !== "file" || !handle.name.endsWith(".json")) continue;
+      const bytes = new Uint8Array(await (await handle.getFile()).arrayBuffer());
+      const response = await fetch(`/saved-file?id=${id}`, { method: "POST", body: bytes });
+      if (!response.ok) throw Error("disk write");
+      return readBrowserPlannerAssets(bytes, handle, directory, guard.isCurrent);
+    }
+    throw Error("The writer did not create an experiment manifest.");
+  };
   let picks = 0;
-  window.showSaveFilePicker = options => {
-    picks++; check("save suggests a named JSON", options.suggestedName.endsWith(".json"));
+  window.showDirectoryPicker = options => {
+    picks++;
+    check("save requests a writable experiment folder", options.mode === "readwrite");
     return fetch("/select-save-file", { method: "POST" }).then(async response => {
       if (!response.ok) throw Error("new disk destination");
-      return diskHandle((await response.json()).id);
+      const directory = testDirectory();
+      destination = { directory, id: (await response.json()).id };
+      return directory;
     });
   };
   check("complete current design can save", !q("#package-generate").disabled);
@@ -99,30 +136,30 @@ try {
   check("dialog alone does not mark completion", picks === 0 && !ui.reviewedSetupSections.includes("review"));
   q("#package-save-choose").click(); check("picker opens in direct click", picks === 1);
   await until(() => ui.packageExportStatus.phase === "saved", "acknowledged final save");
-  check("acknowledged save collapses final section and marks it complete", ui.openSection === null && ui.reviewedSetupSections.includes("review"));
+  check("acknowledged save marks Review complete", ui.reviewedSetupSections.includes("review"));
   check("Review header reflects the acknowledged master, not legacy Run readiness", q('[data-section-summary="review"]').textContent === "Final JSON saved");
-  const firstBytes = new Uint8Array(await (await fetch("/saved-file")).arrayBuffer());
-  const document = await parsePlannerRecipeV1(firstBytes);
+  const document = await readSaved();
   check("saved bytes are sole adopted document", document.canonicalSourceText === ui.plannerRecipeSourceText);
   check("fresh field edits and current Preview are fully saved", document.recipe.segments.P1.study.title === "Fresh assembled experiment"
     && document.recipe.policy.samplingFrequencyHz === 111 && canonicalJson(document.recipe.segments.P5) === canonicalJson(expectedFeedback));
   check("direct color and response controls change saved settings", document.recipe.segments.P5.visual.colors.idle === "#123abc"
     && document.recipe.segments.P5.response.fullSpanDurationMs === 5500);
-  check("direct reference method and offset are saved", document.recipe.segments.P4.reference.source.policy === "maximum-oriented-dimensions"
-    && document.recipe.segments.P4.feedback.offset.x === 5);
+  check("direct reference method and feedback position are saved", document.recipe.segments.P4.reference.source.policy === "maximum-oriented-dimensions"
+    && Number(layoutDraft.feedbackX) === 55 && canonicalJson(document.recipe.segments.P4) === canonicalJson(expectedLayout));
   check("pasted order and edited named ISI survive compilation", document.recipe.segments.P3.variants[0].entries[0].referenceId === names[0]
     && document.recipe.segments.P3.isiDefinitions.find(item => item.isiId === "ISI2").durationMs === 625);
   check("all six complete segments are present", Object.keys(document.recipe.segments).join(",") === "P1,P2,P3,P4,P5,P6");
+  check("Desktop Save records excluded XR", document.recipe.segments.P6.status === "excluded");
   const reopened = window.document.createElement("section");
   reopened.innerHTML = renderResearchUiMarkup("browser"); preparePlannerSurface(reopened);
   root.hidden = true; window.document.body.append(reopened);
   const other = initializeResearchUi(reopened, { surface: "browser" });
   await wait(100);
-  check("fresh controller completes strict editable Open", await other.restorePlannerRecipe(document.canonicalSourceText, guard));
+  check("fresh controller completes strict editable Open", await other.restorePlannerRecipe(plannerRecipeTransportText(document), guard));
   await wait(200);
   check("reopened source remains eligible after pending dependencies settle", other.canSaveUnchangedPlannerRecipe && other.getWorkspaceContributionSnapshot().pending);
-  check("reopen restores complete questionnaire and feedback", canonicalJson(other.getQuestionnaireRecipeContributionSnapshot().contribution) === canonicalJson(document.recipe.segments.P2)
-    && canonicalJson(other.getFeedbackContributionSnapshot().contribution) === canonicalJson(document.recipe.segments.P5));
+  check("reopen restores the authored questionnaire contribution", canonicalJson(other.getQuestionnaireRecipeContributionSnapshot().contribution) === canonicalJson(expectedQuestionnaires));
+  check("reopen restores the authored feedback contribution", canonicalJson(other.getFeedbackContributionSnapshot().contribution) === canonicalJson(expectedFeedback));
   check("reopen restores target and exact policy", other.getSelectedPlannerTarget() === document.recipe.presentationTarget
     && canonicalJson(other.getPlannerRecipePolicy()) === canonicalJson(document.recipe.policy));
   check("reopen preserves editable pending order/layout without invented confirmation", other.getStimulusOrderSnapshot().pending && other.getScreenLayoutContributionSnapshot().pending
@@ -131,7 +168,7 @@ try {
   await until(() => reopened.querySelector("#package-save-dialog").open, "unchanged copy save dialog");
   reopened.querySelector("#package-save-choose").click();
   check("unchanged pending copy is acknowledged", (await saving).status === "saved");
-  check("copy is byte-identical", new TextDecoder().decode(await (await fetch("/saved-file")).arrayBuffer()) === document.canonicalSourceText);
+  check("copy is byte-identical", (await readSaved()).canonicalSourceText === document.canonicalSourceText);
   publish(reopened); await until(() => !other.getWorkspaceContributionSnapshot().pending, "exact media rebind");
   await other.setStimulusOrderCatalogue(other.getWorkspaceContributionSnapshot());
   await wait(150);
@@ -140,19 +177,19 @@ try {
   sampling.value = "112"; sampling.dispatchEvent(new Event("input", { bubbles: true }));
   sampling.value = "111"; sampling.dispatchEvent(new Event("input", { bubbles: true }));
   check("edit and revert requires current composition after rebind", !other.canSaveUnchangedPlannerRecipe);
-  for (const section of ["workspace", "questionnaires", "stimuli", "layout", "xr"]) await confirm(section, reopened, other);
+  for (const section of ["workspace", "questionnaires", "stimuli", "layout", "feedback"]) await confirm(section, reopened, other);
   const reboundSave = other.savePlannerRecipe();
   await until(() => reopened.querySelector("#package-save-dialog").open, "rebound current compile dialog");
   reopened.querySelector("#package-save-choose").click();
   check("rebound current design saves through fresh capture", (await reboundSave).status === "saved");
-  check("rebound compilation preserves exact complete source", other.plannerRecipeSourceText === document.canonicalSourceText);
+  check("rebound compilation preserves exact complete source", (await readSaved()).canonicalSourceText === document.canonicalSourceText);
   reopened.querySelector("[data-layout-reset]").click();
   check("layout reset immediately revokes unchanged source eligibility", !other.canSaveUnchangedPlannerRecipe
-    && other.getScreenLayoutDraftDocument().draft.referencePolicy === null);
+    && other.getScreenLayoutDraftDocument().draft.referencePolicy === "largest-oriented-area");
   let resetSaveRejected = false;
   try { await other.savePlannerRecipe(); } catch { resetSaveRejected = true; }
   check("reset design cannot silently save the old master", resetSaveRejected && !reopened.querySelector("#package-save-dialog").open);
-  await other.restorePlannerRecipe(document.canonicalSourceText, guard);
+  await other.restorePlannerRecipe(plannerRecipeTransportText(document), guard);
   const resetColor = reopened.querySelector("[data-color-reset]");
   check("color reset control exists", resetColor);
   resetColor.click();

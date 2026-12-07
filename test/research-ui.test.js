@@ -40,7 +40,6 @@ const expectedSections = [
   ["stimuli", "Stimulus Presentation Order"],
   ["layout", "Screen & Layout"],
   ["feedback", "Flubber & Controls"],
-  ["xr", "VR screen layout"],
   ["review", "Review & Export"],
 ];
 
@@ -54,13 +53,15 @@ test("the active instrument exposes exactly Setup and Run modes", () => {
   assert.equal(normalizeResearchMode("unknown"), "setup");
 });
 
-test("Setup presents the seven owners as an ordered ledger deck", () => {
+test("Setup presents six ordered ledger layers with WebXR settings in Review", () => {
   assert.deepEqual(SETUP_SECTIONS.map(({ id, label }) => [id, label]), expectedSections);
   const markup = renderResearchUiMarkup("browser", "ledger");
   assert.equal((markup.match(/class="setup-accordion ledger-page"/gu) ?? []).length, expectedSections.length);
   assert.equal((markup.match(/class="setup-accordion-trigger ledger-tab"/gu) ?? []).length, expectedSections.length);
   assert.equal((markup.match(/class="ledger-tab-icon"/gu) ?? []).length, expectedSections.length);
-  assert.ok(markup.includes("7 ledger layers"));
+  assert.ok(markup.includes("6 ledger layers"));
+  assert.doesNotMatch(markup, /data-(?:setup|open)-section="xr"/u);
+  assert.match(markup, /data-setup-section="review"[\s\S]*?data-xr-layout-editor/u);
   let cursor = -1;
   for (const [id, label] of expectedSections) {
     const next = markup.indexOf(`id="setup-trigger-${id}"`);
@@ -116,10 +117,10 @@ test("each owner, including Preview, requires acceptance before the final save",
   const markup = renderResearchUiMarkup("browser", "ledger");
   const source = await read("experiment-planner/web/src/research/app.js");
   const confirmable = ["workspace", "questionnaires", "stimuli", "layout", "feedback", "xr"];
-  assert.equal((markup.match(/class="setup-section-confirmation"/gu) ?? []).length, 7);
+  assert.equal((markup.match(/class="setup-section-confirmation"/gu) ?? []).length, 6);
   assert.equal((markup.match(/data-confirm-section=/gu) ?? []).length, 6);
   assert.equal((markup.match(/id="package-generate"/gu) ?? []).length, 1);
-  assert.ok(markup.includes("0 of 6 confirmations · 7 ledger layers"));
+  assert.ok(markup.includes("0 of 5 confirmations · 6 ledger layers"));
   assert.match(markup, /id="package-generate"[\s\S]*?>Save final JSON…<\/button>/u);
   assert.match(markup, /data-confirm-section="feedback"[\s\S]*?>Confirm preview<\/button>/u);
   assert.doesNotMatch(markup, /data-confirm-section="review"/u);

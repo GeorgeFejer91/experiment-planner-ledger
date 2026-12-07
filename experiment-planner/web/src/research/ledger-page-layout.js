@@ -76,7 +76,7 @@ function fitSingleItem(flow, items) {
 export function createLedgerPageLayout(root) {
   const view = root.ownerDocument.defaultView;
   if (root.dataset.plannerInterface !== "ledger" || typeof view.ResizeObserver !== "function") {
-    return Object.freeze({ refresh() {}, destroy() {} });
+    return Object.freeze({ refresh() {}, reveal(target) { target?.focus(); }, destroy() {} });
   }
 
   const textFitter = createBoundedTextFitter(root);
@@ -85,7 +85,7 @@ export function createLedgerPageLayout(root) {
   let frame = 0;
   let destroyed = false;
 
-  function renderPage(section, requestedPage = selectedPages.get(section) ?? 0) {
+  function renderPage(section, requestedPage = selectedPages.get(section) ?? 0, target) {
     const flow = section.querySelector("[data-ledger-page-flow]");
     const navigation = section.querySelector("[data-ledger-pagination]");
     if (!(flow instanceof view.HTMLElement) || !(navigation instanceof view.HTMLElement) || section.hidden) return;
@@ -97,7 +97,7 @@ export function createLedgerPageLayout(root) {
       setVisible(item, true);
     }
     expandTextareas(section, view, textareaLayouts);
-    const focusedItem = items.findIndex((item) => item.contains(root.ownerDocument.activeElement));
+    const focusedItem = items.findIndex((item) => item.contains(target ?? root.ownerDocument.activeElement));
     const fits = (candidate) => {
       const visible = new Set(candidate);
       for (const item of items) setVisible(item, visible.has(item));
@@ -170,6 +170,12 @@ export function createLedgerPageLayout(root) {
 
   return Object.freeze({
     refresh,
+    reveal(target) {
+      const section = target?.closest(".ledger-page");
+      if (!section) return;
+      renderPage(section, undefined, target);
+      target.focus();
+    },
     destroy() {
       destroyed = true;
       if (frame) view.cancelAnimationFrame(frame);

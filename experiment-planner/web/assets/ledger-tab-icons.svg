@@ -23,12 +23,6 @@
     <circle cx="12" cy="12" r="1.2"/>
     <path d="M12 2v3m0 14v3M2 12h3m14 0h3m-1.8-8.2-2.1 2.1M5.9 18.1l-2.1 2.1"/>
   </symbol>
-  <symbol id="ledger-xr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M4.5 7.5h15l2 3v5.2a2.3 2.3 0 0 1-4.1 1.4l-2.1-2.6H8.7l-2.1 2.6a2.3 2.3 0 0 1-4.1-1.4v-5.2Z"/>
-    <path d="M9 11h6M7 4h10"/>
-    <circle cx="7" cy="12" r="1"/>
-    <circle cx="17" cy="12" r="1"/>
-  </symbol>
   <symbol id="ledger-review" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
     <path d="M14 3.5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h7"/>
     <path d="M14 3.5v5h5M8 12l1.3 1.3L12 10.5M8 17h4m4-4h5m-2.5-2.5L21 13l-2.5 2.5"/>

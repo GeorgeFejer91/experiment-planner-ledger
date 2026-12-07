@@ -35,7 +35,6 @@ export const DEFAULT_LANGUAGE_SELECTION_SOURCE = JSON.stringify(DEFAULT_LANGUAGE
 export { COLOR_FIELDS, describeInputToken } from "./feedback-controls-view.js";
 
 const SECTION_SUMMARIES = Object.freeze({
-  xr: "Optional · WebXR screen",
   workspace: "Work folder, videos, project JSON",
   stimuli: "Variants, video order, intervals",
   layout: "Video fit and feedback placement",
@@ -437,6 +436,13 @@ function reviewSection() {
     <p id="package-save-status" role="status" aria-live="polite">Review the design, then save its recipe.</p>
     <label class="field"><span>Presentation target</span><select id="planner-presentation-target" aria-describedby="planner-target-status"><option value="">Choose presentation…</option>${PLANNER_TARGETS.map(({ id, label }) => `<option value="${id}">${label}</option>`).join("")}</select></label>
     <p id="planner-target-status" class="field-help" role="status">Choose the intended presentation. XR execution requires a compatible future Runner.</p>
+    <div data-review-xr-settings data-ledger-page-spread hidden>
+      ${xrLayoutEditorMarkup()}
+      <div data-review-xr-confirmation hidden>
+        <p id="setup-confirmation-status-xr" class="sr-only" data-section-confirmation-status="xr" role="status">Not confirmed</p>
+        <button class="setup-section-confirm-button" data-confirm-section="xr" type="button" aria-describedby="setup-confirmation-status-xr">Confirm WebXR layout</button>
+      </div>
+    </div>
     <section id="package-contribution-issues" aria-label="Recipe issues by section" hidden>
       <ul class="package-issue-sections" aria-label="Sections to review"></ul>
       <details>
@@ -523,7 +529,6 @@ const SECTION_CONTENT = Object.freeze({
   stimuli: stimuliSection,
   questionnaires: questionnairesSection,
   feedback: feedbackSection,
-  xr: xrLayoutEditorMarkup,
   review: reviewSection,
 });
 

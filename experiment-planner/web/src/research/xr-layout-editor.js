@@ -200,7 +200,7 @@ export function createXrLayoutEditor(host, { onChange = () => {} } = {}) {
       ? `Connect the ${unbound.join(" and ")} before exporting a complete XR experiment. Layout profiles remain available.`
       : feedbackEnvelope === null && draft.feedback.enabled
         ? "Connect the full feedback animation bounds before exporting a complete XR experiment."
-        : "Confirm this section, then save the complete experiment in Review & Export.";
+        : "Confirm the WebXR layout before saving the recipe in Review & Export.";
   }
   function edit() {
     fileGeneration += 1;
@@ -378,7 +378,7 @@ export function createXrLayoutEditor(host, { onChange = () => {} } = {}) {
         afterCommit() {
           if (!committed || projected || disposed) return;
           projected = true;
-          setFields(); render(); notify(); status("Layout changed. Confirm the section before saving.");
+          setFields(); render(); notify(); status("Layout changed. Confirm the WebXR layout before saving.");
         },
       });
     },

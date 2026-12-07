@@ -209,7 +209,7 @@ export function createPlannerFileWorkflow({ registry, exporter, getDocument, ado
         return true;
       } finally { if (token === openToken) { opening = false; onChange(); } }
     },
-    async save() {
+    async save({ prepareCapture } = {}) {
       if (disposed || opening || exporter.snapshot().busy || !canOperate()) return { status: "busy" };
       const current = guard();
       const copy = canCopy() ? getDocument() : null;
@@ -217,6 +217,10 @@ export function createPlannerFileWorkflow({ registry, exporter, getDocument, ado
       // Accept the current preview before the export controller captures its
       // revision: acceptance notifications must not stale our own save.
       if (!copy) {
+        if (prepareCapture) {
+          await prepareCapture({ isCurrent: current });
+          if (!current()) throw new Error("The design changed before final capture.");
+        }
         await registry.accept("P5");
         if (!current()) throw new Error("The design changed before final capture.");
         capture = captureGuiInput(registry, { ...getRecipeOptions(), isCurrent: current });

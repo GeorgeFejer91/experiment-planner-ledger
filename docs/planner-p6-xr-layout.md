@@ -66,13 +66,11 @@ P7 must require them before finished experiment export. Pending or invalid edits
 never return the last accepted contribution. Disabled optional XR contributes
 nothing. P7 registers the getter and receives `plannerContributionChanged('P6')`.
 
-The named composition mount is `SECTION_CONTENT.xr` with the `xr` Setup section,
-labelled **VR screen layout**, immediately before Review. Its accordion, keyboard
-navigation, motion and confirmation use the generic section mechanism. It is
-independent of P5's removal of the old Visual section. P7's ready `e524b9f` owns
-automatic getter registration and every v1 export/Start guard; **integrate that
-seam with this UI**, never activate this branch's standalone UI without it.
-P7's followup maps the P6 issue route to `xr`.
+Ledger shows the WebXR editor in **Review & Export** when WebXR is selected or
+an enabled spatial profile has been opened. The WebXR layout has its own
+confirmation within Review. Desktop Save records an excluded P6 when the WebXR
+layout is disabled. The P6 issue action focuses the enable control in Review.
+P7 owns automatic getter registration and every v1 export/Start guard.
 
 `setDependencies({catalogueRevision, feedbackRevision, catalogueGeometry,
 feedbackEnvelope})` receives P1's verified-only projection

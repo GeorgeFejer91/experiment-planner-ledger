@@ -265,9 +265,7 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
   const xrLayoutHost = root.querySelector("[data-xr-layout-editor]");
   let xrLayoutAuthoring = null;
   const xrLayoutEditor = xrLayoutHost ? createXrLayoutEditor(xrLayoutHost, {
-    onChange: (snapshot) => {
-      const summary = root.querySelector('[data-section-summary="xr"]');
-      if (summary) summary.textContent = !snapshot.enabled ? "Not enabled" : snapshot.pending ? "Layout draft" : "Geometry validated";
+    onChange: () => {
       root.researchUi?.plannerContributionChanged?.("P6");
     },
   }) : null;
@@ -817,10 +815,10 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
     const confirmations = setupConfirmationFlow.read();
     const save = packageExport.snapshot();
     reviewedSetupSections.clear();
-    for (const { id } of SETUP_SECTIONS) {
+    for (const id of [...confirmations.map(({ id }) => id), "review"]) {
       const state = confirmations.find((entry) => entry.id === id);
       const reviewed = id === "review" ? save.phase === "saved" && !packageIsStale : Boolean(state?.confirmed);
-      if (reviewed) reviewedSetupSections.add(id);
+      if (reviewed && id !== "xr") reviewedSetupSections.add(id);
       const label = id === "review" ? reviewed ? "Saved" : "Not saved"
         : state?.busy ? "Confirming…" : state?.status === "excluded" ? "Confirmed · not enabled"
           : reviewed ? "Confirmed" : state?.status === "stale" ? "Changed · review again" : "Not confirmed";
@@ -842,7 +840,8 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
       if (button instanceof HTMLButtonElement) {
         button.disabled = reviewed || confirmations.some(({ busy }) => busy);
         button.dataset.reviewState = reviewed ? "reviewed" : state?.busy ? "confirming" : "pending";
-        button.textContent = state?.busy ? "Confirming…" : reviewed ? "Confirmed" : id === "feedback" ? "Confirm preview" : "Confirm layer";
+        button.textContent = state?.busy ? "Confirming…" : reviewed ? "Confirmed"
+          : id === "feedback" ? "Confirm preview" : id === "xr" ? "Confirm WebXR layout" : "Confirm layer";
         button.setAttribute("aria-busy", String(Boolean(state?.busy)));
       }
     }
@@ -850,7 +849,8 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
     if (saveButton) saveButton.dataset.reviewState = save.phase === "saved" && !packageIsStale ? "reviewed" : save.busy ? "confirming" : "pending";
     const progress = query("#setup-progress");
     if (progress) {
-      progress.textContent = `${confirmations.filter(({ confirmed }) => confirmed).length} of ${SETUP_CONFIRMATION_ORDER.length} confirmations · ${SETUP_SECTIONS.length} ledger layers · ${reviewedSetupSections.has("review") ? "Final JSON saved" : "Export locked"}`;
+      const confirmedLayers = SETUP_CONFIRMATION_ORDER.filter(id => reviewedSetupSections.has(id)).length;
+      progress.textContent = `${confirmedLayers} of ${SETUP_CONFIRMATION_ORDER.length} confirmations · ${SETUP_SECTIONS.length} ledger layers · ${reviewedSetupSections.has("review") ? "Final JSON saved" : "Export locked"}`;
     }
     previewWindow?.update();
   }
@@ -859,10 +859,9 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
     if (sectionId === null) return;
     setupNavigationRevision += 1;
     openSection = nextOpenSetupSection(openSection, sectionId);
-    const openIndex = SETUP_SECTIONS.findIndex(({ id }) => id === openSection);
     const pane = query("#setup-sections");
     if (pane instanceof HTMLElement) {
-      const pageHue = String(236 + (360 / SETUP_SECTIONS.length) * Math.max(0, openIndex));
+      const pageHue = getComputedStyle(query(`#setup-trigger-${openSection}`)).getPropertyValue("--ledger-tab-hue");
       pane.style.setProperty("--ledger-page-hue", pageHue);
       shell.style.setProperty("--ledger-page-hue", pageHue);
       pane.dataset.ledgerSection = openSection;
@@ -905,6 +904,13 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
     const transition = await setupConfirmationFlow.confirm(sectionId);
     if (transition.status === "error") { announce(transition.message); return; }
     if (transition.status !== "confirmed") return;
+    if (sectionId === "xr") {
+      if (setupNavigationRevision === navigationRevision && openSection === "review") {
+        query("#setup-trigger-review")?.focus();
+      }
+      announce("WebXR layout confirmed.");
+      return;
+    }
     const current = SETUP_SECTIONS.find(({ id }) => id === sectionId);
     // An asynchronous validator must not pull the user back after navigation.
     if (setupNavigationRevision !== navigationRevision || openSection !== sectionId) {
@@ -4162,8 +4168,21 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
   function renderPackageExportReview() {
     const state = packageExport.snapshot();
     const review = plannerContributions.readAccepted();
-    const reviewIssues = review.issues;
     const selectedTarget = getSelectedPlannerTarget();
+    const xrTarget = selectedTarget === "webxr-immersive-vr";
+    const xrEnabled = xrLayoutEditor?.getSnapshot().enabled === true;
+    const xrSettings = query("[data-review-xr-settings]");
+    if (xrSettings) {
+      const hideSettings = !xrTarget && !xrEnabled;
+      if (hideSettings && xrSettings.contains(root.ownerDocument.activeElement)) {
+        ledgerPageLayout.reveal(query("#planner-presentation-target"));
+      }
+      xrSettings.hidden = hideSettings;
+      query("[data-review-xr-confirmation]").hidden = !xrEnabled;
+    }
+    // Saving a Desktop recipe records the disabled optional layout as excluded.
+    const reviewIssues = review.issues.filter(({ segment, code }) => xrTarget || xrEnabled || segment !== "P6"
+      || !["acceptance-missing", "acceptance-stale"].includes(code));
     const header = query('[data-section-summary="review"]');
     if (header) header.textContent = state.phase === "saved" && !packageIsStale ? "Final JSON saved"
       : state.busy ? "Saving final JSON…"
@@ -4172,7 +4191,8 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
       : reviewIssues.length ? "Review and confirm sections"
       : packageIsStale ? "Changed design · ready to save" : "Ready to save final JSON";
     const targetStatus = query("#planner-target-status");
-    if (targetStatus) targetStatus.textContent = selectedTarget
+    if (targetStatus) targetStatus.textContent = xrTarget && !xrEnabled ? "Enable and confirm the WebXR layout before saving."
+      : selectedTarget
       ? "The chosen presentation and every confirmed section are included in the final JSON."
       : "Choose the intended presentation. XR execution requires a compatible future Runner.";
     const lslDetails = query("#review-lsl");
@@ -4197,7 +4217,8 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
       if (!button) continue;
       button.disabled = mode !== "setup" || state.busy || Boolean(plannerFileWorkflow?.opening)
         || (id === "package-generate" && !plannerFileWorkflow?.canCopy()
-          && ((languageEditorLocked && packageIsStale) || reviewIssues.length > 0 || (!languageEditorLocked && selectedTarget === null)))
+          && ((languageEditorLocked && packageIsStale) || reviewIssues.length > 0 || xrTarget !== xrEnabled
+            || (!languageEditorLocked && selectedTarget === null)))
         || (id === "package-edit" && !experimentPackageDocument);
       if (id === "package-edit") button.hidden = Boolean(experimentPackageDocument?.recipe);
     }
@@ -4543,6 +4564,21 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
       }).catch(error => announce(`Recipe open failed: ${error instanceof Error ? error.message : String(error)}`));
   }
 
+  async function prepareDesktopXrExclusion({ isCurrent }) {
+    const xr = xrLayoutEditor?.getSnapshot();
+    if (xr?.enabled === false && getSelectedPlannerTarget() === "desktop-screen"
+      && plannerContributions.readAccepted().entries.find(({ segment }) => segment === "P6")?.status !== "excluded") {
+      await acceptPlannerSegmentForCurrentSave("P6", {
+        isCurrent: () => isCurrent() && getSelectedPlannerTarget() === "desktop-screen"
+          && xrLayoutEditor.getSnapshot().revision === xr.revision,
+      });
+    }
+  }
+
+  function savePlannerRecipe() {
+    return plannerFileWorkflow.save({ prepareCapture: prepareDesktopXrExclusion });
+  }
+
   async function generateExperimentPackage({ reexport = false } = {}) {
     if (!languageEditorLocked || experimentPackageDocument?.recipe) {
       try {
@@ -4553,7 +4589,7 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
             ? `${preparation.checkedCount} video file${preparation.checkedCount === 1 ? "" : "s"} checked for the HTML player; ${preparation.convertedCount} converted and ${preparation.reusedCount} reused.`
             : `${preparation.checkedCount} video file${preparation.checkedCount === 1 ? "" : "s"} already matched the HTML player contract.`);
         }
-        const result = await plannerFileWorkflow.save();
+        const result = await savePlannerRecipe();
         if (result.status === "saved") announce("Final recipe saved. Every section and the current preview were confirmed; the writer acknowledged the exact bytes.");
         else if (result.status === "cancelled") announce("Save cancelled. Your design is still available.");
         else if (result.status !== "busy") announce("The design changed during saving. Newer edits remain here and are not marked saved.");
@@ -5624,7 +5660,10 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
     if (target.id === "package-edit") void editExperimentPackage();
     if (target.dataset.plannerSegment) {
       const section = PLANNER_SEGMENT_SECTIONS[target.dataset.plannerSegment];
-      if (SETUP_SECTIONS.some(({ id }) => id === section)) openSetupSection(section, { focus: true });
+      if (section === "xr") {
+        openSetupSection("review", { focus: true });
+        ledgerPageLayout.reveal(query("[data-xr-enabled]"));
+      } else if (SETUP_SECTIONS.some(({ id }) => id === section)) openSetupSection(section, { focus: true });
       else announce(`${target.dataset.plannerSegment} has no accepted editor in this build. Its active contribution blocks export.`);
     }
     if (target.id === "choose-participant-language") openParticipantLanguageDialog();
@@ -6643,7 +6682,7 @@ function bindResearchInteractions(root, { surface, showFlubber, showPreview }) {
         return { kind: `planner-recipe-v${document.recipe.version}`, document };
       }, options);
     },
-    savePlannerRecipe() { return plannerFileWorkflow.save(); },
+    savePlannerRecipe,
     get experimentPackageSelection() {
       if (!experimentPackageDocument?.package || !compiledPackageSelection
         || compiledPackageSelection.assignment?.participantId !== selectedParticipant

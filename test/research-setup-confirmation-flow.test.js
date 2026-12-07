@@ -24,6 +24,8 @@ test("preconfigured values still require explicit owner confirmation, including 
     assert.deepEqual(await flow.confirm(id), { status: "confirmed",
       nextSectionId: SETUP_CONFIRMATION_ORDER[index + 1] ?? "review" });
   }
+  assert.deepEqual(SETUP_CONFIRMATION_ORDER, ["workspace", "questionnaires", "stimuli", "layout", "feedback"]);
+  assert.deepEqual(await flow.confirm("xr"), { status: "confirmed", nextSectionId: null });
   assert.equal(flow.read().find(({ id }) => id === "xr").status, "excluded");
   assert.equal(registry.readAccepted().entries.find(({ segment }) => segment === "P5").status, "accepted");
   await assert.rejects(flow.confirm("review"), /JSON save/);

@@ -55,12 +55,12 @@ export function xrLayoutEditorMarkup() {
         <p>Head-forward at setup, with gravity defining up. Content stays fixed when the participant moves. Re-centering is between attempts; tracking loss stops the attempt.</p>
         <p class="field-help">No eye tracking or current headset pose is stored in this profile.</p>
       </div></details>
+      <label class="field"><span>Inspect video fit</span><select data-xr-media disabled><option value="">Authored screen</option></select></label>
       <figure class="xr-layout-figure">
-        <label class="field"><span>Inspect video fit</span><select data-xr-media disabled><option value="">Authored screen</option></select></label>
         <div data-xr-scene></div>
         <figcaption>3D inspection preview. Viewing angles refer to the initial setup viewpoint; this is not a headset field-of-view simulation.</figcaption>
-        <p class="field-help">From the setup viewer: +x is right, +y is up, −z is forward. Rectangles show the screen and fitted video. The circle reserves feedback space; the dashed square shows the connected animation bound.</p>
       </figure>
+      <p class="field-help">From the setup viewer: +x is right, +y is up, −z is forward. Rectangles show the screen and fitted video. The circle reserves feedback space; the dashed square shows the connected animation bound.</p>
       <div class="xr-view-controls" role="group" aria-label="Inspect the 3D layout">
         <button type="button" data-xr-view="front">Front</button><button type="button" data-xr-view="side">Side</button>
         <button type="button" data-xr-view="top">Top</button><button type="button" data-xr-view="orbit">Oblique</button>
@@ -70,7 +70,7 @@ export function xrLayoutEditorMarkup() {
       <dl class="xr-geometry-readout" data-xr-readout></dl>
       <p class="field-help" data-xr-dependencies>Library geometry and the feedback envelope must be bound by the master recipe before experiment export.</p>
       <details class="inner-disclosure"><summary>Profile tools</summary><div class="disclosure-content xr-profile-actions">
-        <p class="field-help">Save or reopen a standalone authoring profile. Use Confirm section below to include this layout in the experiment.</p>
+        <p class="field-help">Save or reopen a standalone authoring profile. In Review &amp; Export, choose Confirm WebXR layout to include it in the experiment.</p>
         <button type="button" data-xr-action="accept">Validate for download</button>
         <button type="button" data-xr-action="export">Download authoring profile</button>
         <label class="field"><span>Open authoring profile</span><input type="file" accept=".json,application/json" data-xr-file></label>

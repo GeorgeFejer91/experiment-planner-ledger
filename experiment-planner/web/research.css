@@ -3704,6 +3704,10 @@ dialog::backdrop {
   overflow: hidden;
 }
 
+#research-app[data-planner-interface="ledger"] .ledger-page-flow .xr-layout-figure svg {
+  max-block-size: 70cqh;
+}
+
 /* Ledger pages never delegate layout to a scrollbar. Expand formerly
    scrollable regions, paginate their owning box, then measured-fit only a
    single indivisible box when it still exceeds the available sheet. */
@@ -3849,8 +3853,7 @@ dialog::backdrop {
 #research-app[data-planner-interface="ledger"] .ledger-tab:nth-child(3) { --ledger-tab-hue: 338.86; }
 #research-app[data-planner-interface="ledger"] .ledger-tab:nth-child(4) { --ledger-tab-hue: 390.29; }
 #research-app[data-planner-interface="ledger"] .ledger-tab:nth-child(5) { --ledger-tab-hue: 441.71; }
-#research-app[data-planner-interface="ledger"] .ledger-tab:nth-child(6) { --ledger-tab-hue: 493.14; }
-#research-app[data-planner-interface="ledger"] .ledger-tab:nth-child(7) { --ledger-tab-hue: 544.57; }
+#research-app[data-planner-interface="ledger"] .ledger-tab:nth-child(6) { --ledger-tab-hue: 544.57; }
 
 #research-app[data-planner-interface="ledger"] .ledger-tab:hover:not(:disabled) {
   border-color: #6366f1;

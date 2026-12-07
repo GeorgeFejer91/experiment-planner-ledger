@@ -89,8 +89,10 @@ addEventListener("unhandledrejection", event => errors.push(String(event.reason)
   } }));
   const confirmation = section => q(`[data-confirm-section="${section}"]`);
   const accepted = section => ui.reviewedSetupSections.includes(section);
+  const xrStatus = () => ui.getPlannerAcceptanceReview().entries.find(({ segment }) => segment === "P6").status;
   const clickConfirm = async section => {
-    if (ui.openSection !== section) ui.openSetupSection(section);
+    const layer = section === "xr" ? "review" : section;
+    if (ui.openSection !== layer) ui.openSetupSection(layer);
     confirmation(section).click();
     await until(() => confirmation(section).getAttribute("aria-busy") === "false");
     await wait();
@@ -121,10 +123,11 @@ addEventListener("unhandledrejection", event => errors.push(String(event.reason)
   await clickConfirm("stimuli");
   check("one footer click prepares and accepts variants without sidecar storage", accepted("stimuli") && ui.openSection === "layout" && ui.workspace === null);
   await clickConfirm("layout");
-  check("unapproved layout stays open without a false check", !accepted("layout") && ui.openSection === "layout");
-  await clickConfirm("xr");
-  check("explicit optional exclusion advances to final save", accepted("xr") && ui.openSection === "review");
-  check("Preview has no independent confirmation", !confirmation("feedback") && !accepted("feedback"));
+  check("layout confirmation advances to Preview", accepted("layout") && ui.openSection === "feedback");
+  check("Preview still requires confirmation", confirmation("feedback") && !accepted("feedback"));
+  await clickConfirm("feedback");
+  check("confirming Preview opens Review without a VR layer or an XR receipt",
+    ui.openSection === "review" && !q('[data-open-section="xr"]') && xrStatus() === "missing");
   check("final save is unique and unacknowledged", root.querySelectorAll("#package-generate").length === 1 && !accepted("review"));
   const setTarget = value => {
     q("#planner-presentation-target").value = value;
@@ -134,16 +137,20 @@ addEventListener("unhandledrejection", event => errors.push(String(event.reason)
     q("[data-xr-enabled]").checked = value;
     q("[data-xr-enabled]").dispatchEvent(new Event("change", { bubbles: true }));
   };
-  enableXr(true); await ui.waitForXrLayoutDependencies(); await clickConfirm("xr");
-  check("enabled XR cannot confirm an inferred target", !accepted("xr") && ui.openSection === "xr" && ui.getSelectedPlannerTarget() === null);
+  setTarget("webxr-immersive-vr"); enableXr(true); setTarget("");
+  await ui.waitForXrLayoutDependencies(); await clickConfirm("xr");
+  check("enabled XR cannot confirm an inferred target", xrStatus() !== "accepted" && ui.openSection === "review" && ui.getSelectedPlannerTarget() === null);
+  q('[data-planner-segment="P6"]').click();
+  check("WebXR issues focus the WebXR settings in Review", document.activeElement === q("[data-xr-enabled]"));
   setTarget("webxr-immersive-vr"); await clickConfirm("xr");
-  check("one XR footer click prepares and accepts the explicitly selected target", accepted("xr") && ui.openSection === "review");
+  check("WebXR confirmation accepts the explicitly selected target in Review", xrStatus() === "accepted" && ui.openSection === "review");
   setTarget("desktop-screen");
-  check("target edits expire XR acceptance but retain questionnaire acceptance", !accepted("xr") && accepted("questionnaires"));
+  check("target edits expire XR acceptance but retain questionnaire acceptance", xrStatus() !== "accepted" && accepted("questionnaires"));
   await clickConfirm("xr");
-  check("incompatible desktop target cannot accept enabled XR", !accepted("xr") && ui.openSection === "xr");
-  enableXr(false); await clickConfirm("xr"); setTarget("");
-  check("changing targets preserves an explicit disabled XR exclusion", accepted("xr") && ui.openSection === "review");
+  check("incompatible desktop target cannot accept enabled XR", xrStatus() !== "accepted" && ui.openSection === "review");
+  enableXr(false); setTarget("");
+  check("disabled XR hides optional settings and its confirmation", q("[data-review-xr-settings]").hidden
+    && q("[data-review-xr-confirmation]").hidden && ui.openSection === "review");
   q("#experiment-title").value = "Changed study";
   q("#experiment-title").dispatchEvent(new Event("input", { bubbles: true }));
   check("study change expires workspace and dependent variant confirmations", !accepted("workspace") && !accepted("stimuli"));

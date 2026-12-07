@@ -49,7 +49,7 @@ const rejected = async (action) => { try { await action(); return false; } catch
   check("disabled XR survives unavailable catalogue", !ui.getXrLayoutContribution().enabled && ui.getXrLayoutDependencyStatus().pending);
   publish(); await waitFor(() => !ui.getVideoCatalogueContributionSnapshot().pending); await ui.waitForXrLayoutDependencies();
   check("actual P1 and P5 connect automatically", !ui.getXrLayoutDependencyStatus().pending);
-  enable(true); ui.openSetupSection("xr"); await ui.prepareXrLayoutContribution({ isCurrent: () => true });
+  enable(true); ui.openSetupSection("review"); await ui.prepareXrLayoutContribution({ isCurrent: () => true });
   let accepted = ui.getXrLayoutContribution();
   check("accepted profile binds actual owner revisions", accepted.dependencyRevisions[0].revision === dependencies().P1.revision
     && accepted.dependencyRevisions[1].revision === dependencies().P5.revision && !accepted.pending);
@@ -202,10 +202,14 @@ const rejected = async (action) => { try { await action(); return false; } catch
   check("exact media rebind prepares the complete reopened XR profile", canonicalJson(rebound.contribution) === canonicalJson(xrMaster.segments.P6.profile)
     && rebound.dependencyRevisions[0].revision === dependencies().P1.revision
     && rebound.dependencyRevisions[1].revision === dependencies().P5.revision);
-  const xrSection = q('[data-setup-section="xr"]');
-  if (xrSection.querySelector(".setup-accordion-trigger").getAttribute("aria-expanded") !== "true") ui.openSetupSection("xr");
+  const xrSection = q('[data-setup-section="review"]');
+  if (ui.openSection !== "review") ui.openSetupSection("review");
   q('[data-xr-view="orbit"]').click();
-  await new Promise((done) => setTimeout(done, 100));
+  await new Promise((done) => setTimeout(done, 350));
+  const next = xrSection.querySelector("[data-ledger-page-next]");
+  const previous = xrSection.querySelector("[data-ledger-page-previous]");
+  while (!previous.disabled) previous.click();
+  while (!q("[data-xr-scene]").getClientRects().length && !next.disabled) next.click();
   check("XR inspection is expanded for visual capture", !xrSection.querySelector(".setup-accordion-panel").hidden
     && q("[data-xr-scene]").getBoundingClientRect().height > 0);
   check("no browser errors", errors.length === 0);

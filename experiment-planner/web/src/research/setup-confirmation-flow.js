@@ -3,7 +3,8 @@
 export const SETUP_CONFIRMATION_SEGMENTS = Object.freeze({
   workspace: "P1", questionnaires: "P2", stimuli: "P3", layout: "P4", feedback: "P5", xr: "P6",
 });
-export const SETUP_CONFIRMATION_ORDER = Object.freeze(Object.keys(SETUP_CONFIRMATION_SEGMENTS));
+const CONFIRMABLE_SECTIONS = Object.keys(SETUP_CONFIRMATION_SEGMENTS);
+export const SETUP_CONFIRMATION_ORDER = Object.freeze(CONFIRMABLE_SECTIONS.filter((id) => id !== "xr"));
 const complete = (status) => status === "accepted" || status === "excluded";
 
 export function createSetupConfirmationFlow({ acceptContribution, readAcceptance, onChange = () => {} }) {
@@ -12,7 +13,7 @@ export function createSetupConfirmationFlow({ acceptContribution, readAcceptance
   const errors = new Map();
   function read() {
     const review = readAcceptance();
-    return Object.freeze(SETUP_CONFIRMATION_ORDER.map((id) => {
+    return Object.freeze(CONFIRMABLE_SECTIONS.map((id) => {
       const segment = SETUP_CONFIRMATION_SEGMENTS[id];
       const entry = review.entries.find((item) => item.segment === segment);
       const status = entry?.status ?? "missing";
@@ -42,8 +43,8 @@ export function createSetupConfirmationFlow({ acceptContribution, readAcceptance
         if (!read().find(({ id }) => id === sectionId).confirmed) {
           throw new Error("The section changed during confirmation. Review its current values and try again.");
         }
-        return { status: "confirmed", nextSectionId:
-          SETUP_CONFIRMATION_ORDER[SETUP_CONFIRMATION_ORDER.indexOf(sectionId) + 1] ?? "review" };
+        const index = SETUP_CONFIRMATION_ORDER.indexOf(sectionId);
+        return { status: "confirmed", nextSectionId: index < 0 ? null : SETUP_CONFIRMATION_ORDER[index + 1] ?? "review" };
       } catch (error) {
         if (disposed) return { status: "disposed" };
         const message = error instanceof Error ? error.message : "The section could not be confirmed.";

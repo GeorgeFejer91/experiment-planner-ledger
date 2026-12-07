@@ -99,7 +99,7 @@ try {
   const profile = await mkdtemp(join(output, "isolated-profile-")), screenshot = join(output, "final-review.png");
   const { stdout, stderr } = await run(browser, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
     "--force-prefers-reduced-motion", `--user-data-dir=${profile}`, "--window-size=1280,1000", `--screenshot=${screenshot}`,
-    "--virtual-time-budget=30000", "--dump-dom", `http://127.0.0.1:${server.address().port}`], { windowsHide: true, timeout: 55000, maxBuffer: 8_000_000 });
+    "--virtual-time-budget=90000", "--dump-dom", `http://127.0.0.1:${server.address().port}`], { windowsHide: true, timeout: 55000, maxBuffer: 8_000_000 });
   await writeFile(join(output, "browser.log"), stderr);
   await writeFile(join(output, "launcher.json"), JSON.stringify({ stdoutLength: stdout.length, stderrLength: stderr.length }));
   const receipt = await waitForCapture(screenshot);

@@ -277,3 +277,31 @@ screenshots and test receipts are under the build target and
 Local test receipts and screenshots are under `.for-ai-local/bundled-video-tools/`.
 This laptop already had WebView2. Installation of that offline payload on a
 fresh Windows system remains untested. The changes are local.
+
+## Ledger navigation and WebXR layout — 2026-12-07
+
+- [x] Removed the standalone VR screen layout layer. Flubber & Controls opens
+  Review & Export directly. Desktop Save records an excluded WebXR layout when
+  disabled. Review retains editable WebXR layouts and explicit confirmation
+  for WebXR recipes.
+- [x] Passed all 1,135 Node tests, the SurveyJS checks and both frontend builds.
+  The browser confirmation cycle passed 45 checks. The historical WebXR recipe
+  and profile round-trip passed 60 checks. The browser Desktop recipe cycle
+  passed 66 checks, including an unchanged copy and a save after exact media
+  rebinding. Saved and read back a Desktop recipe with two synthetic MP4s in
+  Chrome and the installed Windows app.
+- [x] Inspected and measured nine Chrome states and six installed WebView
+  states. The smallest browser windows were 320×480 and 568×360. Desktop
+  checks covered 900×640, 1280×860 and 1480×960. Pretext headings, panel and
+  pagination bounds, and the six-layer rail passed. Chrome keyboard navigation
+  passed Arrow Up, Arrow Down, Home and End.
+- [x] Built the locked Windows x64 NSIS update from `864c0a1` with this change
+  using a local zlib installer overlay. Setup exited 0 and the installer SHA-256
+  begins `50A01369611C816A`. The installed executable matched the release build
+  apart from the Tauri NSIS marker. Bundled tools matched their staged hashes.
+  The app probed MP4 and converted a synthetic WebM without tools on PATH or
+  overrides. After a normal launch, Windows UI Automation reported the visible
+  responsive Planner with all six Ledger layers.
+
+Evidence is under `.for-ai-local/remove-vr-layer/`. The changes are local on
+`codex/grid-zero-axes`. Real-media comparison against Classic remains open.
