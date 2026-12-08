@@ -12,6 +12,7 @@ actual state; historical receipts establish only their original tested scope.
 | --- | --- |
 | Goal, architecture, resume/handoff | [PROJECT.md](PROJECT.md) |
 | Skill choice | [SKILLS.md](SKILLS.md) |
+| Routine file, format, packaging, and launch work | [SAIA task routing](SKILLS.md#saia-task-routing) |
 | Build, test, qualification | [VERIFICATION.md](VERIFICATION.md) |
 | Complete a major product edit | [Required Windows installation and launch](VERIFICATION.md#laptop-installation-after-major-edits) |
 | Git/publication and session loop | [WORKFLOW.md](WORKFLOW.md) |
