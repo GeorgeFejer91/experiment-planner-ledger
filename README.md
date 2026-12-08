@@ -20,6 +20,14 @@ experiment format. See [extraction provenance](docs/extraction.json).
 Ledger uses ordered planning sheets and separate Flubber preview/settings windows.
 The UI is a design tool; previews do not record research measurements.
 
+## Video library on Windows
+
+Setup creates the default video library at
+`Downloads\Affect Research\Experiment Planner\workspace\assets\stimuli`.
+Ledger starts in that workspace. Add videos there through Ledger or place them
+in the folder and rescan. Each workspace you select separately stores its
+recipe media under its own `assets/stimuli` folder.
+
 ## Develop
 
 Node >=22.12, pnpm and Git are required. Native builds additionally require the

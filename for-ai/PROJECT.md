@@ -359,3 +359,22 @@ local on `codex/grid-zero-axes`. Real-media comparison against Classic remains o
 
 Evidence is under `.for-ai-local/feedback-inline/`. The changes are local on
 `codex/grid-zero-axes`. Real-media comparison against Classic remains open.
+
+## Windows default video library — 2026-12-08
+
+- [x] Windows setup creates the default workspace video library at
+  `Downloads\Affect Research\Experiment Planner\workspace\assets\stimuli`.
+  The NSIS hook test verified fresh creation, repeat setup, and safe failure
+  when an existing file occupies the folder path.
+- [x] Passed all 1,129 Node tests, SurveyJS checks, Rust formatting, the
+  desktop build, and the For-AI context check.
+- [x] Built and installed the locked, unsigned x64 NSIS update based on
+  `dbc4ee9`. Setup exited 0 and its SHA-256 begins `8CEFFA0BE7354E0B`.
+  The installed binary matched the build apart from the Tauri NSIS marker.
+  All three existing library files matched their pre-install hashes. The
+  installed Ledger opened and displayed all five sections and all three
+  videos in the default workspace. Bundled tools probed an MP4 and converted
+  synthetic WebM to H.264 with a clean PATH. Ledger remains open.
+
+Evidence is under `.for-ai-local/central-video-library/`. The change is local
+on `codex/grid-zero-axes`. The real-media comparison against Classic remains open.

@@ -3,7 +3,10 @@
     "active": true,
     "targets": ["nsis"],
     "windows": {
-      "webviewInstallMode": {"type": "offlineInstaller"}
+      "webviewInstallMode": {"type": "offlineInstaller"},
+      "nsis": {
+        "installerHooks": "windows-installer-hooks.nsh"
+      }
     },
     "externalBin": ["target/video-tools/ffmpeg", "target/video-tools/ffprobe"],
     "resources": {
