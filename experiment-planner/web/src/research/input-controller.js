@@ -268,6 +268,11 @@ export class ResearchInputController {
     this.#emitState(false, reason);
   }
 
+  setPoint({ x, y }) {
+    this.state.x = clamp(x);
+    this.state.y = clamp(y);
+  }
+
   #capture(action, event) {
     if (!this.captureDirection || !this.captureCallback) return false;
     const direction = this.captureDirection;

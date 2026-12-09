@@ -286,6 +286,8 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   let inputPoint = { x: 0, y: 0 };
   let previewDesignPoint = { x: 0, y: 0 };
   let previewResponseSimulator = null;
+  let liveInputResponseSimulator = null;
+  let liveInputSource = null;
   let previewInteraction = null;
   let feedbackPreviewMode = "flubber";
   let previewFlubberReleased = false;
@@ -480,6 +482,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   };
 
   function resetInputTest({ notify = true } = {}) {
+    stopLiveInputResponse();
     inputTestPassed = false;
     nativeInputReceiptId = null;
     if (surface === "tauri" && notify) {
@@ -570,6 +573,15 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     onChange(point) {
       previewDesignPoint = { x: point.x, y: point.y };
       projectDesignPreview();
+    },
+  });
+  liveInputResponseSimulator = createPreviewResponseSimulator({
+    onChange(point) {
+      if (liveInputSource === null) return;
+      inputController.setPoint(point);
+      updateInputPoint(point.x, point.y, `Digital input received from ${liveInputSource}.`, {
+        fromInput: true, inputActive: point.heldDirections.length > 0, source: liveInputSource,
+      });
     },
   });
   configurePreviewResponseSimulator();
@@ -1086,13 +1098,15 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       mode: query('input[name="previewGridSizing"]:checked')?.value,
       steps: value("preview-tile-count"), columns: value("preview-tile-columns"), rows: value("preview-tile-rows"),
     });
-    previewResponseSimulator?.configure({
+    const configuration = {
       mode: responsePreviewMode,
       fullSpanDurationMs: numberValue("preview-full-span-duration", 2_000),
       ...(dimensions ?? {}),
       holdRule: query('input[name="previewHoldRule"]:checked')?.value ?? "separatePresses",
       repeatDelayMs: numberValue("preview-repeat-delay", 500),
-    });
+    };
+    previewResponseSimulator?.configure(configuration);
+    liveInputResponseSimulator?.configure(configuration);
   }
 
   function driverValue(driver, x, y) {
@@ -4835,6 +4849,14 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       && responsePreviewMode === "stepwise" && inputBinding.kind === "digital";
   }
 
+  function stopLiveInputResponse() {
+    if (liveInputSource === null) return;
+    liveInputSource = null;
+    liveInputResponseSimulator.releaseAll();
+    inputController.setBinding(inputBinding);
+    updateInputPoint(inputPoint.x, inputPoint.y);
+  }
+
   function updateInputPoint(x, y, receipt, { fromInput = false, inputActive = false, source = null } = {}) {
     inputPoint = { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)) };
     const simulatorOwnsDesignProjection = mode === "setup" && previewResponseSimulator !== null;
@@ -5249,13 +5271,14 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   }
 
   const inputTestGrid = query(".input-test-grid");
+  const liveInputLifetime = new AbortController();
   inputController = new ResearchInputController({
     binding: inputBinding,
     advanceDigital(direction, point) {
       return usesStepwiseInputTest() ? stepPreviewGrid(point, direction, previewResponseSimulator.snapshot()) : null;
     },
     onState(snapshot) {
-      if (surface === "tauri" && usesStepwiseInputTest() && snapshot.source?.startsWith("gamepadButton:")) return;
+      if (usesStepwiseInputTest()) return;
       if (Math.abs(snapshot.x - inputPoint.x) < 0.0005
         && Math.abs(snapshot.y - inputPoint.y) < 0.0005
         && snapshot.inputActive === lastInputActive) return;
@@ -5271,6 +5294,17 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       });
     },
     onInputEdge(edge) {
+      if (usesStepwiseInputTest() && document.activeElement === inputTestGrid
+        && (surface !== "tauri" || edge.action.kind !== "gamepadButton")) {
+        if (edge.active) {
+          if (liveInputSource === null) liveInputResponseSimulator.setPoint(inputPoint);
+          liveInputSource = describeInputToken(edge.action);
+          liveInputResponseSimulator.press(edge.direction, edge.monotonicMs);
+        } else if (liveInputResponseSimulator.release(edge.direction).heldDirections.length === 0) {
+          liveInputSource = null;
+          updateInputPoint(inputPoint.x, inputPoint.y);
+        }
+      }
       if (edge.active) announce(`${edge.direction} input edge accepted; operating-system repeat is ignored.`);
       root.dispatchEvent(new CustomEvent(RESEARCH_UI_EVENTS.inputEdge, {
         bubbles: true,
@@ -5278,7 +5312,11 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       }));
     },
   });
-  if (inputTestGrid instanceof HTMLElement) inputController.attach(inputTestGrid);
+  if (inputTestGrid instanceof HTMLElement) {
+    inputController.attach(inputTestGrid);
+    inputTestGrid.addEventListener("blur", stopLiveInputResponse, { signal: liveInputLifetime.signal });
+    window.addEventListener("blur", stopLiveInputResponse, { signal: liveInputLifetime.signal });
+  }
 
   const previewControlSurface = query(".preview-control-surface");
   previewInteraction = createPreviewInteraction({
@@ -6835,6 +6873,8 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       setupPreview.destroy();
       runPreview.destroy();
       previewResponseSimulator?.destroy();
+      liveInputLifetime.abort();
+      liveInputResponseSimulator.destroy();
       previewResponseSimulator = null;
       inputController.detach();
       cancelBindingCapture();

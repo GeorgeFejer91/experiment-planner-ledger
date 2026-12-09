@@ -466,3 +466,23 @@ Evidence is under `.for-ai-local/response-ledger/`. The change is local on
 
 Evidence is under `.for-ai-local/live-test-step/`. The change is local on
 `codex/grid-zero-axes`.
+
+## Live input test held repeat — 2026-12-09
+
+- [x] Reproduced a held Right key stopping at +0.010. The Stepwise Live input
+  test now drives the existing response simulator with press and release
+  edges. Chrome and the installed WebView advanced to +0.020 at the 500 ms
+  interval, respected a 1,200 ms interval, and stopped on release or focus
+  loss. Require separate presses advanced once during a hold.
+- [x] Both frontend builds, Rust formatting, and the locked Windows build
+  passed. The full Node run passed 1,130 tests. Its one browser runtime timing
+  failure passed on an isolated retry. Inspected four Chrome and three
+  installed WebView states. Pretext, expanded test, and overflow checks passed.
+- [x] Restarted Ledger with user authorization and installed the x64 NSIS
+  update based on `bf6df9b`. Setup exited 0 and the installer hash begins
+  `C875F9E3F79449AD`. Installed bytes matched the release build apart from the
+  expected NSIS marker. A normal launch verified all six ledgers and left
+  Ledger open on Input Controls.
+
+Evidence is under `.for-ai-local/live-test-repeat/`. The change is local on
+`codex/grid-zero-axes`.

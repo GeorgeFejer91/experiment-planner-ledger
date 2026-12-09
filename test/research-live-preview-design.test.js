@@ -485,7 +485,7 @@ test("the application projects successor settings to Setup and invalidates saved
   assert.match(appSource, /if \(\["flubber", "grid"\]\.includes\(target\.dataset\.feedbackPreviewMode\)\) \{[\s\S]*?previewFlubberReleased = false;/u);
   assert.match(
     appSource,
-    /previewResponseSimulator\?\.configure\(\{[\s\S]*?mode: responsePreviewMode,[\s\S]*?fullSpanDurationMs:[\s\S]*?\.\.\.\(dimensions \?\? \{\}\),[\s\S]*?holdRule:[\s\S]*?repeatDelayMs:/u,
+    /const configuration = \{[\s\S]*?mode: responsePreviewMode,[\s\S]*?fullSpanDurationMs:[\s\S]*?\.\.\.\(dimensions \?\? \{\}\),[\s\S]*?holdRule:[\s\S]*?repeatDelayMs:[\s\S]*?previewResponseSimulator\?\.configure\(configuration\);\s*liveInputResponseSimulator\?\.configure\(configuration\);/u,
   );
   assert.match(appSource, /createPreviewInteraction\(\{[\s\S]*?simulator: previewResponseSimulator, getBinding: \(\) => inputBinding,[\s\S]*?isEnabled: \(\) => mode === "setup"/u);
   assert.match(appSource, /previewInteraction\?\.destroy\(\)/u);
