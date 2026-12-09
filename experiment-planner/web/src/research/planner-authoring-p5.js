@@ -1,5 +1,5 @@
 import { canonicalJson } from "./canonical.js";
-import { createInputBindingPreset, INPUT_PRESETS, INPUT_PRESET_IDS, validateInputBindingV1 } from "./contracts.js";
+import { createInputBindingPreset, GRID_CURSOR_SIZE_MIN, GRID_CURSOR_SIZE_RECIPE_MAX, INPUT_PRESETS, INPUT_PRESET_IDS, validateInputBindingV1 } from "./contracts.js";
 import { FLUBBER_MAPPING_SPECS, MAPPING_DRIVERS } from "./mappings.js";
 import { createFeedbackAuthoringSettingsV2, validateFeedbackContribution } from "./feedback-settings.js";
 import { PlannerCommandError } from "./planner-authoring-contract.js";
@@ -74,7 +74,7 @@ export const P5_AUTHORING_SETTINGS = freeze([
   number("visual.grid.lineThickness", "Grid line (CSS px)", 0.25, 20),
   boolean("visual.grid.showOutline", "Grid outline"),
   number("visual.grid.outlineThickness", "Grid outline (CSS px)", 0, 20),
-  number("visual.grid.cursorSize", "Grid cursor radius (viewBox units)", 2, 100),
+  number("visual.grid.cursorSize", "Grid cursor radius (viewBox units)", GRID_CURSOR_SIZE_MIN, GRID_CURSOR_SIZE_RECIPE_MAX),
   ...["up", "down", "left", "right", "idle", "outline", "halo", "cursor"].map(name =>
     definition(`visual.colors.${name}`, "string", `${name} color`, { pattern: "^#[0-9a-fA-F]{6}$", maxLength: 7 })),
   choice("presentation.renderer", "Feedback renderer", ["flubber", "grid", "procedural-face"]),

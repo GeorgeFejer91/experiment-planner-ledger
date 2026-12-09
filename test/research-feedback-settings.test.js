@@ -25,6 +25,11 @@ test("complete feedback preserves both generations and all configured values wit
     const input = createInputBindingPreset(preset, 0.25);
     assert.deepEqual(validateFeedbackContributionV2({ ...value, input }).input, input);
   }
+  for (const cursorSize of [0.5, 20, 100]) {
+    value.visual.grid.cursorSize = cursorSize;
+    assert.equal(validateFeedbackContribution(value).visual.grid.cursorSize, cursorSize);
+    assert.equal(validateFeedbackContribution(legacy(value)).visual.grid.cursorSize, cursorSize);
+  }
 });
 
 test("every required nested member rejects omission, additions, coercion and unsupported values", () => {

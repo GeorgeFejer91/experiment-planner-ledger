@@ -5,6 +5,7 @@ import {
   createProjectionOffsets,
 } from "../math.js";
 import { createResponsiveFaceGeometry } from "./responsive-face.js";
+import { GRID_CURSOR_SIZE_DEFAULT, GRID_CURSOR_SIZE_MIN, GRID_CURSOR_SIZE_RECIPE_MAX } from "./contracts.js";
 import { previewPaletteColor, MAX_RENDERED_HALO_PERCENT } from "./preview-appearance.js";
 import { DEFAULT_PREVIEW_TILE_COUNT, parsePreviewTileCount, previewTileGeometry, previewTileLines } from "./preview-tiles.js";
 
@@ -86,7 +87,7 @@ function normalizedState(source = {}) {
       lineThickness: clamp(finite(grid.lineThickness, 1), 0.25, 20),
       showOutline: grid.showOutline !== false,
       outlineThickness: clamp(finite(grid.outlineThickness, 2), 0, 20),
-      cursorSize: clamp(finite(grid.cursorSize, 14), 2, 100),
+      cursorSize: clamp(finite(grid.cursorSize, GRID_CURSOR_SIZE_DEFAULT), GRID_CURSOR_SIZE_MIN, GRID_CURSOR_SIZE_RECIPE_MAX),
     },
     frequency: clamp(finite(source.frequency, 1.5), 0, 10),
     amplitude: clamp(finite(source.amplitude, 0.3), 0, 1),

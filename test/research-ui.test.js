@@ -173,6 +173,8 @@ test("Visual Feedback Settings are editable directly inside Flubber & Controls o
       assert.equal(markup.split(`id="${control}"`).length, 2, `${surface}: one ${control}`);
     }
     assert.doesNotMatch(markup, /preview-window-open|data-ledger-feedback-authority/u);
+    assert.match(sheet, /id="grid-cursor-size" type="range" min="0.5" max="20" step="0.1" value="2"/u);
+    assert.match(sheet, /<output for="grid-cursor-size">2\.0<\/output>/u);
     assert.match(markup, /<dialog id="preview-color-dialog"/u);
     assert.match(markup, /<dialog id="binding-capture-dialog"/u);
   }
@@ -715,7 +717,8 @@ test("preview normalization is bounded, deterministic, and uses Research default
   assert.equal(state.flubber.outlineThickness, 20);
   assert.equal(state.grid.lineThickness, 0.25);
   assert.equal(state.grid.outlineThickness, 20);
-  assert.equal(state.grid.cursorSize, 2);
+  assert.equal(state.grid.cursorSize, 0.5);
+  assert.equal(normalizePreviewState().grid.cursorSize, 2);
   assert.equal(state.colors.halo, DEFAULT_COLORS.halo);
   assert.equal(formatCoordinate(0), "+0.000");
   assert.equal(formatCoordinate(-2), "-1.000");

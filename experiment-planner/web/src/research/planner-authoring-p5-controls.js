@@ -1,5 +1,5 @@
 import { MAPPING_FIELDS, UI_PRESET_IDS } from "./ui-contracts.js";
-import { COLOR_FIELDS } from "./feedback-controls-view.js";
+import { COLOR_FIELDS, GRID_CURSOR_SIZE_SLIDER_MAX } from "./feedback-controls-view.js";
 
 // Fixed owner controls, never selectors supplied by a command or another owner.
 const numbers = {
@@ -111,17 +111,17 @@ export function createPlannerAuthoringP5Controls({ root, getModel, commitModel, 
       feedbackPreviewMode: previous.feedbackPreviewMode, responsePreviewMode: previous.responsePreviewMode,
       previewAxisLabels: new Map(previous.previewAxisLabels), previewCornerLabels: new Map(previous.previewCornerLabels),
       restoredTransparency: previous.restoredTransparency ? { ...previous.restoredTransparency } : null };
-    const write = (control, property, value, step) => {
+    const write = (control, property, value, rangeAttributes) => {
       const probe = control.cloneNode(true);
-      if (step !== undefined) probe.step = step;
+      Object.assign(probe, rangeAttributes);
       probe[property] = value;
       if (property === "value" && probe.value !== String(value)) {
         throw new TypeError(`P5 control cannot preserve the prepared value: ${control.id || control.name}`);
       }
-      writes.push({ control, property, value, step });
+      writes.push({ control, property, value, rangeAttributes });
       return probe[property];
     };
-    const setValue = (id, value, step) => write(controls.id(id), "value", String(value), step);
+    const setValue = (id, value, rangeAttributes) => write(controls.id(id), "value", String(value), rangeAttributes);
     const select = (name, value) => radios[name].forEach(option => write(controls.radio(name, option), "checked", option === value));
     if (draft.input.preset === `mismatched-ui-preset:${controls.id("input-preset").value}`) {
       model.inputBinding = structuredClone(previous.inputBinding);
@@ -130,7 +130,13 @@ export function createPlannerAuthoringP5Controls({ root, getModel, commitModel, 
     for (const [path, id] of Object.entries(numbers)) {
       if (v2(path) && model.feedbackSettingsVersion !== 2) continue;
       const value = at(draft, path), display = path === "visual.transparency" && typeof value === "number" ? value * 100 : value;
-      const raw = setValue(id, display, controls.id(id).type === "range" ? id.endsWith("duration") || id === "preview-repeat-delay" ? "1" : "any" : undefined);
+      const rangeAttributes = controls.id(id).type === "range"
+        ? { step: id.endsWith("duration") || id === "preview-repeat-delay" ? "1" : "any" }
+        : undefined;
+      if (rangeAttributes && id === "grid-cursor-size" && typeof display === "number") {
+        rangeAttributes.max = String(Math.max(GRID_CURSOR_SIZE_SLIDER_MAX, display));
+      }
+      const raw = setValue(id, display, rangeAttributes);
       if (path === "visual.transparency") model.restoredTransparency = typeof value === "number" ? { raw, value } : null;
     }
     for (const [path, id] of Object.entries(booleans)) {
@@ -170,8 +176,8 @@ export function createPlannerAuthoringP5Controls({ root, getModel, commitModel, 
       commit() {
         if (committed) return;
         committed = true;
-        for (const { control, property, value, step } of writes) {
-          if (step !== undefined) control.step = step;
+        for (const { control, property, value, rangeAttributes } of writes) {
+          Object.assign(control, rangeAttributes);
           control[property] = value;
         }
         commitModel(model);

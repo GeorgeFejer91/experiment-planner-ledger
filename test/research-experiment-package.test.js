@@ -125,6 +125,7 @@ async function fixture() {
     input: { ...defaults.input, stepSize: 0.25 },
     visual: {
       ...structuredClone(defaults.visual),
+      grid: { ...defaults.visual.grid, cursorSize: 14 },
       transparency: 0.37,
       overlayPosition: { x: 0.17, y: 0.83 },
     },

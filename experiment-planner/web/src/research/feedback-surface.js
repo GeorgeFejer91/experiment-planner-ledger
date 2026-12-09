@@ -1,3 +1,5 @@
+import { GRID_CURSOR_SIZE_DEFAULT } from "./contracts.js";
+
 /** Shared render-only SVG surface; no authoring, input or acquisition authority. */
 export function previewOverlayMarkup({ includeFace = false, haloFilterId = "preview-studio-halo-fade" } = {}) {
   const faceMarkup = includeFace ? `
@@ -31,7 +33,7 @@ export function previewOverlayMarkup({ includeFace = false, haloFilterId = "prev
         <path d="M50 0V100M0 50H100" fill="none" stroke="#111310" stroke-width="4" vector-effect="non-scaling-stroke"></path>
         <path d="M50 0V100M0 50H100" fill="none" stroke="#ffffff" stroke-width="2" vector-effect="non-scaling-stroke"></path>
         <rect data-preview-grid-outline class="preview-grid-outline" x="0.5" y="0.5" width="99" height="99" fill="none"></rect>
-        <circle data-preview-grid-cursor class="preview-grid-cursor" cx="50" cy="50" r="4"></circle>
+        <circle data-preview-grid-cursor class="preview-grid-cursor" cx="50" cy="50" r="${GRID_CURSOR_SIZE_DEFAULT}"></circle>
       </svg>
       <svg data-preview-flubber class="preview-flubber" viewBox="-1.62 -1.62 3.24 3.24" aria-hidden="true" focusable="false">
         ${includeFace ? `<defs>

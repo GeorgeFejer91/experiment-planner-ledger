@@ -127,7 +127,9 @@ test("balanced-v1 seed controls only deterministic hash tie-breaks", async () =>
 });
 
 test("balanced-v1 has a byte-stable cross-runtime golden fixture", async () => {
-  const plan = await resolveAssignmentPlan(settingsFor([4], [2], 3));
+  const settings = settingsFor([4], [2], 3);
+  settings.visual.grid.cursorSize = 14;
+  const plan = await resolveAssignmentPlan(settings);
   assert.equal(plan.settingsSha256, "4a73900c017ef2a049a9e18709c34b19d4b8a8d723ac4be4c5ef8bb299fb3f12");
   assert.equal(plan.planHashSha256, "c5672c056f8a4c11ab9ce9c795d9d642f3343e595b1fa501cffbed6145e18025");
   assert.deepEqual(plan.assignments.map(({ slots }) => slots.map(({ stimulusId }) => stimulusId)), [

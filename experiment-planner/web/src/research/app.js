@@ -15,6 +15,7 @@ import { createXrLayoutEditor } from "./xr-layout-editor.js";
 import { createXrLayoutAuthoring } from "./xr-layout-authoring.js";
 import {
   PARTICIPANT_STATUS_LABELS,
+  GRID_CURSOR_SIZE_DEFAULT,
   createDefaultResearchSettings,
   createInputBindingPreset,
   importPortableSettingsV1,
@@ -39,6 +40,7 @@ import {
 } from "./mappings.js";
 import { ResearchInputController, withCustomDigitalAction } from "./input-controller.js";
 import { createFeedbackContributionSource, validateFeedbackContributionV1 } from "./feedback-contribution.js";
+import { GRID_CURSOR_SIZE_SLIDER_MAX } from "./feedback-controls-view.js";
 import { validateFeedbackContribution, validateFeedbackContributionV2, createFeedbackAuthoringSettingsV2 } from "./feedback-settings.js";
 import { resolveFeedbackEnvelope } from "./feedback-layout.js";
 import { createResearchPreview, drawAffectField } from "./preview.js";
@@ -1173,7 +1175,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
         lineThickness: numberValue("grid-line-thickness", 1),
         showOutline: checked("grid-outline-visible"),
         outlineThickness: numberValue("grid-outline-thickness", 1.5),
-        cursorSize: numberValue("grid-cursor-size", 4),
+        cursorSize: numberValue("grid-cursor-size", GRID_CURSOR_SIZE_DEFAULT),
       },
       frequency: mappings.oscillationFrequency,
       edgeSmoothness: mappings.edgeSmoothness,
@@ -1852,6 +1854,8 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     setInputValue("grid-line-thickness", normalized.visual.grid.lineThickness);
     setChecked("grid-outline-visible", normalized.visual.grid.showOutline);
     setInputValue("grid-outline-thickness", normalized.visual.grid.outlineThickness);
+    // Keep an older recipe's exact radius until the researcher edits the slider.
+    query("#grid-cursor-size").max = String(Math.max(GRID_CURSOR_SIZE_SLIDER_MAX, normalized.visual.grid.cursorSize));
     setInputValue("grid-cursor-size", normalized.visual.grid.cursorSize);
     for (const [id, color] of Object.entries(normalized.visual.colors)) {
       setInputValue(`color-${id}`, color);
@@ -5797,6 +5801,10 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   root.addEventListener("input", (event) => {
     packageEditRevision += 1;
     const target = event.target;
+    if (target instanceof HTMLInputElement && target.id === "grid-cursor-size"
+      && Number(target.max) > GRID_CURSOR_SIZE_SLIDER_MAX) {
+      target.max = String(GRID_CURSOR_SIZE_SLIDER_MAX);
+    }
     if (target instanceof HTMLInputElement && target.id === "preview-color-hex") {
       setPreviewColorDraft(target.value);
       return;

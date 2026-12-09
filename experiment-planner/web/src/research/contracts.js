@@ -16,6 +16,9 @@ export const RESEARCH_NAMESPACE = "affect-research/v1";
 export const BALANCED_ALGORITHM_VERSION = "balanced-v1";
 export const CONDITION_ORDER_METHODS = Object.freeze(["williams", "cyclic"]);
 export const STIMULUS_SOURCE_KINDS = Object.freeze(["workspaceFile", "repositoryAsset", "youtube"]);
+export const GRID_CURSOR_SIZE_DEFAULT = 2;
+export const GRID_CURSOR_SIZE_MIN = 0.5;
+export const GRID_CURSOR_SIZE_RECIPE_MAX = 100;
 
 export const PARTICIPANT_STATUS_LABELS = Object.freeze({
   available: "Available",
@@ -381,7 +384,7 @@ function defaultSettingsObject() {
       overlayPosition: { x: 0.72, y: 0.5 },
       lockPosition: false,
       flubber: { showOutline: true, outlineThickness: 2, showHalo: true },
-      grid: { lineThickness: 1, showOutline: true, outlineThickness: 2, cursorSize: 14 },
+      grid: { lineThickness: 1, showOutline: true, outlineThickness: 2, cursorSize: GRID_CURSOR_SIZE_DEFAULT },
       colors: {
         up: "#f2c94c",
         down: "#2f80ed",
@@ -573,7 +576,7 @@ export function validateVisualSettingsV1(value) {
       lineThickness: finiteNumber(value.grid.lineThickness, "ResearchSettingsV1.visual.grid.lineThickness", 0.25, 20),
       showOutline: boolean(value.grid.showOutline, "ResearchSettingsV1.visual.grid.showOutline"),
       outlineThickness: finiteNumber(value.grid.outlineThickness, "ResearchSettingsV1.visual.grid.outlineThickness", 0, 20),
-      cursorSize: finiteNumber(value.grid.cursorSize, "ResearchSettingsV1.visual.grid.cursorSize", 2, 100),
+      cursorSize: finiteNumber(value.grid.cursorSize, "ResearchSettingsV1.visual.grid.cursorSize", GRID_CURSOR_SIZE_MIN, GRID_CURSOR_SIZE_RECIPE_MAX),
     },
     colors,
   };

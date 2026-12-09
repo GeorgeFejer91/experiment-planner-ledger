@@ -1066,7 +1066,7 @@ impl VisualSettingsV1 {
             "grid.outlineThickness",
         )?;
         self.grid.cursor_size =
-            validated_number(self.grid.cursor_size, 2.0, 100.0, "grid.cursorSize")?;
+            validated_number(self.grid.cursor_size, 0.5, 100.0, "grid.cursorSize")?;
         for color in [
             &mut self.colors.up,
             &mut self.colors.down,
@@ -2864,7 +2864,10 @@ pub(crate) mod tests {
 
     #[test]
     fn settings_round_trip_and_validate() {
-        let settings = default_settings().normalize_and_validate().unwrap();
+        let mut settings = default_settings();
+        settings.visual.grid.cursor_size = 0.5;
+        let settings = settings.normalize_and_validate().unwrap();
+        assert_eq!(settings.visual.grid.cursor_size, 0.5);
         assert_eq!(settings.experiment.sampling_frequency_hz, 130);
         assert_eq!(settings.input.step_size, Some(0.1));
         assert_eq!(
