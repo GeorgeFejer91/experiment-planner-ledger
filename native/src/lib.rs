@@ -255,10 +255,12 @@ fn launch(
                 )
                 .title("Visual Feedback Preview")
                 .inner_size(260.0, 260.0)
+                .min_inner_size(120.0, 120.0)
                 .decorations(false)
                 .transparent(true)
                 .shadow(false)
-                .resizable(false)
+                .resizable(cfg!(target_os = "windows"))
+                .maximizable(false)
                 .always_on_top(true)
                 .focused(false);
                 if let Some(environment) = &suite_environment {
@@ -267,6 +269,8 @@ fn launch(
                         .additional_browser_args(INSTALLED_WEBVIEW_ARGUMENTS);
                 }
                 let flubber = flubber.build()?;
+                #[cfg(target_os = "windows")]
+                research_desktop::keep_preview_square(&flubber)?;
                 if let (Ok(origin), Ok(size), Ok(flubber_size), Ok(Some(monitor))) = (
                     parent.outer_position(),
                     parent.outer_size(),

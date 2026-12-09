@@ -5,6 +5,64 @@ use std::sync::Arc;
 use tauri::ipc::Channel;
 use tauri::{Manager, State, WebviewWindow};
 
+#[cfg(target_os = "windows")]
+pub(crate) fn keep_preview_square(
+    window: &WebviewWindow,
+) -> Result<(), Box<dyn std::error::Error>> {
+    use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
+    use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        WMSZ_BOTTOM, WMSZ_BOTTOMLEFT, WMSZ_LEFT, WMSZ_RIGHT, WMSZ_TOP, WMSZ_TOPLEFT, WMSZ_TOPRIGHT,
+        WM_NCDESTROY, WM_SIZING,
+    };
+
+    unsafe extern "system" fn resize_square(
+        hwnd: HWND,
+        message: u32,
+        wparam: WPARAM,
+        lparam: LPARAM,
+        id: usize,
+        _: usize,
+    ) -> LRESULT {
+        if message == WM_SIZING {
+            // SAFETY: For WM_SIZING, Windows lends a writable RECT for this call.
+            let rect = unsafe { &mut *(lparam.0 as *mut RECT) };
+            let edge = wparam.0 as u32;
+            let width = rect.right - rect.left;
+            let height = rect.bottom - rect.top;
+            let side = match edge {
+                WMSZ_LEFT | WMSZ_RIGHT => width,
+                WMSZ_TOP | WMSZ_BOTTOM => height,
+                _ => width.midpoint(height),
+            };
+            // Keep the side opposite the drag anchored on each axis.
+            if matches!(edge, WMSZ_LEFT | WMSZ_TOPLEFT | WMSZ_BOTTOMLEFT) {
+                rect.left = rect.right - side;
+            } else {
+                rect.right = rect.left + side;
+            }
+            if matches!(edge, WMSZ_TOP | WMSZ_TOPLEFT | WMSZ_TOPRIGHT) {
+                rect.top = rect.bottom - side;
+            } else {
+                rect.bottom = rect.top + side;
+            }
+            return LRESULT(1);
+        }
+        // SAFETY: This callback runs on the window thread with live message parameters.
+        unsafe {
+            if message == WM_NCDESTROY {
+                let _ = RemoveWindowSubclass(hwnd, Some(resize_square), id);
+            }
+            DefSubclassProc(hwnd, message, wparam, lparam)
+        }
+    }
+
+    let hwnd = window.hwnd()?;
+    // SAFETY: The caller is Tauri setup on the thread that owns the preview HWND.
+    unsafe { SetWindowSubclass(hwnd, Some(resize_square), 0, 0) }.ok()?;
+    Ok(())
+}
+
 /// Chosen by the executable, never by an IPC request or a mutable UI mode.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

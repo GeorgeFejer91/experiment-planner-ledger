@@ -378,3 +378,24 @@ Evidence is under `.for-ai-local/feedback-inline/`. The changes are local on
 
 Evidence is under `.for-ai-local/central-video-library/`. The change is local
 on `codex/grid-zero-axes`. The real-media comparison against Classic remains open.
+
+## Visual Feedback Preview resizing — 2026-12-09
+
+- [x] Enabled native edge and corner resizing on Windows. The preview keeps
+  its 1:1 client area during drags and opens at 260×260 logical pixels.
+- [x] The previous installation failed the resizable-window check. On the
+  updated installation, corner, horizontal edge and vertical edge drags
+  kept both dimensions equal at every sampled point. Center drag moved the
+  window without resizing it.
+- [x] Inspected Flubber and Affect Grid in the installed WebView at 134×134,
+  260×260 and 332×332 CSS pixels. All six rendered checks passed containment
+  and overflow. The preview has no visible text or accordion controls.
+- [x] All 1,129 Node tests, Rust formatting and the locked Windows release
+  build passed. The unsigned x64 NSIS installer built from `29d3bdc` plus
+  this change exited 0. Installed executable bytes match the build apart
+  from the NSIS marker. A normal launch showed the preview and all five
+  Ledger sections, and Ledger was left running.
+
+Local evidence is under `.for-ai-local/feedback-preview-resize/`. The change
+is local on `codex/grid-zero-axes`. The real-media comparison with Classic
+remains open.
