@@ -18,6 +18,7 @@ import {
   ResearchInputController,
   withCustomDigitalAction,
 } from "../experiment-planner/web/src/research/input-controller.js";
+import { stepPreviewGrid } from "../experiment-planner/web/src/research/preview-tiles.js";
 import {
   RESEARCH_EVENT_SCHEMA,
   RESEARCH_RUN_MANIFEST_SCHEMA,
@@ -703,6 +704,20 @@ test("digital input applies one edge step and ignores operating-system key repea
   assert.equal(edges.length, 2);
   assert.equal(edges[0].active, true);
   assert.equal(edges[1].active, false);
+});
+
+test("stepwise live input follows each grid axis without changing the saved binding", () => {
+  const controller = new ResearchInputController({
+    advanceDigital: (direction, point) => stepPreviewGrid(point, direction, { tileCount: 201, tileRows: 401 }),
+  });
+  const right = { code: "ArrowRight" };
+  const up = { code: "ArrowUp" };
+  controller.handleKeyDown(right);
+  controller.handleKeyUp(right);
+  controller.handleKeyDown(up);
+  assert.equal(controller.state.x, 0.01);
+  assert.equal(controller.state.y, 0.005);
+  assert.equal(controller.binding.stepSize, 0.1);
 });
 
 test("authoritative neutral resets prevent setup and prior-stimulus input from leaking", () => {

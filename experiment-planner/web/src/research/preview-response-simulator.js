@@ -1,4 +1,4 @@
-import { DEFAULT_PREVIEW_TILE_COUNT, parsePreviewTileCount, snapPreviewCoordinate } from "./preview-tiles.js";
+import { DEFAULT_PREVIEW_TILE_COUNT, parsePreviewTileCount, snapPreviewCoordinate, stepPreviewGrid } from "./preview-tiles.js";
 
 const DIRECTIONS = Object.freeze(["left", "right", "up", "down"]);
 const DIRECTION_SET = new Set(DIRECTIONS);
@@ -29,13 +29,6 @@ function clamp(value, minimum, maximum) {
 
 function normalizedCoordinate(value) {
   return clamp(finite(value, 0), -1, 1);
-}
-
-function directionDelta(direction, amount) {
-  if (direction === "left") return { x: -amount, y: 0 };
-  if (direction === "right") return { x: amount, y: 0 };
-  if (direction === "up") return { x: 0, y: amount };
-  return { x: 0, y: -amount };
 }
 
 function oppositeDirection(direction) {
@@ -104,12 +97,7 @@ export function createPreviewResponseSimulator({
 
   function applyDirection(direction) {
     const previous = point;
-    const amount = 2 / ((direction === "left" || direction === "right" ? configuration.tileCount : configuration.tileRows) - 1);
-    const delta = directionDelta(direction, amount);
-    point = {
-      x: snapPreviewCoordinate(point.x + delta.x, configuration.tileCount),
-      y: snapPreviewCoordinate(point.y + delta.y, configuration.tileRows),
-    };
+    point = stepPreviewGrid(point, direction, configuration);
     emitIfChanged(previous);
   }
 

@@ -78,6 +78,7 @@ export class ResearchInputController {
     binding = createInputBindingPreset(),
     onState = () => {},
     onInputEdge = () => {},
+    advanceDigital = () => null,
     now = () => performance.now(),
     getGamepads = () => navigator.getGamepads?.() ?? [],
     requestFrame = (callback) => requestAnimationFrame(callback),
@@ -87,6 +88,7 @@ export class ResearchInputController {
     this.binding = validateInputBindingV1(binding);
     this.onState = onState;
     this.onInputEdge = onInputEdge;
+    this.advanceDigital = advanceDigital;
     this.now = now;
     this.getGamepads = getGamepads;
     this.requestFrame = requestFrame;
@@ -294,9 +296,10 @@ export class ResearchInputController {
     const key = signature(action);
     if (this.activeActions.has(key)) return false;
     this.activeActions.add(key);
+    const point = this.advanceDigital(direction, { x: this.state.x, y: this.state.y });
     const [dx, dy] = directionDelta(direction, this.binding.stepSize);
-    this.state.x = clamp(this.state.x + dx);
-    this.state.y = clamp(this.state.y + dy);
+    this.state.x = clamp(point?.x ?? this.state.x + dx);
+    this.state.y = clamp(point?.y ?? this.state.y + dy);
     this.#emitState(true, key);
     this.onInputEdge(Object.freeze({
       direction,

@@ -32,6 +32,15 @@ export function snapPreviewCoordinate(value, count) {
   return (previewTileIndex(value, count) - (count - 1) / 2) * 2 / (count - 1);
 }
 
+export function stepPreviewGrid({ x, y }, direction, { tileCount, tileRows }) {
+  const horizontal = Number(direction === "right") - Number(direction === "left");
+  const vertical = Number(direction === "up") - Number(direction === "down");
+  return {
+    x: snapPreviewCoordinate(x + horizontal * 2 / (tileCount - 1), tileCount),
+    y: snapPreviewCoordinate(y + vertical * 2 / (tileRows - 1), tileRows),
+  };
+}
+
 export function previewTileGeometry(x, y, count, rows = count) {
   const width = 100 / count;
   const height = 100 / rows;

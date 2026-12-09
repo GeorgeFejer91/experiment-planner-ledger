@@ -443,3 +443,26 @@ Evidence is under `.for-ai-local/input-ledger/`. The change is local on
 
 Evidence is under `.for-ai-local/response-ledger/`. The change is local on
 `codex/grid-zero-axes`.
+
+## Live input test Stepwise increments — 2026-12-09
+
+- [x] Reproduced +0.100 after one Right press with 100 steps per side.
+  The live test and preview now share the configured Stepwise grid math.
+  Tested +0.010 right and −0.010 down with 201×201, and +0.020 right and
+  +0.005 up with 101×401 in Chrome and the installed Windows WebView.
+  Simulated native observations checked gamepad movement and keyboard
+  deduplication. The digital binding still stored its legacy 0.1.
+- [x] All 1,131 Node tests, both frontend builds, Rust formatting, and the
+  locked Windows release build passed. Inspected five browser and three
+  installed WebView states from 320×480 through 1480×960. Pretext, expanded
+  Live input test, and overflow checks passed. Windows layout was inspected
+  separately from automated keyboard input because the latter triggered
+  the native window-focus guard in the test session.
+- [x] After the user closed Ledger, installed the unsigned x64 NSIS update
+  built from `b5c3dab` plus this change. Setup exited 0, the installer hash
+  begins `74F221DD59F86E0B`, and the installed executable matched the release
+  build apart from the Tauri NSIS marker. A normal launch verified all six
+  ledgers and left the app open on Input Controls.
+
+Evidence is under `.for-ai-local/live-test-step/`. The change is local on
+`codex/grid-zero-axes`.

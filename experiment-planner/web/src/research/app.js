@@ -51,7 +51,7 @@ import { createPreviewResponseSimulator } from "./preview-response-simulator.js"
 import { createInlineColorPicker } from "./inline-color-picker.js";
 import { createPreviewInteraction } from "./preview-interaction.js";
 import { createPlannerFlubberWindow } from "./planner-flubber-window.js";
-import { DEFAULT_PREVIEW_TILE_COUNT, parsePreviewTileCount, parsePreviewSteps, parsePreviewGrid } from "./preview-tiles.js";
+import { DEFAULT_PREVIEW_TILE_COUNT, parsePreviewTileCount, parsePreviewSteps, parsePreviewGrid, stepPreviewGrid } from "./preview-tiles.js";
 import { setSetupAccordionPanelExpanded } from "./setup-accordion-motion.js";
 import { createLedgerPageLayout } from "./ledger-page-layout.js";
 import {
@@ -4830,6 +4830,11 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     }
   }
 
+  function usesStepwiseInputTest() {
+    return mode === "setup" && feedbackSettingsVersion === 2
+      && responsePreviewMode === "stepwise" && inputBinding.kind === "digital";
+  }
+
   function updateInputPoint(x, y, receipt, { fromInput = false, inputActive = false, source = null } = {}) {
     inputPoint = { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)) };
     const simulatorOwnsDesignProjection = mode === "setup" && previewResponseSimulator !== null;
@@ -4883,16 +4888,20 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
           { inputActive: observation.inputActive, source: observation.detail },
         );
       } else if (observation.applyStep === true && inputBinding.kind === "digital") {
-        const step = inputBinding.stepSize;
-        const delta = {
-          up: [0, step], down: [0, -step], left: [-step, 0], right: [step, 0],
-        }[observation.direction] ?? [0, 0];
-        updateInputPoint(
-          inputPoint.x + delta[0],
-          inputPoint.y + delta[1],
-          `Native ${observation.direction} edge accepted.`,
-          { inputActive: observation.inputActive, source: observation.detail },
-        );
+        const { direction, detail, inputActive } = observation;
+        const receipt = `Native ${direction} edge accepted.`;
+        if (usesStepwiseInputTest()) {
+          // The focused WebView supplies keyboard and mouse edges. On Windows,
+          // use the native gamepad observation to avoid counting both sources.
+          if (inputBinding.directions[direction]?.kind === "gamepadButton") {
+            const point = stepPreviewGrid(inputPoint, direction, previewResponseSimulator.snapshot());
+            updateInputPoint(point.x, point.y, receipt, { inputActive, source: detail });
+          }
+        } else {
+          const step = inputBinding.stepSize;
+          const [dx, dy] = { up: [0, step], down: [0, -step], left: [-step, 0], right: [step, 0] }[direction] ?? [0, 0];
+          updateInputPoint(inputPoint.x + dx, inputPoint.y + dy, receipt, { inputActive, source: detail });
+        }
       }
     }
     nativeInputReceiptId = status.receipt?.receiptId ?? null;
@@ -5242,7 +5251,11 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   const inputTestGrid = query(".input-test-grid");
   inputController = new ResearchInputController({
     binding: inputBinding,
+    advanceDigital(direction, point) {
+      return usesStepwiseInputTest() ? stepPreviewGrid(point, direction, previewResponseSimulator.snapshot()) : null;
+    },
     onState(snapshot) {
+      if (surface === "tauri" && usesStepwiseInputTest() && snapshot.source?.startsWith("gamepadButton:")) return;
       if (Math.abs(snapshot.x - inputPoint.x) < 0.0005
         && Math.abs(snapshot.y - inputPoint.y) < 0.0005
         && snapshot.inputActive === lastInputActive) return;
