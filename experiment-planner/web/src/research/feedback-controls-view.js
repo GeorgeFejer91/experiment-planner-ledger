@@ -4,6 +4,15 @@ import { INPUT_PRESET_OPTIONS, MAPPING_FIELDS } from "./ui-contracts.js";
 const DEFAULT_SETTINGS = createDefaultResearchSettings();
 const DEFAULT_COLORS = DEFAULT_SETTINGS.visual.colors;
 export const GRID_CURSOR_SIZE_SLIDER_MAX = 20;
+export const REPEAT_DELAY_SLIDER_MAX_MS = 3_000;
+export const REPEAT_DELAY_SLIDER_STEP_MS = 5;
+
+export function repeatDelaySliderAttributes(value) {
+  return {
+    max: String(Math.max(REPEAT_DELAY_SLIDER_MAX_MS, value)),
+    step: value % REPEAT_DELAY_SLIDER_STEP_MS === 0 ? String(REPEAT_DELAY_SLIDER_STEP_MS) : "1",
+  };
+}
 
 export const COLOR_FIELDS = Object.freeze([
   Object.freeze({ id: "up", label: "High arousal anchor", axisLabel: "High arousal", value: DEFAULT_COLORS.up }),

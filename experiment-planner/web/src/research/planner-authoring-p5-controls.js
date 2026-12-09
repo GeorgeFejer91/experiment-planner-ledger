@@ -1,5 +1,5 @@
 import { MAPPING_FIELDS, UI_PRESET_IDS } from "./ui-contracts.js";
-import { COLOR_FIELDS, GRID_CURSOR_SIZE_SLIDER_MAX } from "./feedback-controls-view.js";
+import { COLOR_FIELDS, GRID_CURSOR_SIZE_SLIDER_MAX, repeatDelaySliderAttributes } from "./feedback-controls-view.js";
 
 // Fixed owner controls, never selectors supplied by a command or another owner.
 const numbers = {
@@ -131,10 +131,13 @@ export function createPlannerAuthoringP5Controls({ root, getModel, commitModel, 
       if (v2(path) && model.feedbackSettingsVersion !== 2) continue;
       const value = at(draft, path), display = path === "visual.transparency" && typeof value === "number" ? value * 100 : value;
       const rangeAttributes = controls.id(id).type === "range"
-        ? { step: id.endsWith("duration") || id === "preview-repeat-delay" ? "1" : "any" }
+        ? { step: id.endsWith("duration") ? "1" : "any" }
         : undefined;
       if (rangeAttributes && id === "grid-cursor-size" && typeof display === "number") {
         rangeAttributes.max = String(Math.max(GRID_CURSOR_SIZE_SLIDER_MAX, display));
+      }
+      if (rangeAttributes && id === "preview-repeat-delay" && typeof display === "number") {
+        Object.assign(rangeAttributes, repeatDelaySliderAttributes(display));
       }
       const raw = setValue(id, display, rangeAttributes);
       if (path === "visual.transparency") model.restoredTransparency = typeof value === "number" ? { raw, value } : null;

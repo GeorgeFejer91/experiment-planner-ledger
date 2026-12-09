@@ -486,3 +486,24 @@ Evidence is under `.for-ai-local/live-test-step/`. The change is local on
 
 Evidence is under `.for-ai-local/live-test-repeat/`. The change is local on
 `codex/grid-zero-axes`.
+
+## Repeat interval slider range — 2026-12-09
+
+- [x] Set the slider to 5–3,000 ms in 5 ms increments with a 50 ms default.
+  Ledger accepts whole milliseconds from 5 through the historical limit of
+  5,000. Verified keyboard endpoints, an exact 1.005 s readout, and that
+  restoring 4.501 s preserves the value until the slider is edited.
+- [x] All 1,133 Node tests, both frontend builds, Rust formatting, and the
+  locked Windows release build passed. A synthetic version 6 recipe saved
+  at 5 ms reopened in Chrome and through the installed app’s Windows picker.
+  Inspected 13 browser and 10 installed WebView states. Text fit, focus,
+  pagination, and overflow checks passed.
+- [x] Installed the x64 NSIS update based on `d9bf015` after the user
+  authorized the restart. Setup exited 0 and its SHA-256 begins
+  `FEED04919AD1A2CA`. Installed bytes matched the release build apart from
+  the NSIS marker. Ledger remains open on Input Controls → Response.
+
+The separate Runner checkout at `b6f58dc` still requires at least 500 ms.
+This includes recipes with the new 50 ms default. Evidence is under
+`.for-ai-local/repeat-interval-slider/`. The change is local on
+`codex/grid-zero-axes`.

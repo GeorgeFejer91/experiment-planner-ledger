@@ -2,6 +2,9 @@ import { validateFeedbackContributionV1 } from "./feedback-contribution.js";
 
 export const FEEDBACK_SETTINGS_SCHEMA = "affect-research-feedback";
 export const FEEDBACK_SETTINGS_VERSION = 2;
+export const REPEAT_DELAY_MIN_MS = 5;
+export const REPEAT_DELAY_RECIPE_MAX_MS = 5_000;
+export const REPEAT_DELAY_DEFAULT_MS = 50;
 
 function exact(value, keys, label) {
   if (!value || typeof value !== "object" || Array.isArray(value)
@@ -65,7 +68,7 @@ export function validateFeedbackContributionV2(value) {
       grid: Object.freeze({ columns, rows }),
       fullSpanDurationMs: number(r.fullSpanDurationMs, 250, 15000, "Full-span duration (ms)", true),
       holdRule: choice(r.holdRule, ["separatePresses", "repeatWhileHeld"], "Hold rule"),
-      repeatDelayMs: number(r.repeatDelayMs, 500, 5000, "Repeat interval (ms)", true),
+      repeatDelayMs: number(r.repeatDelayMs, REPEAT_DELAY_MIN_MS, REPEAT_DELAY_RECIPE_MAX_MS, "Repeat interval (ms)", true),
     }),
   });
 }
@@ -84,6 +87,6 @@ export function createFeedbackAuthoringSettingsV2(legacy) {
       corners: { up: "Upper left", right: "Upper right", down: "Lower right", left: "Lower left" },
     }, halo: { widthPercent: 150, gradient: true, steepness: 1 } },
     response: { mode: "stepwise", grid: { columns: 21, rows: 21 }, fullSpanDurationMs: 2000,
-      holdRule: "separatePresses", repeatDelayMs: 500 },
+      holdRule: "separatePresses", repeatDelayMs: REPEAT_DELAY_DEFAULT_MS },
   });
 }

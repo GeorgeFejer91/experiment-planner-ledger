@@ -1,7 +1,7 @@
 import { canonicalJson } from "./canonical.js";
 import { createInputBindingPreset, GRID_CURSOR_SIZE_MIN, GRID_CURSOR_SIZE_RECIPE_MAX, INPUT_PRESETS, INPUT_PRESET_IDS, validateInputBindingV1 } from "./contracts.js";
 import { FLUBBER_MAPPING_SPECS, MAPPING_DRIVERS } from "./mappings.js";
-import { createFeedbackAuthoringSettingsV2, validateFeedbackContribution } from "./feedback-settings.js";
+import { createFeedbackAuthoringSettingsV2, validateFeedbackContribution, REPEAT_DELAY_MIN_MS, REPEAT_DELAY_RECIPE_MAX_MS } from "./feedback-settings.js";
 import { PlannerCommandError } from "./planner-authoring-contract.js";
 
 function freeze(value) {
@@ -90,7 +90,7 @@ export const P5_AUTHORING_SETTINGS = freeze([
     { type: "integer", description: "Odd count; even drafts remain incomplete until repaired." })),
   number("response.fullSpanDurationMs", "Full-span duration (ms)", 250, 15000, { type: "integer" }),
   choice("response.holdRule", "Held direction behavior", ["separatePresses", "repeatWhileHeld"]),
-  number("response.repeatDelayMs", "Repeat interval (ms)", 500, 5000, { type: "integer" }),
+  number("response.repeatDelayMs", "Repeat interval (ms)", REPEAT_DELAY_MIN_MS, REPEAT_DELAY_RECIPE_MAX_MS, { type: "integer" }),
   ...Object.entries(FLUBBER_MAPPING_SPECS).flatMap(([id, spec]) => [
     number(`mappings.${id}.min`, `${spec.label} minimum${spec.unit ? ` (${spec.unit})` : ""}`, spec.allowedMin, spec.allowedMax),
     number(`mappings.${id}.max`, `${spec.label} maximum${spec.unit ? ` (${spec.unit})` : ""}`, spec.allowedMin, spec.allowedMax),

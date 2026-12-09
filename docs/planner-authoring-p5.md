@@ -151,7 +151,7 @@ The external IDs are `P5.` followed by the saved field in the first column.
 | `response.grid.columns`, `.rows` | `previewGridSizing`; `#preview-tile-count`, `#preview-tile-columns`, `#preview-tile-rows` | Square mode derives each dimension as `2 * steps + 1` if numeric; invalid text stays raw. Custom mode reads both independently. On command projection use custom mode for invalid/even or unequal dimensions; valid equal odd dimensions may reconstruct square mode. Never hide even/invalid values through the square editor |
 | `response.fullSpanDurationMs` | `#preview-full-span-duration` | Whole ms; set range step 1, preserving imported precision rules |
 | `response.holdRule` | checked `input[name="previewHoldRule"]` | `separatePresses` / `repeatWhileHeld` |
-| `response.repeatDelayMs` | `#preview-repeat-delay` | Whole ms; interval after initial edge and between repeats; range step 1 |
+| `response.repeatDelayMs` | `#preview-repeat-delay` | Whole ms from 5 to 5,000. The slider offers 5–3,000 ms in 5 ms increments and preserves exact reopened values until edited. |
 | `mappings.{mappingId}.{min,max,drivenBy,reverse}` | `MAPPING_FIELDS`; `[data-mapping="{spec.id}"]` and `[data-mapping-min/max/driver/reverse]` | Contract ID is camelCase; existing `spec.id` is kebab-case. Min/max raw values also have `#mapping-{spec.id}-min/max`. Do not validate through `mappingsFromUi` while reading incomplete values |
 
 Mapping IDs: `oscillationFrequency`, `edgeSmoothness`, `projectionAmplitude`,

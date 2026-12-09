@@ -186,10 +186,10 @@ test("continuous and stepwise response controls retain their exact timing contra
   });
   assertAttributes(inputTag(responseMarkup, "preview-repeat-delay"), {
     type: "range",
-    min: "500",
-    max: "5000",
-    step: "100",
-    value: "500",
+    min: "5",
+    max: "3000",
+    step: "5",
+    value: "50",
   });
 
   const holdRules = [...responseMarkup.matchAll(/<input\b[^>]*\bname="previewHoldRule"[^>]*>/gu)];

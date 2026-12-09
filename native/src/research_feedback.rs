@@ -168,7 +168,7 @@ impl FeedbackContributionV2 {
             }
         }
         if !(250..=15000).contains(&self.response.full_span_duration_ms)
-            || !(500..=5000).contains(&self.response.repeat_delay_ms)
+            || !(5..=5000).contains(&self.response.repeat_delay_ms)
         {
             return Err(invalid(
                 "Feedback response duration is outside its declared millisecond range.",
@@ -342,6 +342,11 @@ mod tests {
             value["presentation"]["renderer"] = json!(renderer);
             assert!(accepts(value));
         }
+        for repeat_delay_ms in [5, 50, 3000, 3001, 5000] {
+            let mut value = fixture();
+            value["response"]["repeatDelayMs"] = json!(repeat_delay_ms);
+            assert!(accepts(value), "repeat interval {repeat_delay_ms}");
+        }
     }
 
     #[test]
@@ -409,7 +414,8 @@ mod tests {
             ("/response/grid/columns", json!(20)),
             ("/response/grid/rows", json!(2003)),
             ("/response/fullSpanDurationMs", json!(250.5)),
-            ("/response/repeatDelayMs", json!(499)),
+            ("/response/repeatDelayMs", json!(4)),
+            ("/response/repeatDelayMs", json!(5001)),
             ("/response/holdRule", json!("osRepeat")),
             ("/presentation/labels/axes/up", json!(" x ")),
             ("/presentation/labels/corners/left", json!("x\ny")),

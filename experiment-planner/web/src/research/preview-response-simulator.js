@@ -1,4 +1,5 @@
 import { DEFAULT_PREVIEW_TILE_COUNT, parsePreviewTileCount, snapPreviewCoordinate, stepPreviewGrid } from "./preview-tiles.js";
+import { REPEAT_DELAY_MIN_MS, REPEAT_DELAY_RECIPE_MAX_MS, REPEAT_DELAY_DEFAULT_MS } from "./feedback-settings.js";
 
 const DIRECTIONS = Object.freeze(["left", "right", "up", "down"]);
 const DIRECTION_SET = new Set(DIRECTIONS);
@@ -11,7 +12,7 @@ const DEFAULT_CONFIGURATION = Object.freeze({
   tileCount: DEFAULT_PREVIEW_TILE_COUNT,
   tileRows: DEFAULT_PREVIEW_TILE_COUNT,
   holdRule: "separatePresses",
-  repeatDelayMs: 500,
+  repeatDelayMs: REPEAT_DELAY_DEFAULT_MS,
 });
 
 function finite(value, fallback) {
@@ -202,7 +203,7 @@ export function createPreviewResponseSimulator({
       tileCount: validDimensions ? columns : configuration.tileCount,
       tileRows: validDimensions ? rows : configuration.tileRows,
       holdRule: HOLD_RULES.has(source.holdRule) ? source.holdRule : configuration.holdRule,
-      repeatDelayMs: clamp(finite(source.repeatDelayMs, configuration.repeatDelayMs), 500, 5_000),
+      repeatDelayMs: clamp(finite(source.repeatDelayMs, configuration.repeatDelayMs), REPEAT_DELAY_MIN_MS, REPEAT_DELAY_RECIPE_MAX_MS),
     };
     const releasesHeldInput = nextConfiguration.mode !== configuration.mode
       || nextConfiguration.holdRule !== configuration.holdRule

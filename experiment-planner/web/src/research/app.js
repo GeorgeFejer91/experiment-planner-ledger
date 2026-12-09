@@ -40,8 +40,8 @@ import {
 } from "./mappings.js";
 import { ResearchInputController, withCustomDigitalAction } from "./input-controller.js";
 import { createFeedbackContributionSource, validateFeedbackContributionV1 } from "./feedback-contribution.js";
-import { GRID_CURSOR_SIZE_SLIDER_MAX } from "./feedback-controls-view.js";
-import { validateFeedbackContribution, validateFeedbackContributionV2, createFeedbackAuthoringSettingsV2 } from "./feedback-settings.js";
+import { GRID_CURSOR_SIZE_SLIDER_MAX, REPEAT_DELAY_SLIDER_MAX_MS, repeatDelaySliderAttributes } from "./feedback-controls-view.js";
+import { validateFeedbackContribution, validateFeedbackContributionV2, createFeedbackAuthoringSettingsV2, REPEAT_DELAY_DEFAULT_MS } from "./feedback-settings.js";
 import { resolveFeedbackEnvelope } from "./feedback-layout.js";
 import { createResearchPreview, drawAffectField } from "./preview.js";
 import { PREVIEW_GREY, PREVIEW_ANCHORS, CORNER_LABELS, MAX_RENDERED_HALO_PERCENT, parsePreviewNumber, randomPreviewAnchors } from "./preview-appearance.js";
@@ -1103,7 +1103,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       fullSpanDurationMs: numberValue("preview-full-span-duration", 2_000),
       ...(dimensions ?? {}),
       holdRule: query('input[name="previewHoldRule"]:checked')?.value ?? "separatePresses",
-      repeatDelayMs: numberValue("preview-repeat-delay", 500),
+      repeatDelayMs: numberValue("preview-repeat-delay", REPEAT_DELAY_DEFAULT_MS),
     };
     previewResponseSimulator?.configure(configuration);
     liveInputResponseSimulator?.configure(configuration);
@@ -1179,7 +1179,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
         tileRows: previewResponseSimulator?.snapshot().tileRows ?? DEFAULT_PREVIEW_TILE_COUNT,
         fullSpanDurationMs: numberValue("preview-full-span-duration", 2_000),
         holdRule: query('input[name="previewHoldRule"]:checked')?.value ?? "separatePresses",
-        repeatDelayMs: numberValue("preview-repeat-delay", 500),
+        repeatDelayMs: numberValue("preview-repeat-delay", REPEAT_DELAY_DEFAULT_MS),
         colorAnchorMode: previewColorMode(),
       } : {}),
       colors,
@@ -1218,7 +1218,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       ["grid-outline-thickness", (v) => v.toFixed(2)],
       ["grid-cursor-size", (v) => v.toFixed(1)],
       ["preview-full-span-duration", formatDuration],
-      ["preview-repeat-delay", formatDuration],
+      ["preview-repeat-delay", (v) => v >= 1000 ? `${v / 1000} s` : `${v} ms`],
     ];
     for (const [id, format] of fields) {
       const input = query(`#${id}`);
@@ -1911,7 +1911,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       for (const control of root.querySelectorAll('input[name="previewGridSizing"]')) control.checked = control.value === sizing;
       for (const control of root.querySelectorAll('input[name="previewHoldRule"]')) control.checked = control.value === response.holdRule;
       query("#preview-full-span-duration").step = "1";
-      query("#preview-repeat-delay").step = "1";
+      Object.assign(query("#preview-repeat-delay"), repeatDelaySliderAttributes(response.repeatDelayMs));
       setInputValue("preview-full-span-duration", response.fullSpanDurationMs);
       setInputValue("preview-repeat-delay", response.repeatDelayMs);
       configurePreviewResponseSimulator();
@@ -5857,6 +5857,9 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     if (target instanceof HTMLInputElement && target.id === "grid-cursor-size"
       && Number(target.max) > GRID_CURSOR_SIZE_SLIDER_MAX) {
       target.max = String(GRID_CURSOR_SIZE_SLIDER_MAX);
+    }
+    if (target instanceof HTMLInputElement && target.id === "preview-repeat-delay") {
+      Object.assign(target, repeatDelaySliderAttributes(REPEAT_DELAY_SLIDER_MAX_MS));
     }
     if (target instanceof HTMLInputElement && target.id === "preview-color-hex") {
       setPreviewColorDraft(target.value);

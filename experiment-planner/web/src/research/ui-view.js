@@ -4,7 +4,9 @@ import { xrLayoutEditorMarkup } from "./xr-layout-view.js";
 import { STIMULUS_INSPIRATION_GROUPS } from "./stimulus-inspiration.js";
 import { SETUP_SECTIONS } from "./ui-contracts.js";
 import { REQUIRED_SETUP_CONFIRMATIONS } from "./setup-confirmation-flow.js";
-import { feedbackAppearanceMarkup, feedbackInputMarkup, feedbackAdvancedMarkup } from "./feedback-controls-view.js";
+import { feedbackAppearanceMarkup, feedbackInputMarkup, feedbackAdvancedMarkup,
+  REPEAT_DELAY_SLIDER_MAX_MS, REPEAT_DELAY_SLIDER_STEP_MS } from "./feedback-controls-view.js";
+import { REPEAT_DELAY_MIN_MS, REPEAT_DELAY_DEFAULT_MS } from "./feedback-settings.js";
 import { screenLayoutDraftMarkup } from "./screen-layout-view.js";
 import { PLANNER_TARGETS } from "./planner-target.js";
 
@@ -147,7 +149,7 @@ function responseSettingsMarkup() {
             <label class="radio-field"><input type="radio" name="previewHoldRule" value="separatePresses" checked><span>Require separate presses</span></label>
             <label class="radio-field"><input type="radio" name="previewHoldRule" value="repeatWhileHeld"><span>Repeat while held</span></label>
           </fieldset>
-          <label class="field" data-preview-repeat-settings><span>Repeat interval</span><div class="range-field"><input id="preview-repeat-delay" type="range" min="500" max="5000" step="100" value="500"><output for="preview-repeat-delay">500 ms</output></div></label>
+          <label class="field" data-preview-repeat-settings><span>Repeat interval</span><div class="range-field"><input id="preview-repeat-delay" type="range" min="${REPEAT_DELAY_MIN_MS}" max="${REPEAT_DELAY_SLIDER_MAX_MS}" step="${REPEAT_DELAY_SLIDER_STEP_MS}" value="${REPEAT_DELAY_DEFAULT_MS}"><output for="preview-repeat-delay">${REPEAT_DELAY_DEFAULT_MS} ms</output></div></label>
           <p class="field-help">Saved grid dimensions determine each directional step. A held control repeats at the selected interval; separate presses move once per press.</p>
         </div>
       </section>`;

@@ -84,7 +84,7 @@ test("configuration and points clamp safely while invalid enum values retain the
     tileCount: 3,
     tileRows: 3,
     holdRule: "repeatWhileHeld",
-    repeatDelayMs: 500,
+    repeatDelayMs: 50,
     heldDirections: [],
   });
 
@@ -119,6 +119,15 @@ test("continuous motion covers the full normalized span in the configured durati
   assertPoint(simulator.snapshot(), 0, 0);
   clock.frame(2_000);
   assertPoint(simulator.snapshot(), 1, 0);
+});
+
+test("stepwise holds use a 5 ms interval between rendered frames", () => {
+  const { clock, simulator } = createHarness();
+  simulator.configure({ holdRule: "repeatWhileHeld", repeatDelayMs: 5 });
+  simulator.press("right", 0);
+  assertPoint(simulator.snapshot(), 0.1, 0);
+  clock.frame(16);
+  assertPoint(simulator.snapshot(), 0.4, 0);
 });
 
 test("continuous integration is equivalent across frame partitions and clamps both axes", () => {

@@ -20,6 +20,7 @@ test("complete feedback preserves both generations and all configured values wit
   const initialized = createFeedbackAuthoringSettingsV2(legacy(value));
   assert.equal(initialized.presentation.renderer, "flubber");
   assert.equal(initialized.response.grid.columns, 21);
+  assert.equal(initialized.response.repeatDelayMs, 50);
   assert.notEqual(canonicalJson(initialized), canonicalJson(value), "explicit new-authoring choices are distinct from reading");
   for (const preset of ["arrowKeys", "wasd", "ijkl", "numpad", "pointerGrid", "mouseButtonsWheel", "gamepadDpad", "gamepadLeftStick", "gamepadRightStick"]) {
     const input = createInputBindingPreset(preset, 0.25);
@@ -29,6 +30,14 @@ test("complete feedback preserves both generations and all configured values wit
     value.visual.grid.cursorSize = cursorSize;
     assert.equal(validateFeedbackContribution(value).visual.grid.cursorSize, cursorSize);
     assert.equal(validateFeedbackContribution(legacy(value)).visual.grid.cursorSize, cursorSize);
+  }
+});
+
+test("repeat timing accepts the slider bounds and preserves historical whole milliseconds", () => {
+  for (const repeatDelayMs of [5, 50, 3000, 3001, 5000]) {
+    const value = fixture();
+    value.response.repeatDelayMs = repeatDelayMs;
+    assert.equal(validateFeedbackContributionV2(value).response.repeatDelayMs, repeatDelayMs);
   }
 });
 
@@ -54,7 +63,8 @@ test("every required nested member rejects omission, additions, coercion and uns
     [["presentation", "halo", "widthPercent"], "150"], [["presentation", "halo", "gradient"], 1],
     [["presentation", "halo", "steepness"], 0], [["response", "grid", "columns"], 20],
     [["response", "grid", "rows"], 2003], [["response", "fullSpanDurationMs"], 249],
-    [["response", "fullSpanDurationMs"], 250.5], [["response", "repeatDelayMs"], 5001],
+    [["response", "fullSpanDurationMs"], 250.5], [["response", "repeatDelayMs"], 4],
+    [["response", "repeatDelayMs"], 5001],
     [["response", "holdRule"], "osRepeat"], [["response", "mode"], "default"],
   ]) {
     const value = fixture(); at(value, path.slice(0, -1))[path.at(-1)] = bad;
