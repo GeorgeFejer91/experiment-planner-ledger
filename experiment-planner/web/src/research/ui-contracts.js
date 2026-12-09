@@ -24,6 +24,7 @@ export const SETUP_SECTIONS = Object.freeze([
   Object.freeze({ id: "workspace", label: "Workspace & Libraries" }),
   Object.freeze({ id: "stimuli", label: "Stimulus Presentation Order" }),
   Object.freeze({ id: "layout", label: "Screen & Layout" }),
+  Object.freeze({ id: "input", label: "Input Controls" }),
   Object.freeze({ id: "feedback", label: "Flubber & Controls" }),
   Object.freeze({ id: "review", label: "Review & Export" }),
 ]);

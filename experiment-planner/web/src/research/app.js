@@ -860,7 +860,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     focusTarget?.focus();
     panelChanges.forEach(([panel, isOpen]) => setSetupAccordionPanelExpanded(panel, isOpen));
     ledgerPageLayout.refresh();
-    if (surface === "tauri" && openSection === "feedback") {
+    if (surface === "tauri" && openSection === "input") {
       queueMicrotask(() => root.dispatchEvent(new CustomEvent(RESEARCH_UI_EVENTS.inputBindingChanged, {
         bubbles: true,
         detail: Object.freeze({ binding: structuredClone(inputBinding) }),
@@ -5615,6 +5615,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       return;
     }
     if (target.dataset.openSection) openSetupSection(target.dataset.openSection);
+    if (target.id === "input-continue") openSetupSection("feedback", { focus: true });
     if (target.id === "workspace-choose") selectWorkspace();
     if (target.dataset.openWorkspaceLocation) openWorkspaceLocation(target.dataset.openWorkspaceLocation);
     if (target.id === "stimulus-inspiration-open") {

@@ -399,3 +399,27 @@ on `codex/grid-zero-axes`. The real-media comparison against Classic remains ope
 Local evidence is under `.for-ai-local/feedback-preview-resize/`. The change
 is local on `codex/grid-zero-axes`. The real-media comparison with Classic
 remains open.
+
+## Input Controls ledger — 2026-12-09
+
+- [x] Moved the device, custom bindings, and live input test into Input
+  Controls immediately after Screen & Layout. Continue opens Flubber &
+  Controls, where Confirm settings accepts the existing P5 contribution.
+  A browser recipe with two synthetic videos saved and reopened as version 6
+  with the WASD preset and all four bindings.
+- [x] All 1,130 Node tests, SurveyJS checks, both frontend builds, Rust
+  formatting, and the locked Windows release build passed. Inspected 29
+  browser states from 320×480 through 1480×960 and 16 states each in the build
+  and installed WebViews from 900×640 through 1480×960. Pretext, pagination,
+  disclosure layout, focus, and overflow checks passed. Chrome captured a
+  custom key and moved and reset the live test. The Windows WebView reached
+  the native capture and test states. Synthetic keys did not complete native
+  capture, so physical-device input remains unverified.
+- [x] Installed the unsigned x64 NSIS update built from `3474e25` plus this
+  change. Setup exited 0, the installer SHA-256 begins `E4E45A72F0163BF0`,
+  and the installed executable matched the release build byte for byte.
+  A normal launch showed all six ledgers, opened Input Controls, and left
+  Ledger running there.
+
+Evidence is under `.for-ai-local/input-ledger/`. The change is local on
+`codex/grid-zero-axes`. The real-media comparison with Classic remains open.

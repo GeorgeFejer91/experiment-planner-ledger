@@ -1,3 +1,5 @@
+import { SETUP_SECTIONS } from "./ui-contracts.js";
+
 /** Presentation orchestration only. P7 owns acceptance and persistence; each
  * section owns validation. Navigation and animation never create receipts. */
 export const SETUP_CONFIRMATION_SEGMENTS = Object.freeze({
@@ -5,7 +7,6 @@ export const SETUP_CONFIRMATION_SEGMENTS = Object.freeze({
 });
 const CONFIRMABLE_SECTIONS = Object.keys(SETUP_CONFIRMATION_SEGMENTS);
 export const REQUIRED_SETUP_CONFIRMATIONS = Object.freeze(CONFIRMABLE_SECTIONS.filter((id) => id !== "xr"));
-const LEDGER_CONFIRMATION_ORDER = REQUIRED_SETUP_CONFIRMATIONS.filter((id) => id !== "questionnaires");
 const complete = (status) => status === "accepted" || status === "excluded";
 
 export function createSetupConfirmationFlow({ acceptContribution, readAcceptance, onChange = () => {} }) {
@@ -44,8 +45,8 @@ export function createSetupConfirmationFlow({ acceptContribution, readAcceptance
         if (!read().find(({ id }) => id === sectionId).confirmed) {
           throw new Error("The section changed during confirmation. Review its current values and try again.");
         }
-        const index = LEDGER_CONFIRMATION_ORDER.indexOf(sectionId);
-        return { status: "confirmed", nextSectionId: index < 0 ? null : LEDGER_CONFIRMATION_ORDER[index + 1] ?? "review" };
+        const index = SETUP_SECTIONS.findIndex(({ id }) => id === sectionId);
+        return { status: "confirmed", nextSectionId: index < 0 ? null : SETUP_SECTIONS[index + 1]?.id ?? null };
       } catch (error) {
         if (disposed) return { status: "disposed" };
         const message = error instanceof Error ? error.message : "The section could not be confirmed.";

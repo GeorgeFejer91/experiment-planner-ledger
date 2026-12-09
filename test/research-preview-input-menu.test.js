@@ -13,9 +13,9 @@ test("the separate visual preview and custom input bindings remain accessible in
   assert.match(dialog, /class="binding-centre-pending" disabled/u);
   assert.doesNotMatch(markup, /id="preview-input-menu"/u);
   assert.match(markup, /id="flubber-window-open"[^>]*aria-label="Show Visual Feedback Preview"/u);
-  const inputTab = markup.slice(markup.indexOf('id="feedback-panel-input"'), markup.indexOf('id="feedback-panel-response"'));
+  const inputSheet = markup.slice(markup.indexOf('id="setup-panel-input"'), markup.indexOf('data-setup-section="feedback"'));
   for (const direction of ["up", "down", "left", "right"]) {
-    assert.match(inputTab, new RegExp(`data-binding-direction="${direction}"[^>]*aria-controls="binding-capture-dialog"`, "u"));
+    assert.match(inputSheet, new RegExp(`data-binding-direction="${direction}"[^>]*aria-controls="binding-capture-dialog"`, "u"));
   }
   assert.match(dialog, /individual axis directions cannot be assigned here/u);
 });

@@ -219,7 +219,8 @@ test("Stepwise owns grid dimensions and retains the legacy step field for compat
   const validation = between(appSource, "function syncControlValidation(", "function syncOutputFormatValidation(");
   assert.match(validation, /control\?\.hasAttribute\("data-preview-grid-input"\).*data-preview-appearance-input.*return true;/u);
   assert.match(appSource, /\[aria-invalid="true"\]:not\(\[data-preview-grid-input\]\)/u);
-  assertAttributes(inputTag(studioMarkup.slice(studioMarkup.indexOf('<section id="feedback-input-settings"')), "input-step-size"), {
+  const inputSheet = between(markup, 'id="setup-panel-input"', 'data-setup-section="feedback"');
+  assertAttributes(inputTag(inputSheet, "input-step-size"), {
     type: "number",
     min: "0.001",
     max: "1",

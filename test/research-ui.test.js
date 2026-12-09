@@ -38,6 +38,7 @@ const expectedSections = [
   ["workspace", "Workspace & Libraries"],
   ["stimuli", "Stimulus Presentation Order"],
   ["layout", "Screen & Layout"],
+  ["input", "Input Controls"],
   ["feedback", "Flubber & Controls"],
   ["review", "Review & Export"],
 ];
@@ -52,13 +53,13 @@ test("the active instrument exposes exactly Setup and Run modes", () => {
   assert.equal(normalizeResearchMode("unknown"), "setup");
 });
 
-test("Setup presents five ordered ledger layers with questionnaire and WebXR settings in Review", () => {
+test("Setup presents six ordered ledger layers with questionnaire and WebXR settings in Review", () => {
   assert.deepEqual(SETUP_SECTIONS.map(({ id, label }) => [id, label]), expectedSections);
   const markup = renderResearchUiMarkup("browser", "ledger");
   assert.equal((markup.match(/class="setup-accordion ledger-page"/gu) ?? []).length, expectedSections.length);
   assert.equal((markup.match(/class="setup-accordion-trigger ledger-tab"/gu) ?? []).length, expectedSections.length);
   assert.equal((markup.match(/class="ledger-tab-icon"/gu) ?? []).length, expectedSections.length);
-  assert.ok(markup.includes("5 ledger layers"));
+  assert.ok(markup.includes("6 ledger layers"));
   assert.doesNotMatch(markup, /data-(?:setup|open)-section="(?:questionnaires|xr)"/u);
   assert.match(markup, /data-setup-section="review"[\s\S]*?id="review-questionnaires-open"[^>]*aria-haspopup="dialog"/u);
   assert.match(markup, /data-setup-section="review"[\s\S]*?data-xr-layout-editor/u);
@@ -117,10 +118,10 @@ test("each owner, including Preview, requires acceptance before the final save",
   const markup = renderResearchUiMarkup("browser", "ledger");
   const source = await read("experiment-planner/web/src/research/app.js");
   const confirmable = ["workspace", "questionnaires", "stimuli", "layout", "feedback", "xr"];
-  assert.equal((markup.match(/class="setup-section-confirmation"/gu) ?? []).length, 5);
+  assert.equal((markup.match(/class="setup-section-confirmation"/gu) ?? []).length, 6);
   assert.equal((markup.match(/data-confirm-section=/gu) ?? []).length, 6);
   assert.equal((markup.match(/id="package-generate"/gu) ?? []).length, 1);
-  assert.ok(markup.includes("0 of 5 confirmations · 5 ledger layers"));
+  assert.ok(markup.includes("0 of 5 confirmations · 6 ledger layers"));
   assert.match(markup, /id="package-generate"[\s\S]*?>Save final JSON…<\/button>/u);
   assert.match(markup, /data-confirm-section="feedback"[\s\S]*?>Confirm settings<\/button>/u);
   assert.doesNotMatch(markup, /data-confirm-section="review"/u);
@@ -142,7 +143,7 @@ test("each owner, including Preview, requires acceptance before the final save",
   assert.doesNotMatch(navigation, /reviewedSetupSections|\.accept\(|\.confirm\(/u);
 });
 
-test("both app surfaces end every ledger page with one confirmation or final-save footer", () => {
+test("both app surfaces end every ledger page with a confirmation, Continue, or Save action", () => {
   for (const surface of ["browser", "tauri"]) {
     const markup = renderResearchUiMarkup(surface, "ledger");
     for (const [index, { id }] of SETUP_SECTIONS.entries()) {
@@ -152,7 +153,8 @@ test("both app surfaces end every ledger page with one confirmation or final-sav
       const end = nextId ? markup.indexOf(`data-setup-section="${nextId}"`, footer) : markup.indexOf('<nav class="ledger-rail"', footer);
       assert.ok(start >= 0 && footer > start && end > footer, `${surface}/${id}: footer exists`);
       const panel = markup.slice(start, end);
-      const action = id === "review" ? 'id="package-generate"' : `data-confirm-section="${id}"`;
+      const action = id === "review" ? 'id="package-generate"'
+        : id === "input" ? 'id="input-continue"' : `data-confirm-section="${id}"`;
       assert.ok(panel.includes(action));
     }
     assert.match(markup, /id="flubber-window-open"[^>]*aria-label="Show Visual Feedback Preview"/u);
@@ -165,18 +167,31 @@ test("Visual Feedback Settings are editable directly inside Flubber & Controls o
     const sheet = markup.slice(markup.indexOf('id="setup-panel-feedback"'), markup.indexOf('id="setup-panel-review"'));
     assert.match(sheet, /role="tablist" aria-label="Visual Feedback Settings"/u);
     for (const [tab, control] of Object.entries({
-      appearance: "visual-transparency", colors: "main-gradient-canvas", input: "input-preset",
+      appearance: "visual-transparency", colors: "main-gradient-canvas",
       response: "preview-tile-count", advanced: "preview-advanced-settings",
     })) {
       assert.match(sheet, new RegExp(`aria-controls="feedback-panel-${tab}"`, "u"));
       assert.match(sheet.slice(sheet.indexOf(`id="feedback-panel-${tab}"`)), new RegExp(`id="${control}"`, "u"));
       assert.equal(markup.split(`id="${control}"`).length, 2, `${surface}: one ${control}`);
     }
+    assert.doesNotMatch(sheet, /id="(?:feedback-tab-input|input-preset)"/u);
     assert.doesNotMatch(markup, /preview-window-open|data-ledger-feedback-authority/u);
     assert.match(sheet, /id="grid-cursor-size" type="range" min="0.5" max="20" step="0.1" value="2"/u);
     assert.match(sheet, /<output for="grid-cursor-size">2\.0<\/output>/u);
     assert.match(markup, /<dialog id="preview-color-dialog"/u);
     assert.match(markup, /<dialog id="binding-capture-dialog"/u);
+  }
+});
+
+test("Input Controls owns the device, bindings, and live test on both surfaces", () => {
+  for (const surface of ["browser", "tauri"]) {
+    const markup = renderResearchUiMarkup(surface);
+    const sheet = markup.slice(markup.indexOf('id="setup-panel-input"'), markup.indexOf('data-setup-section="feedback"'));
+    for (const id of ["input-preset", "input-step-size", "binding-grid", "input-test", "input-continue"]) {
+      assert.ok(sheet.includes(`id="${id}"`), `${surface}: ${id} is in Input Controls`);
+      assert.equal(markup.split(`id="${id}"`).length, 2, `${surface}: one ${id}`);
+    }
+    assert.doesNotMatch(sheet, /data-confirm-section=/u);
   }
 });
 

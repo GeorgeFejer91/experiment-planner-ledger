@@ -20,10 +20,10 @@ function fixture() {
 test("preconfigured values still require explicit owner confirmation, including the live preview", async () => {
   const { registry, flow } = fixture();
   assert.ok(flow.read().every(({ confirmed }) => !confirmed));
-  const ledgerOrder = ["workspace", "stimuli", "layout", "feedback", "review"];
-  for (const [index, id] of ledgerOrder.slice(0, -1).entries()) {
-    assert.deepEqual(await flow.confirm(id), { status: "confirmed",
-      nextSectionId: ledgerOrder[index + 1] });
+  for (const [id, nextSectionId] of [
+    ["workspace", "stimuli"], ["stimuli", "layout"], ["layout", "input"], ["feedback", "review"],
+  ]) {
+    assert.deepEqual(await flow.confirm(id), { status: "confirmed", nextSectionId });
   }
   assert.deepEqual(REQUIRED_SETUP_CONFIRMATIONS, ["workspace", "questionnaires", "stimuli", "layout", "feedback"]);
   assert.deepEqual(await flow.confirm("questionnaires"), { status: "confirmed", nextSectionId: null });

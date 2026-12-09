@@ -233,8 +233,9 @@ research text stays at the readability floor and moves between pages instead.
 
 ## Visual Feedback Settings and Preview
 
-The Flubber & Controls sheet holds Visual Feedback Settings. Its Look, Colors,
-Input, Response and More tabs share the Ledger draft and page navigation. Keep
+The Input Controls sheet follows Screen & Layout and holds device selection,
+custom bindings, and the live input test. Continue opens Flubber & Controls.
+Its Look, Colors, Response and More tabs share the Ledger draft and page navigation. Keep
 the tab row and preview actions available across pages, measure bounded labels
 with the shared Pretext fitter, and page complete control groups when space is
 tight. Preserve the full labels and help text. The selected tab, current page
@@ -242,7 +243,8 @@ and disclosure state are transient.
 
 The separate Visual Feedback Preview displays the current draft. Valid settings
 edits and the affect map update it immediately. Confirm settings accepts the
-feedback contribution and advances the Ledger to Review & Export.
+feedback contribution, including the input settings, and advances the Ledger
+to Review & Export.
 
 ## Verification on every affected UI path
 
