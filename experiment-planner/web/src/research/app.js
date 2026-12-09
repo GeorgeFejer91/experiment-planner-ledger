@@ -4844,9 +4844,8 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     }
   }
 
-  function usesStepwiseInputTest() {
-    return mode === "setup" && feedbackSettingsVersion === 2
-      && responsePreviewMode === "stepwise" && inputBinding.kind === "digital";
+  function usesAuthoredInputTest() {
+    return mode === "setup" && feedbackSettingsVersion === 2 && inputBinding.kind === "digital";
   }
 
   function stopLiveInputResponse() {
@@ -4909,16 +4908,14 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
           `Native ${observation.detail} accepted.`,
           { inputActive: observation.inputActive, source: observation.detail },
         );
-      } else if (observation.applyStep === true && inputBinding.kind === "digital") {
+      } else if (observation.applyStep === true && inputBinding.kind === "digital"
+        && (!usesAuthoredInputTest() || inputBinding.directions[observation.direction]?.kind === "gamepadButton")) {
+        // The focused WebView already projects authored keyboard and mouse movement.
         const { direction, detail, inputActive } = observation;
         const receipt = `Native ${direction} edge accepted.`;
-        if (usesStepwiseInputTest()) {
-          // The focused WebView supplies keyboard and mouse edges. On Windows,
-          // use the native gamepad observation to avoid counting both sources.
-          if (inputBinding.directions[direction]?.kind === "gamepadButton") {
-            const point = stepPreviewGrid(inputPoint, direction, previewResponseSimulator.snapshot());
-            updateInputPoint(point.x, point.y, receipt, { inputActive, source: detail });
-          }
+        if (usesAuthoredInputTest() && responsePreviewMode === "stepwise") {
+          const point = stepPreviewGrid(inputPoint, direction, previewResponseSimulator.snapshot());
+          updateInputPoint(point.x, point.y, receipt, { inputActive, source: detail });
         } else {
           const step = inputBinding.stepSize;
           const [dx, dy] = { up: [0, step], down: [0, -step], left: [-step, 0], right: [step, 0] }[direction] ?? [0, 0];
@@ -5274,11 +5271,11 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   const liveInputLifetime = new AbortController();
   inputController = new ResearchInputController({
     binding: inputBinding,
-    advanceDigital(direction, point) {
-      return usesStepwiseInputTest() ? stepPreviewGrid(point, direction, previewResponseSimulator.snapshot()) : null;
+    advanceDigital(_direction, point) {
+      return usesAuthoredInputTest() ? point : null;
     },
     onState(snapshot) {
-      if (usesStepwiseInputTest()) return;
+      if (usesAuthoredInputTest()) return;
       if (Math.abs(snapshot.x - inputPoint.x) < 0.0005
         && Math.abs(snapshot.y - inputPoint.y) < 0.0005
         && snapshot.inputActive === lastInputActive) return;
@@ -5294,12 +5291,19 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       });
     },
     onInputEdge(edge) {
-      if (usesStepwiseInputTest() && document.activeElement === inputTestGrid
+      if (usesAuthoredInputTest() && document.activeElement === inputTestGrid
         && (surface !== "tauri" || edge.action.kind !== "gamepadButton")) {
         if (edge.active) {
           if (liveInputSource === null) liveInputResponseSimulator.setPoint(inputPoint);
           liveInputSource = describeInputToken(edge.action);
-          liveInputResponseSimulator.press(edge.direction, edge.monotonicMs);
+          if (edge.momentary && responsePreviewMode === "continuous") {
+            const { x, y, stepSize, stepSizeY } = liveInputResponseSimulator.snapshot();
+            const horizontal = Number(edge.direction === "right") - Number(edge.direction === "left");
+            const vertical = Number(edge.direction === "up") - Number(edge.direction === "down");
+            liveInputResponseSimulator.setPoint({ x: x + horizontal * stepSize, y: y + vertical * stepSizeY });
+          } else {
+            liveInputResponseSimulator.press(edge.direction, edge.monotonicMs);
+          }
         } else if (liveInputResponseSimulator.release(edge.direction).heldDirections.length === 0) {
           liveInputSource = null;
           updateInputPoint(inputPoint.x, inputPoint.y);

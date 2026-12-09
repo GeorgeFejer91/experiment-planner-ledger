@@ -507,3 +507,26 @@ The separate Runner checkout at `b6f58dc` still requires at least 500 ms.
 This includes recipes with the new 50 ms default. Evidence is under
 `.for-ai-local/repeat-interval-slider/`. The change is local on
 `codex/grid-zero-axes`.
+
+## Live input test Continuous holds — 2026-12-09
+
+- [x] Reproduced a held Right arrow stopping at +0.100 in the browser.
+  Routed authored Continuous input through the response simulator. With a
+  1,000 ms full span, a single Right press reached +0.592 in Chrome and
+  +0.579 in the installed WebView after approximately 310 ms. Both reached
+  +1 on a longer hold, stopped on release and focus loss, and accepted a
+  fresh press after focus returned. Stepwise separate presses moved once.
+- [x] Browser and desktop frontend builds, Rust formatting, and the locked
+  Windows release build passed. The full Node run passed 1,132 tests and
+  one browser runtime timing test passed on an isolated retry. Inspected
+  four Chrome and three installed WebView states from 320 × 480 through
+  1,480 × 960. Expanded Live input test, text fit, and overflow checks passed.
+- [x] Restarted Ledger with user authorization and installed the x64 NSIS
+  update from `5e28227` with the Continuous fix (`app.js` blob `a32d8f7`).
+  Setup exited 0 and its SHA-256 begins `D18B0BC51911D3DA`. The installed
+  executable matched the release build apart from the expected NSIS marker.
+  The normal launch responded with all six ledgers and remained open on
+  Input Controls.
+
+Evidence is under `.for-ai-local/live-test-continuous/`. The change is local
+on `codex/grid-zero-axes`.
