@@ -168,13 +168,13 @@ test("Visual Feedback Settings are editable directly inside Flubber & Controls o
     assert.match(sheet, /role="tablist" aria-label="Visual Feedback Settings"/u);
     for (const [tab, control] of Object.entries({
       appearance: "visual-transparency", colors: "main-gradient-canvas",
-      response: "preview-tile-count", advanced: "preview-advanced-settings",
+      advanced: "preview-advanced-settings",
     })) {
       assert.match(sheet, new RegExp(`aria-controls="feedback-panel-${tab}"`, "u"));
       assert.match(sheet.slice(sheet.indexOf(`id="feedback-panel-${tab}"`)), new RegExp(`id="${control}"`, "u"));
       assert.equal(markup.split(`id="${control}"`).length, 2, `${surface}: one ${control}`);
     }
-    assert.doesNotMatch(sheet, /id="(?:feedback-tab-input|input-preset)"/u);
+    assert.doesNotMatch(sheet, /id="(?:feedback-tab-(?:input|response)|input-preset|preview-tile-count)"/u);
     assert.doesNotMatch(markup, /preview-window-open|data-ledger-feedback-authority/u);
     assert.match(sheet, /id="grid-cursor-size" type="range" min="0.5" max="20" step="0.1" value="2"/u);
     assert.match(sheet, /<output for="grid-cursor-size">2\.0<\/output>/u);
@@ -183,11 +183,15 @@ test("Visual Feedback Settings are editable directly inside Flubber & Controls o
   }
 });
 
-test("Input Controls owns the device, bindings, and live test on both surfaces", () => {
+test("Input Controls owns the Input and Response tabs on both surfaces", () => {
   for (const surface of ["browser", "tauri"]) {
     const markup = renderResearchUiMarkup(surface);
     const sheet = markup.slice(markup.indexOf('id="setup-panel-input"'), markup.indexOf('data-setup-section="feedback"'));
-    for (const id of ["input-preset", "input-step-size", "binding-grid", "input-test", "input-continue"]) {
+    assert.match(sheet, /role="tablist" aria-label="Input and response settings"/u);
+    assert.match(sheet, /id="feedback-tab-input"[^>]*aria-controls="feedback-panel-input"[^>]*aria-selected="true"/u);
+    assert.match(sheet, /id="feedback-tab-response"[^>]*aria-controls="feedback-panel-response"[^>]*aria-selected="false"/u);
+    assert.match(sheet, /id="feedback-panel-response"[^>]*aria-labelledby="feedback-tab-response"[^>]*hidden/u);
+    for (const id of ["input-preset", "input-step-size", "binding-grid", "input-test", "preview-tile-count", "preview-full-span-duration", "input-continue"]) {
       assert.ok(sheet.includes(`id="${id}"`), `${surface}: ${id} is in Input Controls`);
       assert.equal(markup.split(`id="${id}"`).length, 2, `${surface}: one ${id}`);
     }

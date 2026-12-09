@@ -62,6 +62,7 @@ const studioMarkup = between(
   '<div class="research-preview-stage research-preview-studio"',
   '<div class="setup-section-confirmation"',
 );
+const responseMarkup = between(setupMarkup, 'id="feedback-panel-response"', 'id="input-continue"');
 
 test("Flubber settings offer only Flubber and Affect Grid with one selected", () => {
   const buttons = [...studioMarkup.matchAll(
@@ -168,7 +169,7 @@ test("the affect map has four exact directional anchors and one complete color d
 });
 
 test("continuous and stepwise response controls retain their exact timing contracts", () => {
-  const modes = [...studioMarkup.matchAll(
+  const modes = [...responseMarkup.matchAll(
     /<button\b[^>]*\bdata-response-preview-mode="([^"]+)"[^>]*>[\s\S]*?<\/button>/gu,
   )].map((match) => ({ mode: match[1], pressed: attribute(match[0], "aria-pressed") }));
   assert.deepEqual(modes, [
@@ -176,14 +177,14 @@ test("continuous and stepwise response controls retain their exact timing contra
     { mode: "stepwise", pressed: "true" },
   ]);
 
-  assertAttributes(inputTag(studioMarkup, "preview-full-span-duration"), {
+  assertAttributes(inputTag(responseMarkup, "preview-full-span-duration"), {
     type: "range",
     min: "250",
     max: "15000",
     step: "250",
     value: "2000",
   });
-  assertAttributes(inputTag(studioMarkup, "preview-repeat-delay"), {
+  assertAttributes(inputTag(responseMarkup, "preview-repeat-delay"), {
     type: "range",
     min: "500",
     max: "5000",
@@ -191,7 +192,7 @@ test("continuous and stepwise response controls retain their exact timing contra
     value: "500",
   });
 
-  const holdRules = [...studioMarkup.matchAll(/<input\b[^>]*\bname="previewHoldRule"[^>]*>/gu)];
+  const holdRules = [...responseMarkup.matchAll(/<input\b[^>]*\bname="previewHoldRule"[^>]*>/gu)];
   assert.deepEqual(holdRules.map((match) => ({
     value: attribute(match[0], "value"),
     checked: /\schecked(?:\s|>)/u.test(match[0]),
@@ -203,11 +204,7 @@ test("continuous and stepwise response controls retain their exact timing contra
 
 test("Stepwise owns grid dimensions and retains the legacy step field for compatibility", () => {
   assert.equal(countId(markup, "input-step-size"), 1);
-  const stepwisePanel = between(
-    studioMarkup,
-    '<div data-response-preview-panel="stepwise"',
-    '<section id="preview-advanced-settings"',
-  );
+  const stepwisePanel = responseMarkup.slice(responseMarkup.indexOf('<div data-response-preview-panel="stepwise"'));
   assertAttributes(inputTag(stepwisePanel, "preview-tile-count"), {
     type: "number", min: "1", max: "1000", step: "1", value: "10",
   });

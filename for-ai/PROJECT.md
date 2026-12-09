@@ -423,3 +423,23 @@ remains open.
 
 Evidence is under `.for-ai-local/input-ledger/`. The change is local on
 `codex/grid-zero-axes`. The real-media comparison with Classic remains open.
+
+## Response tab in Input Controls — 2026-12-09
+
+- [x] Moved Response beside Input in the Input Controls ledger. Verified
+  keyboard navigation and independent tab selection in Input Controls and
+  Flubber & Controls. Authored, saved, and reopened a version 6 browser recipe
+  with a 2.5-second Continuous response edited from the moved tab.
+- [x] All 1,130 Node tests, SurveyJS checks, both frontend builds, Rust
+  formatting, and the locked Windows release build passed. Inspected 33
+  browser states from 320×480 through 1480×960 and 18 installed WebView states
+  from 900×640 through 1480×960. Pretext fit, pagination, focus, and overflow
+  checks passed for the tested Input and Response states.
+- [x] Installed the unsigned x64 NSIS update built from `9ddf500` plus this
+  change. Setup exited 0, the installer SHA-256 begins `7C69584142E65BC6`,
+  and the installed executable matched the release build apart from the
+  Tauri NSIS marker. A normal launch verified all six ledgers and left
+  Ledger open on Input Controls → Response.
+
+Evidence is under `.for-ai-local/response-ledger/`. The change is local on
+`codex/grid-zero-axes`.

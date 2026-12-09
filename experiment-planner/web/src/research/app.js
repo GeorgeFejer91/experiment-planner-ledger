@@ -588,29 +588,34 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     });
   }
 
-  const feedbackSheet = query('[data-setup-section="feedback"]');
-  const feedbackTabs = [...feedbackSheet.querySelectorAll('[role="tab"]')];
+  for (const tablist of root.querySelectorAll(".ledger-settings-tabs")) {
+    const sheet = tablist.closest(".ledger-page");
+    const tabs = [...tablist.querySelectorAll('[role="tab"]')];
 
-  function selectFeedbackTab(selected) {
-    for (const tab of feedbackTabs) {
-      const active = tab === selected;
-      tab.setAttribute("aria-selected", String(active));
-      tab.tabIndex = active ? 0 : -1;
-      query(`#${tab.getAttribute("aria-controls")}`).hidden = !active;
+    function selectTab(selected) {
+      for (const tab of tabs) {
+        const active = tab === selected;
+        tab.setAttribute("aria-selected", String(active));
+        tab.tabIndex = active ? 0 : -1;
+        query(`#${tab.getAttribute("aria-controls")}`).hidden = !active;
+      }
+      ledgerPageLayout.reset(sheet);
     }
-    ledgerPageLayout.reset(feedbackSheet);
-  }
 
-  feedbackSheet.querySelector('[role="tablist"]').addEventListener("keydown", (event) => {
-    const current = feedbackTabs.indexOf(event.target);
-    if (current < 0 || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-    const count = feedbackTabs.length;
-    const next = event.key === "Home" ? 0 : event.key === "End" ? count - 1
-      : (current + (event.key === "ArrowRight" ? 1 : -1) + count) % count;
-    event.preventDefault();
-    selectFeedbackTab(feedbackTabs[next]);
-    feedbackTabs[next].focus();
-  });
+    tablist.addEventListener("click", (event) => {
+      if (tabs.includes(event.target)) selectTab(event.target);
+    });
+    tablist.addEventListener("keydown", (event) => {
+      const current = tabs.indexOf(event.target);
+      if (current < 0 || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      const count = tabs.length;
+      const next = event.key === "Home" ? 0 : event.key === "End" ? count - 1
+        : (current + (event.key === "ArrowRight" ? 1 : -1) + count) % count;
+      event.preventDefault();
+      selectTab(tabs[next]);
+      tabs[next].focus();
+    });
+  }
 
   const trialDialog = query("#preview-trial-dialog");
   let trialPreview = null;
@@ -5587,10 +5592,6 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     if (target.id === "preview-recolor") {
       applyPreviewPalette(randomPreviewAnchors());
       announce("Each color anchor was assigned a random color.");
-      return;
-    }
-    if (feedbackTabs.includes(target)) {
-      selectFeedbackTab(target);
       return;
     }
     if (target.id === "preview-trial-open") {

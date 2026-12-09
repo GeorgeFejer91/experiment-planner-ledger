@@ -39,7 +39,7 @@ const SECTION_SUMMARIES = Object.freeze({
   workspace: "Work folder, videos, project JSON",
   stimuli: "Variants, video order, intervals",
   layout: "Video fit and feedback placement",
-  input: "Input device, custom bindings, and live input test",
+  input: "Input device, custom bindings, live input test, and response behavior",
   feedback: "Feedback preview and controls",
   review: "Study languages, questionnaires, final JSON export",
 });
@@ -57,10 +57,14 @@ function previewMarkup(label) {
   return `<div class="research-preview-stage" role="img" aria-label="${escapeAttribute(label)}">${previewOverlayMarkup()}</div>`;
 }
 
-const FEEDBACK_TABS = Object.freeze({ appearance: "Look", colors: "Colors", response: "Response", advanced: "More" });
+function settingsTabsMarkup(label, tabs) {
+  return `<div class="ledger-settings-tabs" role="tablist" aria-label="${label}">
+    ${Object.entries(tabs).map(([id, title], index) => `<button id="feedback-tab-${id}" type="button" role="tab" aria-controls="feedback-panel-${id}" aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}" data-fit-text data-fit-text-preferred="inherit" data-fit-text-min="0.75">${title}</button>`).join("")}
+  </div>`;
+}
 
-function feedbackPanel(tab, content) {
-  return `<div id="feedback-panel-${tab}" role="tabpanel" aria-labelledby="feedback-tab-${tab}" data-ledger-page-spread${tab === "appearance" ? "" : " hidden"}>${content}</div>`;
+function settingsPanel(tab, content, active = false) {
+  return `<div id="feedback-panel-${tab}" role="tabpanel" aria-labelledby="feedback-tab-${tab}" data-ledger-page-spread${active ? "" : " hidden"}>${content}</div>`;
 }
 
 function colorMapMarkup() {
@@ -194,9 +198,7 @@ function previewColorDialogMarkup() {
 
 function feedbackSettingsNavigationMarkup() {
   return `<div class="ledger-feedback-tools">
-    <div class="flubber-settings-tabs" role="tablist" aria-label="Visual Feedback Settings">
-      ${Object.entries(FEEDBACK_TABS).map(([id, label]) => `<button id="feedback-tab-${id}" type="button" role="tab" aria-controls="feedback-panel-${id}" aria-selected="${id === "appearance"}" tabindex="${id === "appearance" ? 0 : -1}" data-fit-text data-fit-text-preferred="inherit" data-fit-text-min="0.75">${label}</button>`).join("")}
-    </div>
+    ${settingsTabsMarkup("Visual Feedback Settings", { appearance: "Look", colors: "Colors", advanced: "More" })}
     <div class="ledger-feedback-actions">
       <button id="preview-trial-open" type="button" aria-label="Trial layout preview" aria-haspopup="dialog" aria-controls="preview-trial-dialog" title="Trial layout preview"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M5 13l3-3 2 2 3-4 2 3"/></svg></button>
       <button id="flubber-window-open" type="button" aria-label="Show Visual Feedback Preview" title="Show Visual Feedback Preview"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M2 10c2.2-3 4.9-4.5 8-4.5s5.8 1.5 8 4.5c-2.2 3-4.9 4.5-8 4.5S4.2 13 2 10Z"/><circle cx="10" cy="10" r="2.2"/></svg></button>
@@ -211,10 +213,9 @@ function feedbackSection() {
   </div>`;
   return `<div class="preview-pane" data-ledger-page-spread>
     <div class="research-preview-stage research-preview-studio" data-preview-variant="studio" data-ledger-page-spread>
-      ${feedbackPanel("appearance", `<div class="feedback-legacy-notice" id="feedback-legacy-notice" hidden><p id="feedback-settings-version"></p><button id="feedback-upgrade-v2" type="button" hidden>Use current feedback settings</button></div>${displayModes}${feedbackAppearanceMarkup()}`)}
-      ${feedbackPanel("colors", colorMapMarkup())}
-      ${feedbackPanel("response", responseSettingsMarkup())}
-      ${feedbackPanel("advanced", feedbackAdvancedMarkup())}
+      ${settingsPanel("appearance", `<div class="feedback-legacy-notice" id="feedback-legacy-notice" hidden><p id="feedback-settings-version"></p><button id="feedback-upgrade-v2" type="button" hidden>Use current feedback settings</button></div>${displayModes}${feedbackAppearanceMarkup()}`, true)}
+      ${settingsPanel("colors", colorMapMarkup())}
+      ${settingsPanel("advanced", feedbackAdvancedMarkup())}
     </div>
   </div>`;
 }
@@ -535,7 +536,7 @@ const SECTION_CONTENT = Object.freeze({
   workspace: workspaceSection,
   layout: screenLayoutDraftMarkup,
   stimuli: stimuliSection,
-  input: feedbackInputMarkup,
+  input: () => settingsPanel("input", feedbackInputMarkup(), true) + settingsPanel("response", responseSettingsMarkup()),
   feedback: feedbackSection,
   review: reviewSection,
 });
@@ -562,7 +563,8 @@ function sectionConfirmationMarkup(section, index) {
 function ledgerPageMarkup(section, index) {
   const expanded = index === 0;
   const content = SECTION_CONTENT[section.id]();
-  const feedbackNavigation = section.id === "feedback" ? feedbackSettingsNavigationMarkup() : "";
+  const settingsNavigation = section.id === "feedback" ? feedbackSettingsNavigationMarkup()
+    : section.id === "input" ? settingsTabsMarkup("Input and response settings", { input: "Input", response: "Response" }) : "";
   return `
     <section class="setup-accordion ledger-page" data-setup-section="${section.id}" data-reviewed="false">
       <div
@@ -572,7 +574,7 @@ function ledgerPageMarkup(section, index) {
         aria-labelledby="setup-trigger-${section.id}"
         data-motion-state="${expanded ? "open" : "closed"}"
         ${expanded ? "" : "aria-hidden=\"true\" hidden inert"}
-      ><div class="setup-accordion-panel-clip"><div class="setup-accordion-panel-inner"><header class="ledger-page-header"><h2 data-fit-text data-fit-text-preferred="1.25" data-fit-text-min="0.85">${section.label}</h2><p class="sr-only" data-section-summary="${section.id}">${SECTION_SUMMARIES[section.id]}</p>${feedbackNavigation}</header><div class="ledger-page-flow" data-ledger-page-flow>${content}${sectionConfirmationMarkup(section, index)}</div><nav class="ledger-page-pagination" data-ledger-pagination aria-label="Pages within ${escapeAttribute(section.label)}"><button type="button" data-ledger-page-previous>Previous</button><output data-ledger-page-status aria-live="polite">Page 1 of 1</output><button type="button" data-ledger-page-next>Next</button></nav></div></div></div>
+      ><div class="setup-accordion-panel-clip"><div class="setup-accordion-panel-inner"><header class="ledger-page-header"><h2 data-fit-text data-fit-text-preferred="1.25" data-fit-text-min="0.85">${section.label}</h2><p class="sr-only" data-section-summary="${section.id}">${SECTION_SUMMARIES[section.id]}</p>${settingsNavigation}</header><div class="ledger-page-flow" data-ledger-page-flow>${content}${sectionConfirmationMarkup(section, index)}</div><nav class="ledger-page-pagination" data-ledger-pagination aria-label="Pages within ${escapeAttribute(section.label)}"><button type="button" data-ledger-page-previous>Previous</button><output data-ledger-page-status aria-live="polite">Page 1 of 1</output><button type="button" data-ledger-page-next>Next</button></nav></div></div></div>
     </section>`;
 }
 
