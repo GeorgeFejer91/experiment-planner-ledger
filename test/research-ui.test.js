@@ -39,7 +39,7 @@ const expectedSections = [
   ["stimuli", "Stimulus Presentation Order"],
   ["layout", "Screen & Layout"],
   ["input", "Input Controls"],
-  ["feedback", "Flubber & Controls"],
+  ["feedback", "Visual Feedback"],
   ["review", "Review & Export"],
 ];
 
@@ -161,7 +161,7 @@ test("both app surfaces end every ledger page with a confirmation, Continue, or 
   }
 });
 
-test("Visual Feedback Settings are editable directly inside Flubber & Controls on both surfaces", () => {
+test("Visual Feedback Settings are editable directly inside the Visual Feedback ledger on both surfaces", () => {
   for (const surface of ["browser", "tauri"]) {
     const markup = renderResearchUiMarkup(surface);
     const sheet = markup.slice(markup.indexOf('id="setup-panel-feedback"'), markup.indexOf('id="setup-panel-review"'));

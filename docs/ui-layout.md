@@ -235,7 +235,7 @@ research text stays at the readability floor and moves between pages instead.
 
 The Input Controls sheet follows Screen & Layout. Its Input tab holds device
 selection, custom bindings, and the live test. Its Response tab holds movement,
-grid, and hold settings. Continue opens Flubber & Controls, which has Look,
+grid, and hold settings. Continue opens Visual Feedback, which has Look,
 Colors, and More tabs. Keep both tab rows and the preview actions available
 across pages, measure bounded labels with the shared Pretext fitter, and page
 complete groups when space is tight. Preserve the full labels and help text.

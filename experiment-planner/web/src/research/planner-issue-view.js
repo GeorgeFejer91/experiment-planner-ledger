@@ -1,6 +1,6 @@
 const SECTION_LABELS = Object.freeze({
   P1: "Workspace", P2: "Questionnaires", P3: "Stimulus order",
-  P4: "Screen layout", P5: "Flubber & controls", P6: "WebXR layout",
+  P4: "Screen layout", P5: "Visual Feedback", P6: "WebXR layout",
 });
 const ISSUE_SUMMARIES = Object.freeze({
   "contribution-pending": "Confirm edits",

@@ -546,7 +546,7 @@ const SECTION_CONTENT = Object.freeze({
 function sectionConfirmationMarkup(section, index) {
   if (section.id === "input") return `
     <div class="setup-section-confirmation">
-      <button id="input-continue" class="setup-section-confirm-button" type="button" aria-label="Continue to Flubber &amp; Controls" data-fit-text data-fit-text-preferred="inherit">Continue</button>
+      <button id="input-continue" class="setup-section-confirm-button" type="button" aria-label="Continue to Visual Feedback" data-fit-text data-fit-text-preferred="inherit">Continue</button>
     </div>`;
   const isLast = index === SETUP_SECTIONS.length - 1;
   return `

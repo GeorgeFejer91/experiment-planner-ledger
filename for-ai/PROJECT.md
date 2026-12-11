@@ -48,10 +48,32 @@ Related contracts remain available for compatibility, not additional app scope.
 - [x] Verify shared domain parity with the sibling, tests and both frontend builds.
 - [x] Publish privately with reciprocal documentation links and verify remote HEAD.
 
-Overall product readiness remains open: repository extraction is not an installed
-research-release qualification. Next action: qualify packaged Planner save/reopen with researcher-supplied media
-and compare both interfaces against one identical authored experiment.
-Task state and evidence belong here; do not create a second progress ledger.
+## Windows desktop install — 2026-11-11
+
+- [x] Built an unsigned Windows x64 NSIS installer for `0.4.0-alpha.1` from
+  `main` at `0054b07` using the frozen pnpm and locked Cargo dependencies.
+  The local build enabled NSIS through a Tauri config overlay and disabled LTO.
+- [x] Installed for the current Windows user and launched the installed binary.
+  Setup exited with code 0. Verified the Installed Apps entry, the Start menu
+  shortcut target, and the visible, responsive Planner window with all seven
+  Ledger sections through Windows UI Automation.
+- [x] Configured the current Windows user's global `Alt+S` region capture in
+  ShareX Portable 22.4. Verified silent launch from the Windows Startup
+  shortcut and a local 193×113 PNG retaining the original frame after the
+  synthetic test window changed. Screenshots save in Pictures/Screenshots
+  with uploads disabled. Startup was verified within the current session.
+- [ ] Create and reopen the same real-media recipe in both installed Planner
+  interfaces. Compare settings, recipe version, and media references.
+  On 2026-12-08, the Planner parser accepted a real-media version 6 export, and
+  the scheduled MP4 matched its saved SHA-256 and length. An indented reading
+  copy round-tripped to the exact original bytes. The parser requires the
+  original canonical bytes for Open. The installed-app comparison is pending.
+  All six packaged video paths matched their recorded SHA-256 values. Three
+  identical-content pairs occupied the library root and its videos subfolder.
+  The variant referenced only the root copy of its scheduled clip.
+
+Build logs and install and launch receipts are under `.for-ai-local/windows-install/`.
+Overall research-release qualification remains open. Task state and evidence belong here.
 
 ## Session observation — 2026-11-04
 
@@ -140,6 +162,12 @@ PowerShell treated the unsigned-build warning as an error. Local branch
 
 Local changes started from `7351ff6` on `codex/grid-zero-axes`; no push or merge
 requested. Pre-existing skill edits and Windows-install notes remain untouched.
+
+## Video playback source check — 2026-12-01
+
+- [x] Planner `c650ac8` selects `unqualifiedWebview` in `ui-view.js`. Runner
+  `b31cf27` plays scoped `research-media` URLs through `HTMLVideoElement`, with
+  observed `playing` and `ended` events. Verified by source inspection.
 
 ## Standing laptop verification instruction — 2026-12-03
 
@@ -400,6 +428,29 @@ Local evidence is under `.for-ai-local/feedback-preview-resize/`. The change
 is local on `codex/grid-zero-axes`. The real-media comparison with Classic
 remains open.
 
+## Grid cursor size — 2026-12-09
+
+- [x] Set Cursor Size under Flubber & Controls → More → Grid appearance to
+  default to 2.0 with a 0.5–20.0 slider range and 0.1 increments. Reopening
+  feedback settings preserved 87.234 exactly until the slider was edited.
+- [x] Passed all 1,129 Node tests, SurveyJS checks, both frontend builds,
+  Rust formatting, and the locked Windows release build. The historical
+  canonical fixtures still reproduce their existing bytes and hashes.
+- [x] Inspected eight Chrome states and seven installed WebView states from
+  320×480 through 1480×960. Pretext, expanded Grid appearance, and overflow
+  checks passed. Verified the accessible slider, keyboard endpoints, and
+  the installed grid preview at 0.5 and 87.234.
+- [x] Installed the unsigned x64 NSIS update for the source in `3474e25`.
+  Setup exited 0 and its SHA-256 begins `19227538F9D591D8`. The installed
+  executable matched the release build apart from the Tauri NSIS marker.
+  A normal launch confirmed the slider at 2.0 with a 0.5–20.0 range. Ledger
+  was left open on More.
+
+Evidence is under `.for-ai-local/cursor-size/`. The product commit is local
+on `codex/grid-zero-axes`. Checked Classic `b1e09d6` and Runner `9fb964a`.
+Their readers still reject cursor sizes below 2.0. The real-media comparison
+with Classic remains open.
+
 ## Input Controls ledger — 2026-12-09
 
 - [x] Moved the device, custom bindings, and live input test into Input
@@ -554,3 +605,29 @@ on `codex/grid-zero-axes`.
 
 Evidence is under `.for-ai-local/preview-default-size/`. The change is local
 on `codex/grid-zero-axes`.
+
+## Ledger rename to Visual Feedback — 2026-12-11
+
+- [x] The feedback ledger (previously "Flubber & Controls") now displays as
+  "Visual Feedback" in the rail tab and sheet header, the Input Controls
+  continue button's accessible name ("Continue to Visual Feedback"), the
+  Review issue group for P5, the XR layout field help, the UI tests, and
+  `docs/ui-layout.md`. Display-only: normalized settings, schema dispatch,
+  and recipe bytes are unchanged; no questionnaire wording, codes, or
+  citations were touched.
+- [x] All 1,133 Node tests, SurveyJS checks, both frontend builds, Rust
+  formatting, and the unsigned x64 NSIS installer built from `98605c7`
+  passed. The installer SHA-256 begins `DEDFD9E110D65CF4`, and the installed
+  executable matched the release build apart from the Tauri NSIS marker.
+- [x] Rendered verification inspected 11 browser states (320×480 through
+  1,480×960) and 7 WebView and installed-laptop states (900×640 through
+  1,480×960): the rail tab, the "Visual Feedback" sheet header, the renamed
+  continue button, and the "Visual Feedback" P5 issue group. All Pretext fit,
+  overflow, and ArrowDown/End/Home keyboard navigation checks passed; a
+  4× zoom ruled out visible ink clipping on the review header's font-metric
+  ascent overhang.
+- [x] A normal launch of the installed app showed all six ledger sections,
+  including "Visual Feedback", and Ledger was left running.
+
+Evidence is under `.for-ai-local/ledger-rename/`. The change is local on
+`codex/grid-zero-axes`.

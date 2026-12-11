@@ -49,7 +49,7 @@ export function xrLayoutEditorMarkup() {
           ${numericField("feedback.diameterMetres", "Maximum footprint diameter (m)", 0.25, 0.001, 100, "any")}
           ${numericField("feedback.minimumGapMetres", "Minimum screen gap (m)", 0.02, 0, 10, "any")}
         </div>
-        <p class="field-help">Offsets follow the tilted screen's axes. Diameter includes the complete animation and halo; edit appearance in Flubber &amp; Controls.</p>
+        <p class="field-help">Offsets follow the tilted screen's axes. Diameter includes the complete animation and halo; edit appearance in Visual Feedback.</p>
       </fieldset>
       <details class="inner-disclosure"><summary>Setup alignment</summary><div class="disclosure-content">
         <p>Head-forward at setup, with gravity defining up. Content stays fixed when the participant moves. Re-centering is between attempts; tracking loss stops the attempt.</p>
