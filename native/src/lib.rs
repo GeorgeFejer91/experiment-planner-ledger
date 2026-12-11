@@ -254,7 +254,7 @@ fn launch(
                     tauri::WebviewUrl::App("flubber.html".into()),
                 )
                 .title("Visual Feedback Preview")
-                .inner_size(260.0, 260.0)
+                .inner_size(182.0, 182.0)
                 .min_inner_size(120.0, 120.0)
                 .decorations(false)
                 .transparent(true)

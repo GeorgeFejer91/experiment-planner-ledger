@@ -530,3 +530,27 @@ This includes recipes with the new 50 ms default. Evidence is under
 
 Evidence is under `.for-ai-local/live-test-continuous/`. The change is local
 on `codex/grid-zero-axes`.
+
+## Visual Feedback Preview default size — 2026-12-11
+
+- [x] The preview window now opens at 182×182 logical pixels, 30% smaller
+  than the previous 260×260 default, keeping the 120×120 minimum and the
+  1:1 client area during edge and corner drags.
+- [x] All 1,133 Node tests, SurveyJS checks, both frontend builds, Rust
+  formatting, both locked `cargo check` profiles, and the hidden CLI build
+  passed. The unsigned x64 NSIS installer built from `3b712e4` plus this
+  change exited 0 and its SHA-256 begins `6A55EEF2B22A7EA2`. The installed
+  executable matched the release build apart from the Tauri NSIS marker.
+- [x] At the laptop's 125% display scale the installed window measured
+  228×228 physical pixels (182.4 logical), and the installed WebView
+  rendered both Flubber and Affect Grid at 183×183 CSS pixels. All rendered
+  checks passed containment and overflow; the preview has no visible text or
+  accordion controls. Corner, edge, center and regrowth drags kept the 1:1
+  client area at every sampled point and anchored the opposite edge.
+- [x] A normal launch showed the preview and all five Ledger sections, and
+  Ledger was left running. The laptop's Windows build toolchain (Rust
+  1.96.0, VS 2022 Build Tools, Node 26.13.0, pnpm 12.18.0) had been removed
+  since the 2026-12-09 build and was restored with user authorization.
+
+Evidence is under `.for-ai-local/preview-default-size/`. The change is local
+on `codex/grid-zero-axes`.
