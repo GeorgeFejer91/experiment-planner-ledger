@@ -125,13 +125,13 @@ test("supported browser Open preserves picker gesture and exact legacy/master ve
   await assert.rejects(prepareBrowserPlannerRecipeSave(sources[1], { isCurrent: () => true }));
 });
 
-test("supported browser Save rejects existing content and preserves write/close/readback/stale guarantees", async () => {
+test("supported browser Save replaces selected content and preserves write/close/readback/stale guarantees", async () => {
   const bytes = encoder.encode(sources[1]);
-  const existing = disk({ initial: bytes });
-  const blocked = await prepareSupportedBrowserPlannerRecipeSave(sources[1], { isCurrent: () => true, pickSaveFile: () => existing.handle });
-  await assert.rejects(blocked.chooseAndSave(), /Choose a new/);
-  assert.deepEqual(existing.calls, ["inspect"]); assert.deepEqual(existing.bytes, bytes);
-  for (const point of ["inspect", "create", "write", "close", "read"]) {
+  const existing = disk({ initial: encoder.encode(sources[0]) });
+  const replacement = await prepareSupportedBrowserPlannerRecipeSave(sources[1], { isCurrent: () => true, pickSaveFile: () => existing.handle });
+  assert.equal((await replacement.chooseAndSave()).byteLength, bytes.length);
+  assert.deepEqual(existing.bytes, bytes);
+  for (const point of ["create", "write", "close", "read"]) {
     for (const mode of ["failure", "stale"]) {
       let current = true;
       const file = disk({ fail: mode === "failure" ? point : null, after(name) { if (mode === "stale" && name === point) current = false; } });

@@ -306,6 +306,32 @@ Local test receipts and screenshots are under `.for-ai-local/bundled-video-tools
 This laptop already had WebView2. Installation of that offline payload on a
 fresh Windows system remains untested. The changes are local.
 
+## Replace an existing final JSON — 2026-12-12
+
+- [x] A Windows Save dialog selection can replace a regular recipe JSON after
+  confirmation. The native writer validates and stages the recipe and its
+  questionnaire references before replacement, then verifies the saved bytes
+  and hash. Browser exports that use a file picker can also replace the chosen
+  file. Classic `b1e09d6` was checked for the same rejection. Recipe formats are
+  shared and the fix is local to Ledger.
+- [x] All 1,136 Node tests, 17 native recipe-file tests, SurveyJS checks, Rust
+  formatting, and both frontend builds passed. The native Windows harness used
+  a copy with the Common Controls activation manifest. In Chrome, a real file
+  handle accepted the exact shorter replacement. Inspected Review & Export in
+  Chrome and installed WebView at 900 × 640, 1280 × 860, and 1480 × 960.
+  The heading and Save button fit and the affected panels had no overflow.
+- [x] Installed the locked Windows x64 NSIS build from `6668136` with the native
+  writer blob `ce0ea95` and browser writer blob `9737db9`. Setup exited 0, the
+  installer SHA-256 begins `35A75EEFBEAE30A3`, and installed `0.4.0-alpha.1`
+  matched the build byte for byte. In the installed app, choosing No preserved
+  a disposable existing file byte for byte. Choosing Yes replaced it with a
+  version 6 recipe and the app acknowledged the exact bytes and hash. The
+  bundled media tools passed the clean-PATH probe and conversion checks. The
+  normal launch responded with all six ledgers and was left running.
+
+Evidence is under `.for-ai-local/recipe-overwrite/`. The change is local on
+`codex/grid-zero-axes`.
+
 ## Ledger navigation and WebXR layout — 2026-12-07
 
 - [x] Removed the standalone VR screen layout layer. Flubber & Controls opens

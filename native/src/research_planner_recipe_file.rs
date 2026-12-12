@@ -51,7 +51,7 @@ impl PlannerRecipeWriteError {
     pub(crate) fn into_command_error(self) -> CommandError {
         match self.published_basename {
             Some(basename) => CommandError::new("recipe_file_written_unverified", format!(
-                "The new recipe file {basename:?} was written, but final verification failed. It has not been marked saved. Inspect that file before retrying."
+                "The recipe file {basename:?} was written, but final verification failed. It has not been marked saved. Inspect that file before retrying."
             )),
             None => self.error,
         }
@@ -442,11 +442,15 @@ fn destination_exists(path: &Path) -> ResearchResult<bool> {
     }
 }
 
-fn already_exists() -> CommandError {
-    CommandError::new(
-        "recipe_destination_exists",
-        "A file already uses this name. Choose a new recipe filename.",
-    )
+fn replaceable_destination_exists(path: &Path) -> ResearchResult<bool> {
+    match fs::symlink_metadata(path) {
+        Ok(metadata) if metadata.is_file() && !is_link(&metadata) => Ok(true),
+        Ok(_) => Err(CommandError::forbidden(
+            "Select a regular recipe file, without links or reparse points.",
+        )),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(CommandError::io(error)),
+    }
 }
 
 /// Publish a complete staged file with an atomic no-clobber link operation.
@@ -463,8 +467,6 @@ fn publish_new(staged: &StagedRecipe, path: &Path) -> ResearchResult<bool> {
     }
 }
 
-/// A user-selected native destination is still create-new only. In particular,
-/// a dialog's replace confirmation never authorizes this writer to overwrite.
 #[cfg(test)]
 pub(crate) fn write_selected_planner_recipe(
     path: &Path,
@@ -474,6 +476,8 @@ pub(crate) fn write_selected_planner_recipe(
     write_selected_document(path, &expected)
 }
 
+/// Publish to the destination returned by the native Save dialog, which
+/// confirms replacement when the selected file already exists.
 pub(crate) fn write_selected_supported_planner_recipe(
     path: &Path,
     source_text: &str,
@@ -496,13 +500,17 @@ fn write_selected_document(
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
     require_directory(directory)?;
-    if destination_exists(path)? {
-        return Err(already_exists().into());
-    }
+    let replace = replaceable_destination_exists(path)?;
     let staged = stage_recipe(directory, expected)?;
     require_directory(directory)?;
-    if !publish_new(&staged, path)? {
-        return Err(already_exists().into());
+    if replace && replaceable_destination_exists(path)? {
+        fs::rename(&staged.0, path).map_err(CommandError::io)?;
+    } else if !publish_new(&staged, path)? {
+        return Err(CommandError::new(
+            "recipe_destination_exists",
+            "A file appeared at this location during the save. Select it again to replace it.",
+        )
+        .into());
     }
     // A final readback failure does not remove a possibly externally changed
     // destination. No receipt is returned; callers must not mark it saved.
@@ -617,6 +625,11 @@ mod tests {
         fs::write(&changed, b"changed").unwrap();
         assert!(read_supported_planner_recipe_file(&path).is_err());
         assert!(verify_loaded_questionnaire_assets(&root.0, &loaded).is_err());
+        assert!(write_selected_supported_planner_recipe(&path, source).is_err());
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            expected.canonical_source_text
+        );
         assert!(
             write_selected_supported_planner_recipe(&root.0.join("rejected.json"), source).is_err()
         );
@@ -690,19 +703,17 @@ mod tests {
     }
 
     #[test]
-    fn supported_selected_destination_preserves_bytes_receipt_and_no_clobber() {
+    fn supported_selected_destination_replaces_previous_bytes_and_returns_exact_receipt() {
         let root = TestDirectory::new();
-        for (index, source) in [SOURCE, V2_SOURCE].iter().enumerate() {
-            let path = root.0.join(format!("selected-{index}.json"));
+        let path = root.0.join("selected.json");
+        for source in [SOURCE, V2_SOURCE, SOURCE] {
             let receipt = write_selected_supported_planner_recipe(&path, source).unwrap();
             let expected = parse_supported_planner_recipe_bytes(source.as_bytes()).unwrap();
             assert_eq!(receipt, expected.save_receipt());
             assert_eq!(fs::read(&path).unwrap(), source.as_bytes());
-            let error = write_selected_supported_planner_recipe(&path, source).unwrap_err();
-            assert_eq!(error.error.code, "recipe_destination_exists");
-            assert!(error.published_basename.is_none());
-            assert_eq!(fs::read(&path).unwrap(), source.as_bytes());
         }
+        assert!(write_selected_supported_planner_recipe(&path, "{}").is_err());
+        assert_eq!(fs::read(&path).unwrap(), SOURCE.as_bytes());
         let invalid_path = root.0.join("invalid.json");
         assert!(write_selected_supported_planner_recipe(&invalid_path, "{}").is_err());
         assert!(!invalid_path.exists());
@@ -951,26 +962,22 @@ mod tests {
     }
 
     #[test]
-    fn selected_save_acknowledges_exact_bytes_and_never_replaces_any_destination() {
+    fn selected_save_replaces_regular_files_and_rejects_invalid_destinations() {
         let root = TestDirectory::new();
         let target = root.0.join("chosen-recipe.json");
         let expected = parse_planner_recipe_bytes(SOURCE.as_bytes()).unwrap();
         let receipt = write_selected_planner_recipe(&target, SOURCE).unwrap();
         assert_eq!(receipt, SavedPlannerRecipeReceipt::from_loaded(&expected));
         assert_eq!(fs::read(&target).unwrap(), SOURCE.as_bytes());
-        assert_eq!(
-            write_selected_planner_recipe(&target, SOURCE)
-                .unwrap_err()
-                .error
-                .code,
-            "recipe_destination_exists"
-        );
         assert!(write_selected_planner_recipe(&target, "{}\n").is_err());
         assert_eq!(fs::read(&target).unwrap(), SOURCE.as_bytes());
         let empty = root.0.join("empty.json");
         fs::write(&empty, []).unwrap();
-        assert!(write_selected_planner_recipe(&empty, SOURCE).is_err());
-        assert_eq!(fs::metadata(&empty).unwrap().len(), 0);
+        assert_eq!(
+            write_selected_planner_recipe(&empty, SOURCE).unwrap(),
+            receipt
+        );
+        assert_eq!(fs::read(&empty).unwrap(), SOURCE.as_bytes());
         let directory = root.0.join("folder.json");
         fs::create_dir(&directory).unwrap();
         assert!(write_selected_planner_recipe(&directory, SOURCE).is_err());

@@ -86,9 +86,11 @@ and shares the selected-destination staging/publication/readback implementation
 with the strict v1 writer. Existing functions retain their original contracts.
 The existing `research_load_planner_recipe` and `research_save_planner_recipe`
 commands now call the supported helpers; save validates before opening its
-dialog and retains Planner-role authorization, cancellation, filename policy,
-no-clobber publication and published-unverified error handling. No registration
-or `lib.rs` change is needed.
+dialog and retains Planner-role authorization, cancellation, filename policy and
+published-unverified error handling. The Windows Save dialog confirms replacement
+of a selected existing file. The writer stages and verifies the new recipe before
+replacing that file, then verifies the saved recipe at its final path. Timestamped
+CLI saves use exclusive creation.
 
 Two additional file-service tests cover tagged dispatch, legacy/v1 parity,
 exact v2 documents, unknown schemas/versions, exact selected-save bytes and

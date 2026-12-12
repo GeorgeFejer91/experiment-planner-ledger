@@ -47,12 +47,13 @@ product requirements. Broad removal remains separately owned.
 
 ## Lifecycle
 
-Native save creates/verifies assets before publishing a new master filename,
-then reads the entire set back. Existing exact assets are reused; mismatches
-never overwrite. Interrupted saves can leave unreferenced files but cannot
-return success for an incomplete experiment. Browser save selects a directory
-grant and verifies write/close/readback. Its cross-client exclusivity remains
-weaker than native create-new. Browser Open needs the work-folder grant.
+Native save creates or verifies assets before publishing the master JSON, then
+reads the entire set back. The desktop Save dialog can replace an existing
+manifest and the CLI creates a new timestamped manifest. Existing exact assets
+are reused. An asset mismatch stops the save. Interrupted saves can leave
+unreferenced files. Browser save selects a directory grant and verifies
+write/close/readback. Its cross-client exclusivity remains weaker than native
+create-new. Browser Open needs the work-folder grant.
 
 Runner verifies assets at intake, preflight and Start and freezes the exact
 manifest/files per attempt. Startup5 information includes snapshots for offline

@@ -10,7 +10,8 @@ const order = ["P1", "P2", "P5", "P3", "P4", "P6", "policy", "presentationTarget
 function disk({ after = () => {}, fail = null, readBack = null, initial = new Uint8Array() } = {}) {
   const calls = []; let written = null;
   const step = async name => { calls.push(name); if (fail === name) throw Error(`${name} failed`); await after(name); };
-  const handle = { kind: "file", async createWritable() {
+  const handle = { kind: "file", async createWritable(options) {
+    assert.deepEqual(options, { keepExistingData: false });
     await step("create"); return { async write(value) { written = value.slice(); await step("write"); },
       async close() { await step("close"); }, async abort() { await step("abort"); } };
   }, async getFile() {
@@ -28,7 +29,7 @@ test("named save invokes picker in the click turn and acknowledges only exact cl
   const saving = prepared.chooseAndSave(); assert.equal(picks, 1);
   await assert.rejects(prepared.chooseAndSave(), /already/u);
   const receipt = await saving;
-  assert.deepEqual(file.calls, ["inspect", "create", "write", "close", "read"]);
+  assert.deepEqual(file.calls, ["create", "write", "close", "read"]);
   assert.deepEqual(file.written, bytes);
   assert.equal(validatePlannerRecipeSaveReceipt(receipt, prepared.expected).byteLength, bytes.length);
   for (const key of Object.keys(receipt)) {
@@ -46,7 +47,7 @@ test("cancelled picker can retry; write/close/readback failures never acknowledg
     pickSaveFile() { if (++picks === 1) return Promise.reject(Object.assign(Error("cancelled"), { name: "AbortError" })); return file.handle; } });
   assert.equal(await prepared.chooseAndSave(), null);
   assert.ok(await prepared.chooseAndSave());
-  for (const fail of ["inspect", "create", "write", "close", "read"]) {
+  for (const fail of ["create", "write", "close", "read"]) {
     const failed = disk({ fail });
     const operation = await prepareBrowserPlannerRecipeSave(source, { isCurrent: () => true, pickSaveFile: () => failed.handle });
     await assert.rejects(operation.chooseAndSave(), new RegExp(`${fail} failed`, "u"));
@@ -58,7 +59,7 @@ test("cancelled picker can retry; write/close/readback failures never acknowledg
 });
 
 test("edit, replacement or disposal at every write boundary permanently denies acknowledgement", async () => {
-  for (const stop of ["inspect", "create", "write", "close", "read"]) {
+  for (const stop of ["create", "write", "close", "read"]) {
     let current = true;
     const file = disk({ after(name) { if (name === stop) current = false; } });
     const prepared = await prepareBrowserPlannerRecipeSave(source, { isCurrent: () => current, pickSaveFile: () => file.handle });
@@ -69,12 +70,11 @@ test("edit, replacement or disposal at every write boundary permanently denies a
   }
 });
 
-test("a selected nonempty browser file is rejected before any writable stream", async () => {
-  const file = disk({ initial: bytes });
+test("a selected nonempty browser file is replaced with the exact prepared bytes", async () => {
+  const file = disk({ initial: new Uint8Array(bytes.length + 100).fill(42) });
   const prepared = await prepareBrowserPlannerRecipeSave(source, { isCurrent: () => true, pickSaveFile: () => file.handle });
-  await assert.rejects(prepared.chooseAndSave(), /Choose a new recipe filename/u);
-  assert.deepEqual(file.calls, ["inspect"]);
-  assert.equal(file.written, null);
+  assert.equal((await prepared.chooseAndSave()).byteLength, bytes.length);
+  assert.deepEqual(file.written, bytes);
 });
 
 test("an edit or disposal while the picker is pending prevents any browser write", async () => {

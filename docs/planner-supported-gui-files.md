@@ -59,11 +59,10 @@ shape or null on picker cancellation. Its picker is still invoked synchronously.
 
 Supported Save returns the existing prepared object with `chooseAndSave()`.
 Both legacy and supported entrypoints share all handle, size, current-operation,
-write/close/abort and strict readback code. A nonempty destination is rejected
-before creating a writable stream. As before, the browser cannot distinguish an
-existing empty file from a new picker file or promise atomic exclusion against
-other writers; native exclusive creation is a separate guarantee. Timestamp
-suggestions and the six-field version-1 save receipt are unchanged.
+write/close/abort and strict readback code. A file returned by the browser Save
+picker can be replaced. Browser master5/6 exports use a directory picker and
+generate a new manifest name in the selected folder. Timestamp suggestions and
+the six-field version-1 save receipt are unchanged.
 
 Verification: 26 baseline workflow/browser/prepared-save tests passed. The final
 47 checks include legacy workflow/browser/capture/prepared-save, eight supported
@@ -71,7 +70,7 @@ GUI/browser cases, and the modular architecture guard. Existing canonical v1
 and mixed typed-v2 fixtures are processed by real compilers/readers and registry;
 picker and restoration adapters are typed test doubles. Exact bytes, unchanged
 re-export, metadata-only adoption, legacy dispatch, malformed/hash rejection,
-nonempty destinations, stale/partial Open, write faults and late write evidence
+stale/partial Open, write faults and late write evidence
 are covered. Diff checks pass. Log:
 `D:/GitHub/.affect-checks/p7-gui-supported-final.log`.
 
