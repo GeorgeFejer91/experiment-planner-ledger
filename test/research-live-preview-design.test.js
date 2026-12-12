@@ -247,12 +247,12 @@ test("halo and transparency controls expose their bounded appearance contract", 
   });
 });
 
-test("both tiled previews carry visible, hollow SVG paint without relying on CSS", () => {
+test("only the response simulator carries tile paint, with hollow SVG shapes without CSS", () => {
   const lines = [...studioMarkup.matchAll(/<path\b[^>]*data-preview-tile-lines[^>]*>/gu)];
-  assert.equal(lines.length, 2);
+  assert.equal(lines.length, 1);
   for (const [tag] of lines) assertAttributes(tag, { fill: "none", stroke: "#f4f2ea" });
   const edges = [...studioMarkup.matchAll(/<rect\b[^>]*data-preview-tile-edge="(contrast|highlight)"[^>]*>/gu)];
-  assert.equal(edges.length, 4);
+  assert.equal(edges.length, 2);
   for (const [tag, edge] of edges) assertAttributes(tag, {
     fill: "none", stroke: edge === "contrast" ? "#111310" : "#ffffff",
     "stroke-width": edge === "contrast" ? "2" : "1",
@@ -319,6 +319,8 @@ test("animated studio halo stays on the boundary at every width; legacy renderin
       root.children.set("[data-preview-tile-lines]", [tilePath]);
       root.children.set("[data-preview-active-tile]", [tile]);
       const controlCursor = new Svg();
+      const gridGuide = new Svg();
+      root.children.set("[data-preview-grid-line]", [gridGuide]);
       root.children.set("[data-preview-control-grid]", new Svg());
       root.children.set("[data-preview-control-cursor]", controlCursor);
       const preview = createResearchPreview(root);
@@ -361,11 +363,13 @@ test("animated studio halo stays on the boundary at every width; legacy renderin
         }
         preview.update({ flubber: { haloSizePercent: 0 } });
         assert.equal(halo.getAttribute("hidden"), "");
+        preview.update({ displayMode: "grid" });
         for (const [tileCount, tileRows] of [[3, 3], [5, 5], [21, 21], [2001, 2001], [3, 5], [5, 3], [3, 2001], [2001, 3]]) {
           for (const sizePercent of [5, 100]) {
             preview.update({ x: 0, y: 0, tileCount, tileRows, sizePercent, responseMode: "stepwise" });
             assert.equal(controlCursor.getAttribute("hidden"), "");
-            assert.equal(root.querySelector("[data-preview-grid-cursor]").getAttribute("hidden"), "");
+            assert.equal(root.querySelector("[data-preview-grid-cursor]").getAttribute("hidden"), null);
+            assert.equal(gridGuide.getAttribute("hidden"), "");
             assert.equal(tile.getAttribute("hidden"), null);
             assert.equal((tilePath.getAttribute("d").match(/M/g) ?? []).length, tileCount + tileRows - 2);
             assert.ok(Math.abs(Number(rectangles[0].getAttribute("x")) + Number(rectangles[0].getAttribute("width")) / 2 - 50) < 1e-10);
@@ -387,6 +391,10 @@ test("animated studio halo stays on the boundary at every width; legacy renderin
         assert.equal(tile.getAttribute("hidden"), "");
         assert.equal(tilePath.getAttribute("hidden"), "");
         assert.equal(controlCursor.getAttribute("hidden"), null);
+        assert.equal(root.querySelector("[data-preview-grid-cursor]").getAttribute("hidden"), null);
+        assert.equal(gridGuide.getAttribute("hidden"), "");
+      } else {
+        assert.equal(gridGuide.getAttribute("hidden"), null);
       }
       preview.destroy();
     }

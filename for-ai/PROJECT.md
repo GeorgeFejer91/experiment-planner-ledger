@@ -689,3 +689,23 @@ and `.for-ai-local/dropdown-fix/`. The fix is local on `codex/grid-zero-axes`.
 
 Evidence is under `.for-ai-local/input-confirmation/`. The change is local on
 `codex/grid-zero-axes`.
+
+## Affect Grid preview consistency — 2026-12-12
+
+- [x] Stepwise and Continuous show the same center axes and cursor, with no
+  interior grid lines in the floating preview or trial layout. The response
+  simulator shows Stepwise cells and their active position.
+- [x] All 1,135 Node tests, SurveyJS checks, and both frontend builds passed.
+  Inspected eight Chrome, four build WebView, and four installed WebView states.
+  The floating preview matched pixel for pixel across modes at 120, 182, and
+  360 CSS px in Chrome and 183 CSS px in WebView. The rendered feedback passed
+  containment checks. Pretext and accordion checks were inapplicable to the SVG.
+- [x] Installed the locked Windows x64 NSIS build from `0bf798e` with this
+  change (`preview.js` blob `7cb598b`). Setup exited 0, the installer hash
+  begins `9A9FFFF2D7D071B6`, and installed `0.4.0-alpha.1` matched the build
+  apart from the Tauri NSIS marker. With a clean PATH, Ledger probed a
+  synthetic MP4 and converted a WebM. Normal launch showed all six ledgers
+  and the app was left running.
+
+Evidence is under `.for-ai-local/affect-grid-display/`. The change is local
+on `codex/grid-zero-axes`.

@@ -4216,11 +4216,7 @@ body[data-planner-flubber-window],
 }
 
 .flubber-only-stage::after { content: none; }
-.flubber-only-stage[data-display-mode="grid"] .preview-grid-canvas,
-.flubber-only-stage[data-display-mode="grid"] .preview-grid-lines:nth-of-type(1),
-.flubber-only-stage[data-display-mode="grid"] .preview-grid-lines:nth-of-type(3),
-.flubber-only-stage[data-display-mode="grid"] .preview-grid-lines:nth-of-type(4),
-.flubber-only-stage[data-display-mode="grid"] .preview-grid-lines:nth-of-type(6) { display: none; }
+.flubber-only-stage[data-display-mode="grid"] .preview-grid-canvas { display: none; }
 .flubber-only-stage .preview-overlay {
   width: 100%;
   max-height: none;

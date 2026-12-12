@@ -234,10 +234,9 @@ export function createResearchPreview(root, options = {}) {
     setElementHidden(flubberSvg, !flubberVisible);
     setElementHidden(faceSvg, !faceVisible);
     for (const line of gridLines) {
-      setElementHidden(line, tiled);
+      setElementHidden(line, studio);
       line.style.strokeWidth = String(state.grid.lineThickness);
     }
-    setElementHidden(gridCursor, tiled);
     if (gridOutline instanceof SVGElement) {
       setElementHidden(gridOutline, !state.grid.showOutline);
       gridOutline.style.strokeWidth = String(state.grid.outlineThickness);
