@@ -631,3 +631,36 @@ on `codex/grid-zero-axes`.
 
 Evidence is under `.for-ai-local/ledger-rename/`. The change is local on
 `codex/grid-zero-axes`.
+
+## Dropdown click audit — 2026-12-12
+
+- [x] Tested 48 dropdown checks across all Ledger sections, including advanced
+  feedback and questionnaire controls, with an isolated draft and existing
+  synthetic catalogue and questionnaire fixtures. The current Chrome build
+  opened the option lists in all 48 checks at 1280×860.
+- [x] Verified the installed Windows build from `02c69e2` with Windows pointer
+  clicks at 1280×800 and 125% display scaling. The option list stayed open in
+  36 checks. Twelve closed immediately or too quickly to use: Geometry units,
+  Reference method, both Inspect video fit menus, all six Driven By menus,
+  Presentation target, and Affect sampling window. Repeated clicks on both the
+  center and chevron reproduced the core failures. The separate stimulus
+  suggestion list showed three options when clicked on the focused field's
+  arrow, verified from the Windows screen capture.
+- [x] Defer Ledger page measurement while a native dropdown is open. The
+  regression test verifies that queued measurement resumes after dismissal.
+  All 48 click checks passed in both the updated Windows installation and
+  Chrome. Escape preserved the selection, and keyboard selection of Desktop
+  screen worked in both.
+- [x] Passed all 1,134 Node tests, SurveyJS checks, both frontend builds, Rust
+  formatting, and the locked Windows build. Inspected rendered popups and
+  passed Pretext fit, accordion and overflow measurements in 15 browser states
+  from 320×480 through 1480×960 and nine states each in the build and installed
+  WebViews from 900×640 through 1480×800.
+- [x] Installed the x64 NSIS update based on `02c69e2` with layout source blob
+  `67004ec`. Setup exited 0, the installer hash begins `1DFC9E34A9BFCDED`,
+  and the installed executable matched the release build apart from the Tauri
+  NSIS marker. With a clean PATH, Ledger probed a synthetic MP4 and converted a
+  WebM. A normal launch showed all six ledgers and was left running.
+
+The original audit and fix evidence are under `.for-ai-local/dropdown-audit/`
+and `.for-ai-local/dropdown-fix/`. The fix is local on `codex/grid-zero-axes`.

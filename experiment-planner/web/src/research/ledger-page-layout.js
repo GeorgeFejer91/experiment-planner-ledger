@@ -82,6 +82,7 @@ export function createLedgerPageLayout(root) {
   const textFitter = createBoundedTextFitter(root);
   const selectedPages = new WeakMap();
   const textareaLayouts = new WeakMap();
+  const canDetectOpenSelect = view.CSS?.supports("selector(select:open)");
   let frame = 0;
   let destroyed = false;
 
@@ -133,6 +134,11 @@ export function createLedgerPageLayout(root) {
   function flush() {
     frame = 0;
     if (destroyed) return;
+    // Measuring candidate pages briefly hides controls, which dismisses native select popups.
+    if (canDetectOpenSelect && root.querySelector("select:open")) {
+      refresh();
+      return;
+    }
     const openSection = root.querySelector(".ledger-page .setup-accordion-panel:not([hidden])")?.closest(".ledger-page");
     if (openSection instanceof view.HTMLElement) renderPage(openSection);
     textFitter.refresh();
