@@ -108,6 +108,19 @@ try {
   await confirm("workspace");
   check("Workspace confirmation opens Stimulus Presentation Order directly", ui.openSection === "stimuli");
   for (const section of ["stimuli", "layout", "feedback", "questionnaires"]) await confirm(section);
+  check("omitting only Input Controls keeps final JSON locked", q("#package-generate").disabled
+    && q('[data-planner-segment="input"]').textContent === "Input Controls");
+  await confirm("input");
+  check("confirming Input Controls opens Visual Feedback", ui.openSection === "feedback");
+  edit("#preview-full-span-duration", "5600");
+  edit("#preview-full-span-duration", "5500");
+  check("editing Response revokes confirmation and locks final JSON again", q("#package-generate").disabled
+    && !ui.reviewedSetupSections.includes("input"));
+  await confirm("layout");
+  await confirm("feedback");
+  check("reconfirming related layers still leaves Input Controls required", q("#package-generate").disabled);
+  await confirm("input");
+  ui.openSetupSection("review");
   const expectedLayout = ui.getScreenLayoutContributionSnapshot().contribution;
   const expectedQuestionnaires = ui.getQuestionnaireRecipeContributionSnapshot().contribution;
   check("cycle reaches Review without a separate XR confirmation", ui.openSection === "review"
@@ -186,7 +199,7 @@ try {
   sampling.value = "112"; sampling.dispatchEvent(new Event("input", { bubbles: true }));
   sampling.value = "111"; sampling.dispatchEvent(new Event("input", { bubbles: true }));
   check("edit and revert requires current composition after rebind", !other.canSaveUnchangedPlannerRecipe);
-  for (const section of ["workspace", "stimuli", "layout", "feedback", "questionnaires"]) await confirm(section, reopened, other);
+  for (const section of ["workspace", "stimuli", "layout", "input", "feedback", "questionnaires"]) await confirm(section, reopened, other);
   const reboundSave = other.savePlannerRecipe();
   await until(() => reopened.querySelector("#package-save-dialog").open, "rebound current compile dialog");
   reopened.querySelector("#package-save-choose").click();

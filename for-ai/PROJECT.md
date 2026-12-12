@@ -664,3 +664,28 @@ Evidence is under `.for-ai-local/ledger-rename/`. The change is local on
 
 The original audit and fix evidence are under `.for-ai-local/dropdown-audit/`
 and `.for-ai-local/dropdown-fix/`. The fix is local on `codex/grid-zero-axes`.
+
+## Input Controls confirmation — 2026-12-12
+
+- [x] Replaced Continue with Confirm layer for the Input and Response tabs.
+  Confirmation opens Visual Feedback and marks the Input Controls rail tab.
+  Changes to either tab re-lock final JSON export. Review & Export links back
+  to the layer, and an opened, unedited recipe can still be copied byte for byte.
+- [x] All 1,135 Node tests, SurveyJS checks, both frontend builds, and Rust
+  formatting passed. The browser save-and-reopen fixture passed 88 checks,
+  including export blocked by Input Controls alone, reconfirmation, and three
+  byte-identical saves. The installed WebView confirmed the same export gate
+  and adopted the generated JSON using a synthetic file writer.
+- [x] Measured 16 browser, 11 build WebView, and 12 installed WebView states.
+  Inspected 19 screenshots across 320 × 480 to 1480 × 960 in Chrome and
+  900 × 640 to 1480 × 800 in WebView. Pretext fitting, the expanded Live input
+  test, keyboard activation and focus, and overflow checks passed.
+- [x] Installed the locked Windows x64 NSIS build from `f2eceea` plus this
+  change (`app.js` blob `8e2d36c`). Setup exited 0, the installer SHA-256
+  begins `5830E3151866649C`, and installed `0.4.0-alpha.1` matched the build
+  apart from the Tauri NSIS marker. With a clean PATH, the installed app probed
+  a synthetic MP4 and converted a WebM. The normal launch responded with all
+  six ledgers and was left open on Input Controls with Confirm layer available.
+
+Evidence is under `.for-ai-local/input-confirmation/`. The change is local on
+`codex/grid-zero-axes`.

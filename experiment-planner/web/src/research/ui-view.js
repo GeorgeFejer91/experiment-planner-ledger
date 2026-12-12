@@ -544,10 +544,6 @@ const SECTION_CONTENT = Object.freeze({
 });
 
 function sectionConfirmationMarkup(section, index) {
-  if (section.id === "input") return `
-    <div class="setup-section-confirmation">
-      <button id="input-continue" class="setup-section-confirm-button" type="button" aria-label="Continue to Visual Feedback" data-fit-text data-fit-text-preferred="inherit">Continue</button>
-    </div>`;
   const isLast = index === SETUP_SECTIONS.length - 1;
   return `
     <div class="setup-section-confirmation">
@@ -557,6 +553,7 @@ function sectionConfirmationMarkup(section, index) {
         type="button"
         ${isLast ? 'id="package-generate"' : `data-confirm-section="${section.id}"`}
         data-review-state="pending"
+        ${section.id === "input" ? 'data-fit-text data-fit-text-preferred="inherit"' : ""}
         aria-describedby="setup-confirmation-status-${section.id}"
       >${isLast ? "Save final JSON…" : section.id === "feedback" ? "Confirm settings" : "Confirm layer"}</button>
     </div>`;
@@ -593,7 +590,7 @@ function ledgerTabMarkup(section, index) {
   >
     <span class="ledger-tab-mark" aria-hidden="true"><svg class="ledger-tab-icon" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" focusable="false"><use href="${LEDGER_TAB_ICONS_URL}#ledger-${section.id}"></use></svg></span>
     <span class="section-title sr-only">${section.label}</span>
-    ${section.id === "input" ? "" : `<span class="section-review-status" data-section-review-status="${section.id}"><span data-section-review-check="${section.id}" aria-hidden="true" hidden>✓</span><span class="sr-only" data-section-review-label="${section.id}">${section.id === "review" ? "Not saved" : "Not confirmed"}</span></span>`}
+    <span class="section-review-status" data-section-review-status="${section.id}"><span data-section-review-check="${section.id}" aria-hidden="true" hidden>✓</span><span class="sr-only" data-section-review-label="${section.id}">${section.id === "review" ? "Not saved" : "Not confirmed"}</span></span>
   </button>`;
 }
 

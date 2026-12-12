@@ -39,6 +39,20 @@ function labels(value, label) {
   })));
 }
 
+export function validateFeedbackResponseV2(response) {
+  exact(response, ["mode", "grid", "fullSpanDurationMs", "holdRule", "repeatDelayMs"], "Feedback response");
+  exact(response.grid, ["columns", "rows"], "Response grid");
+  const columns = number(response.grid.columns, 3, 2001, "Grid columns", true);
+  const rows = number(response.grid.rows, 3, 2001, "Grid rows", true);
+  if (columns % 2 !== 1 || rows % 2 !== 1) throw new RangeError("Response grid dimensions must be odd.");
+  return Object.freeze({ mode: choice(response.mode, ["continuous", "stepwise"], "Response mode"),
+    grid: Object.freeze({ columns, rows }),
+    fullSpanDurationMs: number(response.fullSpanDurationMs, 250, 15000, "Full-span duration (ms)", true),
+    holdRule: choice(response.holdRule, ["separatePresses", "repeatWhileHeld"], "Hold rule"),
+    repeatDelayMs: number(response.repeatDelayMs, REPEAT_DELAY_MIN_MS, REPEAT_DELAY_RECIPE_MAX_MS, "Repeat interval (ms)", true),
+  });
+}
+
 /** Closed successor authoring contract. No defaults, clamping or v1 reinterpretation. */
 export function validateFeedbackContributionV2(value) {
   exact(value, ["schema", "version", "input", "visual", "mappings", "presentation", "response"], "Feedback settings");
@@ -46,15 +60,10 @@ export function validateFeedbackContributionV2(value) {
     throw new TypeError("Unsupported feedback settings schema or version.");
   }
   const retained = validateFeedbackContributionV1({ input: value.input, visual: value.visual, mappings: value.mappings });
-  const p = value.presentation, r = value.response;
+  const p = value.presentation;
   exact(p, ["renderer", "colorAnchors", "labels", "halo"], "Feedback presentation");
   exact(p.labels, ["axes", "corners"], "Feedback labels");
   exact(p.halo, ["widthPercent", "gradient", "steepness"], "Feedback halo");
-  exact(r, ["mode", "grid", "fullSpanDurationMs", "holdRule", "repeatDelayMs"], "Feedback response");
-  exact(r.grid, ["columns", "rows"], "Response grid");
-  const columns = number(r.grid.columns, 3, 2001, "Grid columns", true);
-  const rows = number(r.grid.rows, 3, 2001, "Grid rows", true);
-  if (columns % 2 !== 1 || rows % 2 !== 1) throw new RangeError("Response grid dimensions must be odd.");
   return Object.freeze({
     schema: FEEDBACK_SETTINGS_SCHEMA, version: FEEDBACK_SETTINGS_VERSION, ...retained,
     presentation: Object.freeze({
@@ -64,12 +73,7 @@ export function validateFeedbackContributionV2(value) {
       halo: Object.freeze({ widthPercent: number(p.halo.widthPercent, 0, 10000, "Halo width (%)"),
         gradient: boolean(p.halo.gradient, "Halo gradient"), steepness: number(p.halo.steepness, 0.1, 10, "Halo steepness") }),
     }),
-    response: Object.freeze({ mode: choice(r.mode, ["continuous", "stepwise"], "Response mode"),
-      grid: Object.freeze({ columns, rows }),
-      fullSpanDurationMs: number(r.fullSpanDurationMs, 250, 15000, "Full-span duration (ms)", true),
-      holdRule: choice(r.holdRule, ["separatePresses", "repeatWhileHeld"], "Hold rule"),
-      repeatDelayMs: number(r.repeatDelayMs, REPEAT_DELAY_MIN_MS, REPEAT_DELAY_RECIPE_MAX_MS, "Repeat interval (ms)", true),
-    }),
+    response: validateFeedbackResponseV2(value.response),
   });
 }
 

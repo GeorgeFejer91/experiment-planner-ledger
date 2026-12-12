@@ -62,7 +62,7 @@ const studioMarkup = between(
   '<div class="research-preview-stage research-preview-studio"',
   '<div class="setup-section-confirmation"',
 );
-const responseMarkup = between(setupMarkup, 'id="feedback-panel-response"', 'id="input-continue"');
+const responseMarkup = between(setupMarkup, 'id="feedback-panel-response"', 'data-confirm-section="input"');
 
 test("Flubber settings offer only Flubber and Affect Grid with one selected", () => {
   const buttons = [...studioMarkup.matchAll(

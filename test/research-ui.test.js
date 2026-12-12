@@ -117,11 +117,11 @@ test("Setup accordion panels animate open and closed without weakening semantics
 test("each owner, including Preview, requires acceptance before the final save", async () => {
   const markup = renderResearchUiMarkup("browser", "ledger");
   const source = await read("experiment-planner/web/src/research/app.js");
-  const confirmable = ["workspace", "questionnaires", "stimuli", "layout", "feedback", "xr"];
+  const confirmable = ["workspace", "questionnaires", "stimuli", "layout", "input", "feedback", "xr"];
   assert.equal((markup.match(/class="setup-section-confirmation"/gu) ?? []).length, 6);
-  assert.equal((markup.match(/data-confirm-section=/gu) ?? []).length, 6);
+  assert.equal((markup.match(/data-confirm-section=/gu) ?? []).length, 7);
   assert.equal((markup.match(/id="package-generate"/gu) ?? []).length, 1);
-  assert.ok(markup.includes("0 of 5 confirmations · 6 ledger layers"));
+  assert.ok(markup.includes("0 of 6 confirmations · 6 ledger layers"));
   assert.match(markup, /id="package-generate"[\s\S]*?>Save final JSON…<\/button>/u);
   assert.match(markup, /data-confirm-section="feedback"[\s\S]*?>Confirm settings<\/button>/u);
   assert.doesNotMatch(markup, /data-confirm-section="review"/u);
@@ -143,7 +143,7 @@ test("each owner, including Preview, requires acceptance before the final save",
   assert.doesNotMatch(navigation, /reviewedSetupSections|\.accept\(|\.confirm\(/u);
 });
 
-test("both app surfaces end every ledger page with a confirmation, Continue, or Save action", () => {
+test("both app surfaces end every ledger page with a confirmation or Save action", () => {
   for (const surface of ["browser", "tauri"]) {
     const markup = renderResearchUiMarkup(surface, "ledger");
     for (const [index, { id }] of SETUP_SECTIONS.entries()) {
@@ -153,8 +153,7 @@ test("both app surfaces end every ledger page with a confirmation, Continue, or 
       const end = nextId ? markup.indexOf(`data-setup-section="${nextId}"`, footer) : markup.indexOf('<nav class="ledger-rail"', footer);
       assert.ok(start >= 0 && footer > start && end > footer, `${surface}/${id}: footer exists`);
       const panel = markup.slice(start, end);
-      const action = id === "review" ? 'id="package-generate"'
-        : id === "input" ? 'id="input-continue"' : `data-confirm-section="${id}"`;
+      const action = id === "review" ? 'id="package-generate"' : `data-confirm-section="${id}"`;
       assert.ok(panel.includes(action));
     }
     assert.match(markup, /id="flubber-window-open"[^>]*aria-label="Show Visual Feedback Preview"/u);
@@ -191,11 +190,13 @@ test("Input Controls owns the Input and Response tabs on both surfaces", () => {
     assert.match(sheet, /id="feedback-tab-input"[^>]*aria-controls="feedback-panel-input"[^>]*aria-selected="true"/u);
     assert.match(sheet, /id="feedback-tab-response"[^>]*aria-controls="feedback-panel-response"[^>]*aria-selected="false"/u);
     assert.match(sheet, /id="feedback-panel-response"[^>]*aria-labelledby="feedback-tab-response"[^>]*hidden/u);
-    for (const id of ["input-preset", "input-step-size", "binding-grid", "input-test", "preview-tile-count", "preview-full-span-duration", "input-continue"]) {
+    for (const id of ["input-preset", "input-step-size", "binding-grid", "input-test", "preview-tile-count", "preview-full-span-duration"]) {
       assert.ok(sheet.includes(`id="${id}"`), `${surface}: ${id} is in Input Controls`);
       assert.equal(markup.split(`id="${id}"`).length, 2, `${surface}: one ${id}`);
     }
-    assert.doesNotMatch(sheet, /data-confirm-section=/u);
+    assert.match(sheet, /data-confirm-section="input"[^>]*>Confirm layer<\/button>/u);
+    assert.doesNotMatch(sheet, /input-continue/u);
+    assert.match(markup, /data-section-review-check="input"/u);
   }
 });
 
@@ -205,7 +206,7 @@ test("both Planner surfaces use the canonical Ledger controls", () => {
     assert.match(markup, /data-planner-interface="ledger"/u);
     assert.doesNotMatch(markup, /data-setup-resizer|class="feedback-navigation-trigger"/u);
     assert.match(markup, /class="ledger-rail"/u);
-    assert.equal((markup.match(/data-confirm-section=/gu) ?? []).length, 6);
+    assert.equal((markup.match(/data-confirm-section=/gu) ?? []).length, 7);
     assert.equal((markup.match(/id="package-generate"/gu) ?? []).length, 1);
     assert.equal((markup.match(/id="flubber-window-open"/gu) ?? []).length, 1);
   }

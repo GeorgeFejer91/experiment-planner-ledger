@@ -5,6 +5,7 @@ import { createSetupConfirmationFlow, REQUIRED_SETUP_CONFIRMATIONS } from "../ex
 
 function fixture() {
   const registry = createPlannerContributionRegistry();
+  const inputSettings = { preset: "arrows", response: "stepwise" };
   const values = {};
   for (const segment of ["P1", "P2", "P3", "P4", "P5", "P6"]) {
     values[segment] = { revision: 0, enabled: segment !== "P6", pending: false,
@@ -13,24 +14,44 @@ function fixture() {
   }
   const flow = createSetupConfirmationFlow({
     acceptContribution: (segment) => registry.accept(segment), readAcceptance: () => registry.readAccepted(),
+    readInputSettings: () => JSON.stringify(inputSettings),
   });
-  return { registry, values, flow };
+  return { registry, values, flow, inputSettings };
 }
 
 test("preconfigured values still require explicit owner confirmation, including the live preview", async () => {
   const { registry, flow } = fixture();
   assert.ok(flow.read().every(({ confirmed }) => !confirmed));
   for (const [id, nextSectionId] of [
-    ["workspace", "stimuli"], ["stimuli", "layout"], ["layout", "input"], ["feedback", "review"],
+    ["workspace", "stimuli"], ["stimuli", "layout"], ["layout", "input"], ["input", "feedback"], ["feedback", "review"],
   ]) {
     assert.deepEqual(await flow.confirm(id), { status: "confirmed", nextSectionId });
   }
-  assert.deepEqual(REQUIRED_SETUP_CONFIRMATIONS, ["workspace", "questionnaires", "stimuli", "layout", "feedback"]);
+  assert.deepEqual(REQUIRED_SETUP_CONFIRMATIONS, ["workspace", "questionnaires", "stimuli", "layout", "input", "feedback"]);
   assert.deepEqual(await flow.confirm("questionnaires"), { status: "confirmed", nextSectionId: null });
   assert.deepEqual(await flow.confirm("xr"), { status: "confirmed", nextSectionId: null });
   assert.equal(flow.read().find(({ id }) => id === "xr").status, "excluded");
   assert.equal(registry.readAccepted().entries.find(({ segment }) => segment === "P5").status, "accepted");
   await assert.rejects(flow.confirm("review"), /JSON save/);
+});
+
+test("Input Controls confirmation tracks its own settings independently of P5", async () => {
+  const { registry, flow, inputSettings } = fixture();
+  await flow.confirm("feedback");
+  assert.equal(flow.inputStatus(), "missing");
+  await flow.confirm("input");
+  registry.invalidateAcceptance("P5");
+  assert.equal(flow.inputStatus(), "accepted");
+  inputSettings.response = "continuous";
+  assert.equal(flow.inputStatus(), "stale");
+  inputSettings.response = "stepwise";
+  assert.equal(flow.inputStatus(), "stale");
+  await flow.confirm("input");
+  inputSettings.preset = "wasd";
+  assert.equal(flow.inputStatus(), "stale");
+  await flow.confirm("input");
+  flow.resetInput();
+  assert.equal(flow.inputStatus(), "missing");
 });
 
 test("reopening a confirmed section is read-only; real edits and dependency changes expire its check", async () => {

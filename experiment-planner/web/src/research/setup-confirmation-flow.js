@@ -3,22 +3,35 @@ import { SETUP_SECTIONS } from "./ui-contracts.js";
 /** Presentation orchestration only. P7 owns acceptance and persistence; each
  * section owns validation. Navigation and animation never create receipts. */
 export const SETUP_CONFIRMATION_SEGMENTS = Object.freeze({
-  workspace: "P1", questionnaires: "P2", stimuli: "P3", layout: "P4", feedback: "P5", xr: "P6",
+  workspace: "P1", questionnaires: "P2", stimuli: "P3", layout: "P4", input: null, feedback: "P5", xr: "P6",
 });
 const CONFIRMABLE_SECTIONS = Object.keys(SETUP_CONFIRMATION_SEGMENTS);
 export const REQUIRED_SETUP_CONFIRMATIONS = Object.freeze(CONFIRMABLE_SECTIONS.filter((id) => id !== "xr"));
 const complete = (status) => status === "accepted" || status === "excluded";
 
-export function createSetupConfirmationFlow({ acceptContribution, readAcceptance, onChange = () => {} }) {
+export function createSetupConfirmationFlow({ acceptContribution, readAcceptance, readInputSettings, onChange = () => {} }) {
   let pendingSectionId = null;
   let disposed = false;
   const errors = new Map();
+  // Input and Response still serialize in P5. The ledger confirms their current
+  // values independently of the Visual Feedback receipt.
+  let confirmedInputSettings = null;
+  function inputStatus() {
+    if (confirmedInputSettings === null) return "missing";
+    if (confirmedInputSettings !== undefined) {
+      try {
+        if (confirmedInputSettings === readInputSettings()) return "accepted";
+      } catch { /* Invalid current settings expire confirmation as well. */ }
+      confirmedInputSettings = undefined;
+    }
+    return "stale";
+  }
   function read() {
     const review = readAcceptance();
     return Object.freeze(CONFIRMABLE_SECTIONS.map((id) => {
       const segment = SETUP_CONFIRMATION_SEGMENTS[id];
       const entry = review.entries.find((item) => item.segment === segment);
-      const status = entry?.status ?? "missing";
+      const status = id === "input" ? inputStatus() : entry?.status ?? "missing";
       return Object.freeze({ id, segment, status, confirmed: complete(status),
         busy: pendingSectionId === id,
         error: complete(status) ? null : errors.get(id) ?? null });
@@ -27,6 +40,8 @@ export function createSetupConfirmationFlow({ acceptContribution, readAcceptance
   const notify = () => { if (!disposed) onChange(); };
   return Object.freeze({
     read,
+    inputStatus,
+    resetInput() { confirmedInputSettings = null; errors.delete("input"); },
     async confirm(sectionId) {
       if (!Object.hasOwn(SETUP_CONFIRMATION_SEGMENTS, sectionId)) {
         throw new RangeError("This section is finalized by the JSON save, not a separate confirmation.");
@@ -38,7 +53,8 @@ export function createSetupConfirmationFlow({ acceptContribution, readAcceptance
       errors.delete(sectionId);
       notify();
       try {
-        await acceptContribution(SETUP_CONFIRMATION_SEGMENTS[sectionId], {
+        if (sectionId === "input") confirmedInputSettings = readInputSettings();
+        else await acceptContribution(SETUP_CONFIRMATION_SEGMENTS[sectionId], {
           isCurrent: () => !disposed && pendingSectionId === sectionId,
         });
         if (disposed) return { status: "disposed" };

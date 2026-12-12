@@ -41,7 +41,7 @@ import {
 import { ResearchInputController, withCustomDigitalAction } from "./input-controller.js";
 import { createFeedbackContributionSource, validateFeedbackContributionV1 } from "./feedback-contribution.js";
 import { GRID_CURSOR_SIZE_SLIDER_MAX, REPEAT_DELAY_SLIDER_MAX_MS, repeatDelaySliderAttributes } from "./feedback-controls-view.js";
-import { validateFeedbackContribution, validateFeedbackContributionV2, createFeedbackAuthoringSettingsV2, REPEAT_DELAY_DEFAULT_MS } from "./feedback-settings.js";
+import { validateFeedbackContribution, validateFeedbackContributionV2, validateFeedbackResponseV2, createFeedbackAuthoringSettingsV2, REPEAT_DELAY_DEFAULT_MS } from "./feedback-settings.js";
 import { resolveFeedbackEnvelope } from "./feedback-layout.js";
 import { createResearchPreview, drawAffectField } from "./preview.js";
 import { PREVIEW_GREY, PREVIEW_ANCHORS, CORNER_LABELS, MAX_RENDERED_HALO_PERCENT, parsePreviewNumber, randomPreviewAnchors } from "./preview-appearance.js";
@@ -194,6 +194,7 @@ export {
 } from "./ui-contracts.js";
 
 const DEFAULT_SETTINGS = createDefaultResearchSettings();
+const INPUT_CONFIRMATION_REQUIRED = "Confirm the current input and response settings before saving.";
 const MAIA_2_DE_URL = new URL("../../questionnaires/maia-2-de.csv", import.meta.url).href;
 const BUNDLED_QUESTIONNAIRES = Object.freeze({
   "maia-2-de": Object.freeze({ url: MAIA_2_DE_URL, logicalName: "maia-2-de.csv" }),
@@ -383,7 +384,9 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       });
     },
     readAcceptance: () => plannerContributions.readAccepted(),
-    onChange: () => renderSetupReviewState(),
+    readInputSettings: () => canonicalJson({ input: validateInputBindingV1(inputBindingFromUi()),
+      response: feedbackSettingsVersion === 1 ? null : validateFeedbackResponseV2(responseFromUi()) }),
+    onChange: () => { renderSetupReviewState(); renderPackageExportReview(); },
   });
   plannerFileWorkflow = createPlannerFileWorkflow({
     registry: plannerContributions, exporter: packageExport,
@@ -411,6 +414,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     },
     restoreOwners: {
       begin() {
+        setupConfirmationFlow.resetInput();
         experimentPackageDocument = null;
         editablePackageDefaults = null;
         browserPackageRoot = null;
@@ -828,9 +832,10 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       if (button instanceof HTMLButtonElement) {
         button.disabled = reviewed || confirmations.some(({ busy }) => busy);
         button.dataset.reviewState = reviewed ? "reviewed" : state?.busy ? "confirming" : "pending";
-        button.textContent = state?.busy ? "Confirming…" : reviewed ? "Confirmed"
+        const text = state?.busy ? "Confirming…" : reviewed ? "Confirmed"
           : id === "feedback" ? "Confirm settings" : id === "xr" ? "Confirm WebXR layout"
             : id === "questionnaires" ? "Confirm languages and questionnaires" : "Confirm layer";
+        if (button.textContent !== text) button.textContent = text;
         button.setAttribute("aria-busy", String(Boolean(state?.busy)));
       }
     }
@@ -1643,13 +1648,17 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     return Number(raw);
   }
 
-  function legacyFeedbackFromUi() {
+  function inputBindingFromUi() {
     if (value("input-preset") !== (UI_PRESET_IDS[inputBinding.preset] ?? "custom")) {
       throw new TypeError("Choose a valid input preset before saving.");
     }
+    return inputBinding.kind === "digital"
+      ? { ...inputBinding, stepSize: feedbackNumber("input-step-size") } : inputBinding;
+  }
+
+  function legacyFeedbackFromUi() {
     return validateFeedbackContributionV1({
-      input: inputBinding.kind === "digital"
-        ? { ...inputBinding, stepSize: feedbackNumber("input-step-size") } : inputBinding,
+      input: inputBindingFromUi(),
       visual: {
         gridEnabled: checked("visual-grid-visible"),
         flubberEnabled: checked("visual-flubber-visible"),
@@ -1676,21 +1685,25 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     });
   }
 
-  function feedbackFromUi() {
-    const retained = legacyFeedbackFromUi();
-    if (feedbackSettingsVersion === 1) return retained;
+  function responseFromUi() {
     const dimensions = parsePreviewGrid({ mode: query('input[name="previewGridSizing"]:checked')?.value,
       steps: value("preview-tile-count"), columns: value("preview-tile-columns"), rows: value("preview-tile-rows") });
     if (!dimensions) throw new TypeError("Enter valid odd response grid dimensions before saving.");
+    return { mode: responsePreviewMode, grid: { columns: dimensions.tileCount, rows: dimensions.tileRows },
+      fullSpanDurationMs: feedbackNumber("preview-full-span-duration"),
+      holdRule: query('input[name="previewHoldRule"]:checked')?.value, repeatDelayMs: feedbackNumber("preview-repeat-delay") };
+  }
+
+  function feedbackFromUi() {
+    const retained = legacyFeedbackFromUi();
+    if (feedbackSettingsVersion === 1) return retained;
     return validateFeedbackContributionV2({ schema: "affect-research-feedback", version: 2, ...retained,
       presentation: { renderer: feedbackPreviewMode === "face" ? "procedural-face" : feedbackPreviewMode,
         colorAnchors: query('input[name="previewColorAnchors"]:checked')?.value,
         labels: { axes: Object.fromEntries(previewAxisLabels), corners: Object.fromEntries(previewCornerLabels) },
         halo: { widthPercent: feedbackNumber("preview-halo-size"), gradient: checked("preview-halo-gradient"),
           steepness: feedbackNumber("preview-halo-steepness") } },
-      response: { mode: responsePreviewMode, grid: { columns: dimensions.tileCount, rows: dimensions.tileRows },
-        fullSpanDurationMs: feedbackNumber("preview-full-span-duration"),
-        holdRule: query('input[name="previewHoldRule"]:checked')?.value, repeatDelayMs: feedbackNumber("preview-repeat-delay") },
+      response: responseFromUi(),
     });
   }
 
@@ -3328,6 +3341,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
 
   function schedulePlanRefresh() {
     feedbackContribution.refresh();
+    renderSetupReviewState();
     observePackageDraft();
     renderPackageReceipt();
     planRefresh += 1;
@@ -4177,6 +4191,10 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     // Saving a Desktop recipe records the disabled optional layout as excluded.
     const reviewIssues = review.issues.filter(({ segment, code }) => xrTarget || xrEnabled || segment !== "P6"
       || !["acceptance-missing", "acceptance-stale"].includes(code));
+    const inputStatus = setupConfirmationFlow.inputStatus();
+    if (inputStatus !== "accepted" && !plannerFileWorkflow?.canCopy()) {
+      reviewIssues.push({ segment: "input", code: `acceptance-${inputStatus}`, message: INPUT_CONFIRMATION_REQUIRED });
+    }
     const header = query('[data-section-summary="review"]');
     if (header) header.textContent = state.phase === "saved" && !packageIsStale ? "Final JSON saved"
       : state.busy ? "Saving final JSON…"
@@ -4500,6 +4518,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     const current = () => !researchUiDisposed && generation === packageLoadGeneration && editRevision === packageEditRevision && (!guard || guard());
     if (!current()) return false;
     if (!guard) packageExport.invalidate();
+    setupConfirmationFlow.resetInput();
     setInputValue("planner-presentation-target", "");
     packageReproductionReceipt = reproduction;
     experimentPackageDocument = parsed;
@@ -4569,11 +4588,18 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     }
   }
 
-  function savePlannerRecipe() {
+  async function savePlannerRecipe() {
+    if (!plannerFileWorkflow.canCopy() && setupConfirmationFlow.inputStatus() !== "accepted") {
+      throw new Error(INPUT_CONFIRMATION_REQUIRED);
+    }
     return plannerFileWorkflow.save({ prepareCapture: prepareDesktopXrExclusion });
   }
 
   async function generateExperimentPackage({ reexport = false } = {}) {
+    if (!plannerFileWorkflow.canCopy() && setupConfirmationFlow.inputStatus() !== "accepted") {
+      announce(INPUT_CONFIRMATION_REQUIRED);
+      return;
+    }
     if (!languageEditorLocked || experimentPackageDocument?.recipe) {
       try {
         const preparation = await prepareHtmlVideoAssetsForPlannerSave();
@@ -5671,7 +5697,6 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       return;
     }
     if (target.dataset.openSection) openSetupSection(target.dataset.openSection);
-    if (target.id === "input-continue") openSetupSection("feedback", { focus: true });
     if (target.id === "workspace-choose") selectWorkspace();
     if (target.dataset.openWorkspaceLocation) openWorkspaceLocation(target.dataset.openWorkspaceLocation);
     if (target.id === "stimulus-inspiration-open") {
@@ -5699,7 +5724,8 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     if (target.id === "review-questionnaires-open") query("#review-questionnaires").showModal();
     if (target.id === "review-questionnaires-close") query("#review-questionnaires").close();
     if (target.dataset.plannerSegment) {
-      const section = PLANNER_SEGMENT_SECTIONS[target.dataset.plannerSegment];
+      const segment = target.dataset.plannerSegment;
+      const section = segment === "input" ? "input" : PLANNER_SEGMENT_SECTIONS[segment];
       if (section === "xr") {
         openSetupSection("review", { focus: true });
         ledgerPageLayout.reveal(query("[data-xr-enabled]"));
@@ -6572,7 +6598,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     },
     prepareOpen(sourceText, context) {
       return plannerFileWorkflow.prepareOpen(sourceText, { ...context, parseDocument: parseSupportedPlannerRecipe, prepareOwners: {
-        begin() { experimentPackageDocument = null; editablePackageDefaults = null; browserPackageRoot = null;
+        begin() { setupConfirmationFlow.resetInput(); experimentPackageDocument = null; editablePackageDefaults = null; browserPackageRoot = null;
           packageAssetClosureSha256 = null; packageReproductionReceipt = null; packageIsStale = true; languageEditorLocked = false; },
         afterBegin: clearParticipantLanguageSelection,
         P1: (value, guard) => prepareWorkspaceRestoration(value, guard),
