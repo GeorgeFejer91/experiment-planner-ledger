@@ -1512,7 +1512,7 @@ async function preparedBridgeFixture() {
 
 test("Planner connector prepares detached workspace data and commits without events or rescans", async () => {
   const f = await preparedBridgeFixture();
-  assert.deepEqual(Object.keys(f.connector).sort(), ["getWorkspaceId", "prepareCatalogue", "prepareWorkspace"]);
+  assert.deepEqual(Object.keys(f.connector).sort(), ["getWorkspaceId", "prepareCatalogue", "prepareWorkspace", "rescanCatalogue"]);
   assert.equal(f.connector.getWorkspaceId(), null);
   const receipt = preparedWorkspaceReceipt(), count = f.calls.length;
   const prepared = f.connector.prepareWorkspace(receipt);
@@ -1544,6 +1544,33 @@ test("prepared catalogue uses existing sequential authority without early state/
   assert.equal(f.bridge.catalog.get("one").stimulus.title, "one.mp4");
   assert.equal(f.events.length, 0); assert.equal(f.progress.textContent, "unchanged");
   assert.throws(() => prepared.commit(), /stale|already committed/u);
+  f.bridge.destroy();
+});
+
+test("confirmation rescan publishes exact media only after the Planner verifies the projection", async () => {
+  const f = await preparedBridgeFixture();
+  f.connector.prepareWorkspace(preparedWorkspaceReceipt()).commit();
+  const original = f.bridge.catalog;
+  const options = { isCurrent: () => true };
+  await assert.rejects(f.connector.rescanCatalogue({ ...options, prepareProjection() {
+    throw new Error("Saved catalogue mismatch.");
+  } }), /Saved catalogue mismatch/u);
+  assert.equal(f.bridge.catalog, original);
+  const phases = [];
+  await f.connector.rescanCatalogue({ ...options, prepareProjection(detail, { isCurrent }) {
+    assert.equal(f.bridge.catalog, original);
+    assert.equal(detail.items[0].stimulus.source.relativePath, "stimuli/one.mp4");
+    return {
+      isCurrent,
+      commit() {
+        assert.ok(f.bridge.catalog.has("one"));
+        phases.push("committed");
+      },
+      afterCommit() { phases.push("projected"); },
+    };
+  } });
+  assert.deepEqual(phases, ["committed", "projected"]);
+  assert.deepEqual(f.events, []);
   f.bridge.destroy();
 });
 

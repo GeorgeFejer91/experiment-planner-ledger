@@ -787,3 +787,33 @@ local on `codex/grid-zero-axes`.
 
 Evidence is under `.for-ai-local/protocol-use-column/`. The change is local on
 `codex/grid-zero-axes`, based on `bedeced`.
+
+## Confirm Workspace & Libraries after Load JSON — 2026-12-12
+
+- [x] Reproduced the failure in the installed app using a previously saved
+  recipe and two matching synthetic videos. Confirm layer left P1 invalid
+  because the restored declarations still needed verification.
+- [x] Confirm layer now rescans the selected directory, verifies the exact
+  saved catalogue, and opens Stimulus Presentation Order. A missing directory
+  or a mismatch keeps the user on Workspace & Libraries with an error.
+- [x] All 1,137 Node tests, the 90-check browser save-and-reopen fixture,
+  SurveyJS checks and both frontend builds passed. Chrome confirmed the exact
+  two-video catalogue using Enter, focused the next ledger and kept the
+  unchanged recipe eligible for an exact copy. Removing one synthetic video
+  blocked confirmation. After restoring its bytes, the retry advanced.
+- [x] Inspected eight Chrome states from 320 × 480 to 1480 × 960. The
+  headings, confirmation control and page bounds passed the rendered checks.
+  The affected states use no stretch accordion.
+- [x] Inspected six rebuilt and six installed WebView states from 900 × 640
+  to 1480 × 960. Both ledgers passed heading fit and overflow checks.
+- [x] Installed the locked Windows x64 NSIS build from `7709698` with
+  `app.js` blob `f4c8d00` and `native-bridge.js` blob `74a24f4`. Setup
+  exited 0, the installer SHA-256 begins `01E6136A1EE92284`, and installed
+  `0.4.0-alpha.1` matched the build apart from its three-byte NSIS marker.
+  With a clean PATH, the installed app confirmed the reopened two-video
+  recipe and focused Stimulus Presentation Order. The recipe and videos
+  matched their original hashes. The bundled media tools probed an MP4 and
+  converted a WebM. Normal launch showed all six ledgers and remained open.
+
+Evidence is under `.for-ai-local/workspace-json-confirmation/`. Source is based
+on `7709698` on `codex/grid-zero-axes`.

@@ -191,15 +191,26 @@ try {
   reopened.querySelector("#package-save-choose").click();
   check("unchanged pending copy is acknowledged", (await saving).status === "saved");
   check("copy is byte-identical", (await readSaved()).canonicalSourceText === document.canonicalSourceText);
+  other.openSetupSection("workspace");
+  const workspaceConfirm = reopened.querySelector('[data-confirm-section="workspace"]');
+  workspaceConfirm.click();
+  await until(() => workspaceConfirm.getAttribute("aria-busy") === "false", "confirmation without a work directory");
+  check("confirmation without permission explains how to select the work directory",
+    reopened.querySelector('[data-section-confirmation-status="workspace"]').textContent.includes("Select the work directory")
+    && other.openSection === "workspace" && other.getWorkspaceContributionSnapshot().pending
+    && other.canSaveUnchangedPlannerRecipe);
   publish(reopened); await until(() => !other.getWorkspaceContributionSnapshot().pending, "exact media rebind");
   await other.setStimulusOrderCatalogue(other.getWorkspaceContributionSnapshot());
   await wait(150);
   check("exact rebind preserves full authored P1", canonicalJson(other.getWorkspaceContributionSnapshot().contribution) === canonicalJson(document.recipe.segments.P1));
+  await confirm("workspace", reopened, other);
+  check("confirming the reopened unedited workspace opens the next layer and keeps unchanged copy",
+    other.openSection === "stimuli" && other.canSaveUnchangedPlannerRecipe);
   const sampling = reopened.querySelector("#sampling-frequency");
   sampling.value = "112"; sampling.dispatchEvent(new Event("input", { bubbles: true }));
   sampling.value = "111"; sampling.dispatchEvent(new Event("input", { bubbles: true }));
   check("edit and revert requires current composition after rebind", !other.canSaveUnchangedPlannerRecipe);
-  for (const section of ["workspace", "stimuli", "layout", "input", "feedback", "questionnaires"]) await confirm(section, reopened, other);
+  for (const section of ["stimuli", "layout", "input", "feedback", "questionnaires"]) await confirm(section, reopened, other);
   const reboundSave = other.savePlannerRecipe();
   await until(() => reopened.querySelector("#package-save-dialog").open, "rebound current compile dialog");
   reopened.querySelector("#package-save-choose").click();

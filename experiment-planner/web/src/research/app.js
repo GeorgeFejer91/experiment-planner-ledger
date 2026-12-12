@@ -375,10 +375,16 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   const setupConfirmationFlow = createSetupConfirmationFlow({
     acceptContribution: async (segment, { isCurrent }) => {
       const current = () => isCurrent() && mode === "setup";
+      const recipe = experimentPackageDocument;
+      if (segment === "P1" && pendingWorkspaceRestore) {
+        await verifyRestoredWorkspaceVideos({ isCurrent: () => current() && recipe === experimentPackageDocument });
+      }
       if (segment === "P3") await stimulusOrderEditor.prepareContribution({ isCurrent: current });
       if (segment === "P4") await layoutDraftEditor.prepareContribution({ isCurrent: current });
       if (segment === "P6") await xrLayoutAuthoring.prepare({ isCurrent: current });
-      if (!current()) throw new Error("Confirmation was cancelled. Review the current section again.");
+      if (!current() || (segment === "P1" && recipe !== experimentPackageDocument)) {
+        throw new Error("Confirmation was cancelled. Review the current section again.");
+      }
       return plannerContributions.accept(segment, {
         selectedTarget: root.researchUi?.getSelectedPlannerTarget?.() ?? null,
       });
@@ -3234,7 +3240,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     return stimulus;
   }
 
-  async function verifyLocalFile(stimulus, { relativePath = stimulus.location } = {}) {
+  async function probeLocalFile(stimulus, relativePath) {
     if (!(stimulus.file instanceof Blob)) return;
     try {
       const probe = await probeVideoFile(stimulus.file);
@@ -3266,6 +3272,11 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       stimulus.displayGeometry = null;
       stimulus.error = error instanceof Error ? error.message : String(error);
     }
+  }
+
+  async function verifyLocalFile(stimulus, { relativePath = stimulus.location } = {}) {
+    if (!(stimulus.file instanceof Blob)) return;
+    await probeLocalFile(stimulus, relativePath);
     await refreshVideoCatalogueContribution();
     renderPools();
     schedulePlanRefresh();
@@ -3930,6 +3941,37 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     return workspaceContributionProducer.getSnapshot();
   }
 
+  async function verifyRestoredWorkspaceVideos({ isCurrent }) {
+    if (!capabilities.directoryPermission) {
+      throw new Error("Select the work directory containing the recipe’s videos, then confirm this layer.");
+    }
+    const restore = pendingWorkspaceRestore;
+    const current = () => isCurrent() && pendingWorkspaceRestore === restore
+      && activeWorkspaceRestoreGeneration === restore.generation;
+    if (surface === "tauri") {
+      if (!plannerNativeWorkspace?.rescanCatalogue) throw new Error("The Windows workspace adapter is not connected yet.");
+      await plannerNativeWorkspace.rescanCatalogue({ isCurrent: current, prepareProjection: preparePlannerCatalogueProjection });
+      return;
+    }
+    const selected = workspace;
+    if (!selected) throw new Error("Select the work directory containing the recipe’s videos, then confirm this layer.");
+    const next = [];
+    for (const entry of await selected.rescanPackageVideos()) {
+      if (!current() || workspace !== selected) throw new Error("The work directory changed during video verification.");
+      const location = `stimuli/${entry.relativePath}`;
+      const declaration = stimuli.find(stimulus => stimulus.location === location);
+      const stimulus = { ...declaration, source: "workspace", location, file: await entry.fileHandle.getFile() };
+      await probeLocalFile(stimulus, location);
+      if (stimulus.verification !== "verified") {
+        throw new Error(`Could not verify ${entry.relativePath}: ${stimulus.error ?? "video decoding failed"}.`);
+      }
+      next.push(stimulus);
+    }
+    const prepared = await prepareWorkspaceCataloguePublication(next, { isCurrent: () => current() && workspace === selected });
+    prepared.commit();
+    prepared.afterCommit();
+  }
+
   function notifyWorkspaceContributionChanged() {
     if (!pendingWorkspaceRestore) activeWorkspaceRestoreGeneration = ++workspaceRestoreGeneration;
     return workspaceContributionProducer.changed();
@@ -4561,7 +4603,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       : openSupportedBrowserPlannerRecipeFile({ ...options, rootHandle: workspace?.rootHandle }), { openLegacy: applyExperimentPackageReceipt })
       .then(result => {
         if (result === null) announce("Open cancelled. The current design is preserved.");
-        else if (result && experimentPackageDocument?.recipe) announce("Recipe opened for editing. Rebind and verify its video folder before changing and confirming media-dependent sections. An unchanged copy can be saved without granting media access.");
+        else if (result && experimentPackageDocument?.recipe) announce("Recipe opened for editing. Confirm Workspace & Libraries to verify its videos in the selected work directory. Select the directory first if needed. You can save an unchanged copy without granting media access.");
       }).catch(error => announce(`Recipe open failed: ${error instanceof Error ? error.message : String(error)}`));
   }
 
@@ -6491,11 +6533,13 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       questionnaireContributionRevision++;
     }, afterCommit() { prepared.afterCommit(); clearParticipantLanguageSelection(); renderQuestionnaires(); } };
   }
-  async function preparePlannerCatalogueProjection(detail, { isCurrent }) {
+  function preparePlannerCatalogueProjection(detail, options) {
+    return prepareWorkspaceCataloguePublication(catalogueRecords(detail), options);
+  }
+  async function prepareWorkspaceCataloguePublication(next, { isCurrent }) {
     const before = JSON.stringify(stimuli), pending = pendingWorkspaceRestore;
     let committed = false;
     const current = () => !committed && isCurrent() && JSON.stringify(stimuli) === before && pendingWorkspaceRestore === pending;
-    const next = catalogueRecords(detail);
     const entries = pending?.contribution.videoCatalogue.version === 1
       ? workspaceStimuliToVideoCatalogueEntriesV1(next) : workspaceStimuliToVideoCatalogueEntries(next);
     const restored = pending ? await verifyWorkspaceRestoredVideoEntries(pending.contribution, entries) : null;

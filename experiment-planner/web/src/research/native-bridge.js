@@ -1205,6 +1205,7 @@ export class NativeResearchRuntimeBridge {
       getWorkspaceId: () => this.destroyed ? null : this.workspace?.workspaceId ?? null,
       prepareWorkspace: (receipt, options) => this.prepareWorkspace(receipt, options),
       prepareCatalogue: (receipt, options) => this.prepareCatalogue(receipt, options),
+      rescanCatalogue: options => this.#queue(() => this.#rescanWorkspace(options), { reportError: false }),
     }));
     return this;
   }
@@ -1646,9 +1647,10 @@ export class NativeResearchRuntimeBridge {
     return video;
   }
 
-  #queue(operation) {
-    this.operation = this.operation.then(operation, operation).catch((error) => this.#showRuntimeError(error));
-    return this.operation;
+  #queue(operation, { reportError = true } = {}) {
+    const result = this.operation.then(operation, operation);
+    this.operation = result.catch(error => { if (reportError) this.#showRuntimeError(error); });
+    return reportError ? this.operation : result;
   }
 
   #captureRunFence() {
@@ -1771,13 +1773,13 @@ export class NativeResearchRuntimeBridge {
     });
   }
 
-  async #rescanWorkspace() {
+  async #rescanWorkspace({ isCurrent = () => true, prepareProjection } = {}) {
     this.#requireWorkspace();
-    await this.ensureMediaReady();
+    await this.ensureMediaReady({ isCurrent });
     const current = this.#catalogueCurrent();
     const result = await this.invoke("research_rescan_stimuli", { workspaceId: this.workspace.workspaceId });
-    if (!current()) throw new Error("The workspace or catalogue changed during the native scan.");
-    await this.#catalogue(result);
+    if (!current() || !isCurrent()) throw new Error("The workspace or catalogue changed during the native scan.");
+    await this.#catalogue(result, { isCurrent, prepareProjection });
   }
 
   async #importStimuli(selectionKind, workspaceId) {
@@ -1818,16 +1820,25 @@ export class NativeResearchRuntimeBridge {
       && JSON.stringify(this.nativeMediaCapability) === capabilitySignature;
   }
 
-  async #catalogue(result, { settings = this.root.researchUi?.settings } = {}) {
-    const current = this.#catalogueCurrent();
+  async #catalogue(result, { settings = this.root.researchUi?.settings, isCurrent = () => true, prepareProjection } = {}) {
+    const catalogueCurrent = this.#catalogueCurrent();
+    const current = () => isCurrent() && catalogueCurrent();
     try {
       const prepared = await this.prepareCatalogue(result, { settings, isCurrent: current, reportProgress: true });
-      prepared.commit();
-      this.#dispatch(RESEARCH_UI_EVENTS.stimuliCatalogued, prepared.projection);
+      if (prepareProjection) {
+        const projection = await prepareProjection(prepared.projection, { isCurrent });
+        if (!prepared.isCurrent() || !projection.isCurrent()) throw new Error("The workspace changed during video verification.");
+        prepared.commit();
+        projection.commit();
+        projection.afterCommit();
+      } else {
+        prepared.commit();
+        this.#dispatch(RESEARCH_UI_EVENTS.stimuliCatalogued, prepared.projection);
+      }
     } catch (error) {
       // A failed current GUI scan withdraws prior readiness, never publishes a
       // partially verified catalogue. A stale scan cannot erase newer work.
-      if (current()) {
+      if (!prepareProjection && current()) {
         this.catalog = new Map();
         this.workspacePublication += 1;
         this.#dispatch(RESEARCH_UI_EVENTS.stimuliCatalogued, { items: [], replace: true });
