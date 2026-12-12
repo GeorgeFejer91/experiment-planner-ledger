@@ -737,3 +737,27 @@ on `codex/grid-zero-axes`.
 
 Evidence is under `.for-ai-local/preview-default-30-percent/`. The change is
 local on `codex/grid-zero-axes`.
+
+## Workspace & Libraries table — 2026-12-12
+
+- [x] Removed Protocol use and its legacy schedule count from the video table.
+  The empty state spans the four remaining columns, including row actions.
+- [x] All 1,136 Node tests, SurveyJS checks, and both frontend builds passed.
+  Inspected six browser states from 320 × 480 to 1480 × 960 using an empty
+  library and a synthetic catalogue with a long filename. Header Pretext
+  fitting, accessible table and Remove button names, keyboard focus, and
+  overflow checks passed. The table uses no stretch accordion.
+  At 320 × 480 the existing pagination scales the table to fit.
+- [x] Inspected the installed WebView's empty table at 1280 × 860 and
+  populated table at 900 × 640, 1280 × 800, and 1480 × 960. The same geometry
+  and accessibility checks passed with a synthetic catalogue.
+- [x] Installed the locked Windows x64 NSIS build from `bedeced` with
+  `app.js` blob `fe16c62` and `ui-view.js` blob `ca50e8f`. Setup exited 0,
+  the installer SHA-256 begins `9CD456C323C1518B`, and the installed
+  `0.4.0-alpha.1` matched the build apart from the Tauri NSIS marker. With a
+  clean PATH, the bundled tools probed a synthetic MP4 and converted a WebM.
+  The normal launch responded with all six ledgers and was left open on
+  Workspace & Libraries with the four expected table columns.
+
+Evidence is under `.for-ai-local/protocol-use-column/`. The change is local on
+`codex/grid-zero-axes`, based on `bedeced`.

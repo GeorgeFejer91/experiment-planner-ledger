@@ -3129,7 +3129,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     const table = query("#stimulus-library-table");
     if (!(table instanceof HTMLElement)) return;
     if (stimuli.length === 0) {
-      table.innerHTML = '<tr><td colspan="5" class="empty-state">No complete videos have been imported.</td></tr>';
+      table.innerHTML = '<tr><td colspan="4" class="empty-state">No complete videos have been imported.</td></tr>';
       return;
     }
     table.replaceChildren(...stimuli.map((stimulus) => {
@@ -3159,18 +3159,6 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
             ? "Hash + representative WebView frames attested · unqualified playback"
             : "Hash, duration, decode verified"
           : stimulus.verification === "failed" ? `Failed: ${stimulus.error}` : "Verification pending";
-      const poolCell = document.createElement("td");
-      const reference = experimentDocument?.definition.stimuli.find(({ relativePath }) => (
-        relativePath === stimulus.location
-      ));
-      const useCount = reference ? experimentDocument.definition.schedules.reduce((sum, schedule) => (
-        sum + schedule.blocks.reduce((blockSum, block) => (
-          blockSum + block.videos.filter(({ stimulusId }) => stimulusId === reference.stimulusId).length
-        ), 0)
-      ), 0) : 0;
-      poolCell.textContent = reference
-        ? `${reference.stimulusId} · ${useCount} scheduled`
-        : "Not referenced";
       const actionCell = document.createElement("td");
       actionCell.className = "stimulus-actions";
       if (stimulus.source === "youtube") {
@@ -3187,7 +3175,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       remove.textContent = "Remove";
       remove.setAttribute("aria-label", `Remove ${stimulus.title}`);
       actionCell.append(remove);
-      row.append(title, source, verification, poolCell, actionCell);
+      row.append(title, source, verification, actionCell);
       return row;
     }));
   }

@@ -296,8 +296,8 @@ function workspaceSection() {
     <details class="workspace-extra-actions"><summary>More actions</summary><div class="button-row"><button id="workspace-rescan" type="button" disabled>Rescan library</button><button id="stimulus-inspiration-open" type="button" class="inspiration-action" aria-haspopup="dialog" aria-controls="stimulus-inspiration-dialog">Stimulus inspiration</button></div></details>
     <div class="table-scroll stimulus-library" aria-label="Stimulus library">
       <table>
-        <thead><tr><th>Video</th><th>Source</th><th>Verification</th><th>Protocol use</th><th><span class="sr-only">Actions</span></th></tr></thead>
-        <tbody id="stimulus-library-table"><tr><td colspan="5" class="empty-state">No complete videos have been imported.</td></tr></tbody>
+        <thead><tr><th>Video</th><th>Source</th><th>Verification</th><th><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody id="stimulus-library-table"><tr><td colspan="4" class="empty-state">No complete videos have been imported.</td></tr></tbody>
       </table>
     </div>
     <div class="field-grid">
