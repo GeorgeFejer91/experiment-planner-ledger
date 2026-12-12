@@ -709,3 +709,31 @@ Evidence is under `.for-ai-local/input-confirmation/`. The change is local on
 
 Evidence is under `.for-ai-local/affect-grid-display/`. The change is local
 on `codex/grid-zero-axes`.
+
+## Smaller Visual Feedback Preview — 2026-12-12
+
+- [x] Reduced both requested dimensions by 30%, from 182 to 127.4 logical
+  pixels on desktop and from 280 to 196 CSS pixels in the browser. The Windows
+  window reapplies the requested size after creation so the startup client area
+  stays square below the system's initial width limit.
+- [x] All 1,136 Node tests, SurveyJS checks, both frontend builds and Rust
+  formatting passed. Inspected both feedback modes in Chrome at 200 × 206 CSS
+  pixels and in the rebuilt WebView at 128 × 128 CSS pixels. Both SVGs fit
+  without overflow. Pretext and accordion checks were inapplicable.
+- [x] Both Windows builds opened the preview at 159 × 159 physical pixels on
+  the 125% display. The installed WebView rendered both modes at 128 × 128 CSS
+  pixels without overflow. Corner and edge drags preserved the square and the
+  anchored edges. Center dragging moved it at its current size. The installed
+  check completed when it tested regrowth before moving the window. An edge
+  drag reached 166 × 166 physical pixels when shrunk on this display.
+- [x] Installed the locked Windows x64 NSIS build from `4b5f72c` plus the
+  preview change (`lib.rs` blob `b922272`, browser adapter blob `ec26b68`).
+  Setup exited 0, the installer SHA-256 begins `9C5BB5E2BA4C2491`, and the
+  installed `0.4.0-alpha.1` matched the build apart from the Tauri NSIS marker.
+  The normal launch responded with all six ledgers and was left running with
+  the preview open. With a clean PATH, the installed media tools probed a
+  synthetic MP4 and converted a WebM. The separate GUI media check stopped
+  when its synthetic folder dialog did not receive focus.
+
+Evidence is under `.for-ai-local/preview-default-30-percent/`. The change is
+local on `codex/grid-zero-axes`.

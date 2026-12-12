@@ -248,13 +248,14 @@ fn launch(
                 parent.set_icon(tauri::image::Image::from_bytes(icon)?)?;
             }
             if role == DesktopRole::Planner && ledger {
+                const PREVIEW_SIZE: f64 = 127.4;
                 let mut flubber = tauri::WebviewWindowBuilder::new(
                     app,
                     "flubber",
                     tauri::WebviewUrl::App("flubber.html".into()),
                 )
                 .title("Visual Feedback Preview")
-                .inner_size(182.0, 182.0)
+                .inner_size(PREVIEW_SIZE, PREVIEW_SIZE)
                 .min_inner_size(120.0, 120.0)
                 .decorations(false)
                 .transparent(true)
@@ -270,7 +271,11 @@ fn launch(
                 }
                 let flubber = flubber.build()?;
                 #[cfg(target_os = "windows")]
-                research_desktop::keep_preview_square(&flubber)?;
+                {
+                    research_desktop::keep_preview_square(&flubber)?;
+                    // Windows can widen the initial window before the minimum size takes effect.
+                    flubber.set_size(tauri::LogicalSize::new(PREVIEW_SIZE, PREVIEW_SIZE))?;
+                }
                 if let (Ok(origin), Ok(size), Ok(flubber_size), Ok(Some(monitor))) = (
                     parent.outer_position(),
                     parent.outer_size(),
