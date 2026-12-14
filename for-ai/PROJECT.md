@@ -841,3 +841,28 @@ on `7709698` on `codex/grid-zero-axes`.
 
 Evidence is under `.for-ai-local/affect-grid-quadrants/`. The product
 commit is local on `codex/grid-zero-axes`.
+
+## Affect Grid cursor outline — 2026-12-14
+
+- [x] Apply Show Outline, Outline color, and Outline Thickness to the
+  Affect Grid cursor. Draw the outline outside the cursor fill so the
+  Cursor color stays visible. The Ledger change is confined to preview
+  rendering. Checked the matching cursor paths in Classic `f380740`
+  and Runner `d43470b`.
+- [x] All 1,138 Node tests, the SurveyJS checks, both frontend builds, and
+  Rust formatting passed. Chrome checked 27 preview states and 14 settings
+  layouts. The rebuilt and installed WebViews each checked 17 preview states
+  and eight layouts, including the 120 × 120 preview and the 900 × 640
+  settings sheet. Pixel measurements verified the cursor fill, outline
+  colors, and thickness changes in Continuous and Stepwise. Both zero
+  thickness and Show Outline off hide the cursor outline. Pretext,
+  accordion, and overflow checks passed.
+- [x] Installed the locked Windows x64 NSIS build for `5c09788`.
+  Setup exited 0 and its SHA-256 begins `5E6C22A0EFEEC2CE`.
+  The installed `0.4.0-alpha.1` executable matched the bundle
+  apart from the three-byte NSIS marker. Bundled tools probed a synthetic MP4 and converted a WebM with
+  a clean PATH. Normal launch exposed all six Ledger sections and stayed
+  open on Visual Feedback.
+
+Evidence is under `.for-ai-local/affect-grid-cursor-outline/`. The product
+commit is local on `codex/grid-zero-axes`.
