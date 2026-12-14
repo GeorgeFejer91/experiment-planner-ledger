@@ -145,6 +145,10 @@ export function createResearchPreview(root, options = {}) {
   const gridSvg = stage.querySelector("[data-preview-grid]");
   const gridLines = [...stage.querySelectorAll("[data-preview-grid-line]")];
   const gridOutline = stage.querySelector("[data-preview-grid-outline]");
+  const legacyGrid = stage.querySelector("[data-preview-grid-legacy]");
+  const gridQuadrants = stage.querySelector("[data-preview-grid-quadrants]");
+  const quadrantLines = stage.querySelector("[data-preview-quadrant-lines]");
+  const quadrantOutline = stage.querySelector("[data-preview-quadrant-outline]");
   const gridCursor = stage.querySelector("[data-preview-grid-cursor]");
   const flubberSvg = stage.querySelector("[data-preview-flubber]");
   const flubberBase = stage.querySelector("[data-preview-flubber-base]");
@@ -240,6 +244,17 @@ export function createResearchPreview(root, options = {}) {
     if (gridOutline instanceof SVGElement) {
       setElementHidden(gridOutline, !state.grid.showOutline);
       gridOutline.style.strokeWidth = String(state.grid.outlineThickness);
+    }
+    setElementHidden(legacyGrid, outputMode === "grid");
+    setElementHidden(gridQuadrants, outputMode !== "grid");
+    if (outputMode === "grid") {
+      const { lineThickness, showOutline, outlineThickness } = state.grid;
+      const outline = showOutline ? outlineThickness : 0;
+      quadrantLines?.setAttribute("stroke-width", String(lineThickness));
+      setElementHidden(quadrantOutline, outline === 0);
+      quadrantOutline?.setAttribute("stroke", state.colors.outline);
+      quadrantOutline?.setAttribute("stroke-width", String(lineThickness + outline * 2));
+      gridSvg.style.setProperty("--grid-stroke-inset", `${lineThickness / 2 + outline}px`);
     }
     gridCursor.setAttribute("cx", String(((state.x + 1) / 2) * 100));
     gridCursor.setAttribute("cy", String((1 - (state.y + 1) / 2) * 100));

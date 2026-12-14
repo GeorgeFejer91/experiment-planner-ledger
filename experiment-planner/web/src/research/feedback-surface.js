@@ -1,5 +1,7 @@
 import { GRID_CURSOR_SIZE_DEFAULT } from "./contracts.js";
 
+const QUADRANT_PATH = "M0 0H100V100H0ZM50 0V100M0 50H100";
+
 /** Shared render-only SVG surface; no authoring, input or acquisition authority. */
 export function previewOverlayMarkup({ includeFace = false, haloFilterId = "preview-studio-halo-fade" } = {}) {
   const faceMarkup = includeFace ? `
@@ -29,9 +31,15 @@ export function previewOverlayMarkup({ includeFace = false, haloFilterId = "prev
         <line data-preview-grid-line class="preview-grid-lines" x1="0" y1="25" x2="100" y2="25"></line>
         <line data-preview-grid-line class="preview-grid-lines" x1="0" y1="50" x2="100" y2="50"></line>
         <line data-preview-grid-line class="preview-grid-lines" x1="0" y1="75" x2="100" y2="75"></line>
-        <path d="M50 0V100M0 50H100" fill="none" stroke="#111310" stroke-width="4" vector-effect="non-scaling-stroke"></path>
-        <path d="M50 0V100M0 50H100" fill="none" stroke="#ffffff" stroke-width="2" vector-effect="non-scaling-stroke"></path>
-        <rect data-preview-grid-outline class="preview-grid-outline" x="0.5" y="0.5" width="99" height="99" fill="none"></rect>
+        <g data-preview-grid-legacy>
+          <path d="M50 0V100M0 50H100" fill="none" stroke="#111310" stroke-width="4" vector-effect="non-scaling-stroke"></path>
+          <path d="M50 0V100M0 50H100" fill="none" stroke="#ffffff" stroke-width="2" vector-effect="non-scaling-stroke"></path>
+          <rect data-preview-grid-outline class="preview-grid-outline" x="0.5" y="0.5" width="99" height="99" fill="none"></rect>
+        </g>
+        <g data-preview-grid-quadrants fill="none" hidden>
+          <path data-preview-quadrant-outline d="${QUADRANT_PATH}" vector-effect="non-scaling-stroke"></path>
+          <path data-preview-quadrant-lines d="${QUADRANT_PATH}" stroke="#ffffff" vector-effect="non-scaling-stroke"></path>
+        </g>
         <circle data-preview-grid-cursor class="preview-grid-cursor" cx="50" cy="50" r="${GRID_CURSOR_SIZE_DEFAULT}"></circle>
       </svg>
       <svg data-preview-flubber class="preview-flubber" viewBox="-1.62 -1.62 3.24 3.24" aria-hidden="true" focusable="false">

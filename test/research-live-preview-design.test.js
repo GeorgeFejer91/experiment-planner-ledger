@@ -281,7 +281,13 @@ test("only the Setup halo fades behind the exact fill and outline", () => {
   assert.equal(count(markup, /id="preview-trial-halo-fade"/gu), 1);
 });
 
-test("animated studio halo stays on the boundary at every width; legacy rendering is unchanged", () => {
+test("studio appearance controls style the halo and all four grid quadrants", () => {
+  const quadrantShape = "M0 0H100V100H0ZM50 0V100M0 50H100";
+  for (const layer of ["outline", "lines"]) {
+    const tag = studioMarkup.match(new RegExp(`<path data-preview-quadrant-${layer}[^>]*>`, "u"))?.[0];
+    assert.ok(tag, `Affect Grid ${layer} path`);
+    assertAttributes(tag, { d: quadrantShape, "vector-effect": "non-scaling-stroke" });
+  }
   class Element {
     attributes = new Map();
     style = { setProperty() {} };
@@ -329,6 +335,14 @@ test("animated studio halo stays on the boundary at every width; legacy renderin
       const controlCursor = new Svg();
       const gridGuide = new Svg();
       root.children.set("[data-preview-grid-line]", [gridGuide]);
+      const legacyGrid = new Svg();
+      const quadrants = new Svg();
+      const quadrantLines = new Path();
+      const quadrantOutline = new Path();
+      root.children.set("[data-preview-grid-legacy]", legacyGrid);
+      root.children.set("[data-preview-grid-quadrants]", quadrants);
+      root.children.set("[data-preview-quadrant-lines]", quadrantLines);
+      root.children.set("[data-preview-quadrant-outline]", quadrantOutline);
       root.children.set("[data-preview-control-grid]", new Svg());
       root.children.set("[data-preview-control-cursor]", controlCursor);
       const preview = createResearchPreview(root);
@@ -391,9 +405,14 @@ test("animated studio halo stays on the boundary at every width; legacy renderin
           }
         }
         for (const lineThickness of [0.25, 3.75, 20]) {
-          preview.update({ grid: { lineThickness } });
+          preview.update({ colors: { outline: "#123456" }, grid: { lineThickness, outlineThickness: 3 } });
           assert.equal(Number(tilePath.getAttribute("stroke-width")), lineThickness);
           assert.equal(Number(tilePath.style.strokeWidth), lineThickness);
+          assert.equal(legacyGrid.getAttribute("hidden"), "");
+          assert.equal(quadrants.getAttribute("hidden"), null);
+          assert.equal(Number(quadrantLines.getAttribute("stroke-width")), lineThickness);
+          assert.equal(quadrantOutline.getAttribute("stroke"), "#123456");
+          assert.equal(Number(quadrantOutline.getAttribute("stroke-width")), lineThickness + 6);
         }
         preview.update({ responseMode: "continuous" });
         assert.equal(tile.getAttribute("hidden"), "");
@@ -401,8 +420,17 @@ test("animated studio halo stays on the boundary at every width; legacy renderin
         assert.equal(controlCursor.getAttribute("hidden"), null);
         assert.equal(root.querySelector("[data-preview-grid-cursor]").getAttribute("hidden"), null);
         assert.equal(gridGuide.getAttribute("hidden"), "");
+        for (const grid of [{ showOutline: false, outlineThickness: 6 }, { showOutline: true, outlineThickness: 0 }]) {
+          preview.update({ grid });
+          assert.equal(quadrants.getAttribute("hidden"), null);
+          assert.equal(quadrantOutline.getAttribute("hidden"), "");
+        }
+        preview.update({ grid: { showOutline: true, outlineThickness: 3 } });
+        assert.equal(quadrantOutline.getAttribute("hidden"), null);
       } else {
         assert.equal(gridGuide.getAttribute("hidden"), null);
+        assert.equal(quadrants.getAttribute("hidden"), "");
+        assert.equal(legacyGrid.getAttribute("hidden"), null);
       }
       preview.destroy();
     }

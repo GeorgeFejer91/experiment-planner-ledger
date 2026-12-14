@@ -2355,6 +2355,13 @@ tbody tr:last-child td {
   border-radius: 4px;
 }
 
+[data-preview-grid]:has([data-preview-grid-quadrants]:not([hidden])) {
+  /* Keep the complete perimeter stroke inside the preview window. */
+  padding: min(var(--grid-stroke-inset, 0px), 40%);
+  overflow: visible;
+  clip-path: inset(0);
+}
+
 .preview-grid-lines,
 .preview-grid-outline {
   vector-effect: non-scaling-stroke;
@@ -4269,6 +4276,7 @@ body[data-planner-flubber-window],
   opacity: var(--overlay-opacity, 1);
   cursor: grab;
 }
+.flubber-only-stage[data-display-mode="grid"] .preview-overlay { width: min(100%, 100vh); }
 .flubber-only-stage:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
 @media (max-width: 759px) {
