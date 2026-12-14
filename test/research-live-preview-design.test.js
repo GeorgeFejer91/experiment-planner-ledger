@@ -425,8 +425,8 @@ test("appearance and advanced settings retain every visual control and six uniqu
   assert.deepEqual(idsIn(grid), [
     "grid-line-thickness",
     "grid-cursor-size",
-    "grid-outline-thickness",
     "grid-outline-visible",
+    "grid-outline-thickness",
   ]);
   const appearanceVisualIds = [
     "flubber-outline-visible",
