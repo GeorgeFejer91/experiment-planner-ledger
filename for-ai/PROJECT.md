@@ -866,3 +866,30 @@ commit is local on `codex/grid-zero-axes`.
 
 Evidence is under `.for-ai-local/affect-grid-cursor-outline/`. The product
 commit is local on `codex/grid-zero-axes`.
+
+## Saved Affect Grid color — 2026-12-14
+
+- [x] Add Grid color under Other colors. Live edits and Reset update the
+  preview. A custom color saves as P5 v3 and reopens into both color
+  controls. Existing P5 v2 recipes remain readable and keep their white
+  Ledger grid lines. Checked the older Classic reader at `f380740`,
+  which rejects P5 v3. This release adds support to Ledger and Runner.
+- [x] All 1,140 Node tests, the SurveyJS checks, both frontend builds, and
+  Rust formatting passed. Chrome checked 27 preview states and 14 settings
+  layouts. The rebuilt and installed WebViews each checked 17 preview states
+  and eight layouts, including the 120 × 120 preview and the 900 × 640
+  settings sheet. Pixel measurements verified grid color in Continuous
+  and Stepwise previews. Pretext, accordion, and overflow checks passed.
+- [x] Reopened saved Master6 recipes and verified their exact selected color
+  in the installed Runner's nonrecording video preview in both response
+  modes. Runner change is local at `ac99aad`. Compatibility, save/reopen,
+  Runner rendering and native validation receipts are in the evidence folder.
+- [x] Installed the locked Windows x64 NSIS build for `8eb521e`.
+  Setup exited 0 and its SHA-256 begins `35C3358D2F96873E`.
+  The installed `0.4.0-alpha.1` executable matched the bundle
+  apart from the three-byte NSIS marker. Bundled tools probed a synthetic MP4 and converted a WebM with
+  a clean PATH. Normal launch exposed all six Ledger sections and stayed
+  open on Visual Feedback.
+
+Evidence is under `.for-ai-local/affect-grid-color/`. The product
+commit is local on `codex/grid-zero-axes`.
