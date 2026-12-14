@@ -4038,6 +4038,55 @@ dialog::backdrop {
   #setup-panel-feedback .preview-quick-appearance .field-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
+.preview-flubber-control-pair { display: contents; }
+#setup-panel-feedback .preview-flubber-settings { min-width: 0; }
+
+@media (max-height: 32rem) {
+  #setup-panel-feedback .preview-flubber-settings { --control-height: 2rem; }
+
+  #setup-panel-feedback .preview-flubber-settings > summary {
+    min-height: 2.25rem;
+    padding: 0.45rem 0.65rem;
+  }
+
+  #setup-panel-feedback .preview-flubber-settings > .field-grid {
+    grid-template-columns: minmax(0, 0.75fr) repeat(2, minmax(0, 1.125fr));
+    gap: 0.5rem;
+    padding: 0.55rem 0.65rem;
+  }
+
+  .preview-flubber-control-pair {
+    display: grid;
+    min-width: 0;
+    align-content: start;
+    gap: 0.35rem;
+    line-height: 1.25;
+  }
+
+  .preview-flubber-control-pair .field { gap: 0.2rem; }
+  .preview-flubber-control-pair .check-field br { display: none; }
+  .preview-flubber-control-pair .check-field .field-help { display: block; }
+
+  .preview-flubber-control-pair .range-field {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 0.35rem;
+  }
+
+  .preview-flubber-control-pair input[type="range"] {
+    width: 100%;
+    min-width: 0;
+    margin-inline: 0;
+  }
+
+  @container ledger-page-flow (max-width: 27rem) {
+    #setup-panel-feedback .preview-flubber-settings > .field-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .preview-flubber-control-pair { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+  }
+}
+
 /* The installed Ledger uses Secret Tunnel's window silhouette: the HTML page
    is the window body and the ledger tabs protrude into a transparent rail. */
 html[data-ledger-window],

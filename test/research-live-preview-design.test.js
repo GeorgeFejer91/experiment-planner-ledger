@@ -226,20 +226,28 @@ test("Stepwise owns grid dimensions and retains the legacy step field for compat
   });
 });
 
-test("halo and transparency controls expose their bounded appearance contract", () => {
-  const haloVisible = inputTag(studioMarkup, "flubber-halo-visible");
+test("Flubber settings groups the outline and halo controls under Appearance", () => {
+  const appearance = between(studioMarkup, 'id="preview-quick-appearance"', 'id="feedback-panel-colors"');
+  const flubber = between(appearance, "<summary>Flubber settings</summary>", "</details>");
+  for (const id of ["flubber-outline-visible", "flubber-outline-thickness", "flubber-halo-visible",
+    "preview-halo-size", "preview-halo-gradient", "preview-halo-steepness"]) {
+    assert.equal(countId(flubber, id), 1, id);
+    assert.equal(countId(studioMarkup, id), 1, id);
+  }
+  assert.equal(countId(flubber, "visual-transparency"), 0);
+  const haloVisible = inputTag(flubber, "flubber-halo-visible");
   assert.match(haloVisible, /\schecked(?:\s|>)/u);
-  assert.match(studioMarkup, /The halo stays centered behind Flubber\./u);
-  assertAttributes(inputTag(studioMarkup, "preview-halo-size"), {
+  assert.match(flubber, /The halo stays centered behind Flubber\./u);
+  assertAttributes(inputTag(flubber, "preview-halo-size"), {
     type: "number",
     min: "0",
     step: "any",
     value: "150",
   });
-  assert.equal(attribute(inputTag(studioMarkup, "preview-halo-size"), "max"), "10000");
-  assertAttributes(inputTag(studioMarkup, "preview-halo-gradient"), { type: "checkbox" });
-  assertAttributes(inputTag(studioMarkup, "preview-halo-steepness"), { type: "number", min: "0.1", max: "10", value: "1" });
-  assertAttributes(inputTag(studioMarkup, "visual-transparency"), {
+  assert.equal(attribute(inputTag(flubber, "preview-halo-size"), "max"), "10000");
+  assertAttributes(inputTag(flubber, "preview-halo-gradient"), { type: "checkbox" });
+  assertAttributes(inputTag(flubber, "preview-halo-steepness"), { type: "number", min: "0.1", max: "10", value: "1" });
+  assertAttributes(inputTag(appearance, "visual-transparency"), {
     type: "range",
     min: "0",
     max: "100",
