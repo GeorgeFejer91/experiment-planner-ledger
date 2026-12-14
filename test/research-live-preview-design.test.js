@@ -281,7 +281,7 @@ test("only the Setup halo fades behind the exact fill and outline", () => {
   assert.equal(count(markup, /id="preview-trial-halo-fade"/gu), 1);
 });
 
-test("studio appearance controls style the halo and all four grid quadrants", () => {
+test("studio appearance controls style the halo, grid quadrants, and cursor outline", () => {
   const quadrantShape = "M0 0H100V100H0ZM50 0V100M0 50H100";
   for (const layer of ["outline", "lines"]) {
     const tag = studioMarkup.match(new RegExp(`<path data-preview-quadrant-${layer}[^>]*>`, "u"))?.[0];
@@ -290,7 +290,7 @@ test("studio appearance controls style the halo and all four grid quadrants", ()
   }
   class Element {
     attributes = new Map();
-    style = { setProperty() {} };
+    style = { setProperty(name, value) { this[name] = value; } };
     dataset = {};
     children = new Map();
     setAttribute(name, value) { this.attributes.set(name, value); }
@@ -339,6 +339,7 @@ test("studio appearance controls style the halo and all four grid quadrants", ()
       const quadrants = new Svg();
       const quadrantLines = new Path();
       const quadrantOutline = new Path();
+      const gridSvg = root.querySelector("[data-preview-grid]");
       root.children.set("[data-preview-grid-legacy]", legacyGrid);
       root.children.set("[data-preview-grid-quadrants]", quadrants);
       root.children.set("[data-preview-quadrant-lines]", quadrantLines);
@@ -413,6 +414,7 @@ test("studio appearance controls style the halo and all four grid quadrants", ()
           assert.equal(Number(quadrantLines.getAttribute("stroke-width")), lineThickness);
           assert.equal(quadrantOutline.getAttribute("stroke"), "#123456");
           assert.equal(Number(quadrantOutline.getAttribute("stroke-width")), lineThickness + 6);
+          assert.equal(gridSvg.style["--grid-cursor-outline-width"], "6px");
         }
         preview.update({ responseMode: "continuous" });
         assert.equal(tile.getAttribute("hidden"), "");
@@ -424,9 +426,11 @@ test("studio appearance controls style the halo and all four grid quadrants", ()
           preview.update({ grid });
           assert.equal(quadrants.getAttribute("hidden"), null);
           assert.equal(quadrantOutline.getAttribute("hidden"), "");
+          assert.equal(gridSvg.style["--grid-cursor-outline-width"], "0px");
         }
         preview.update({ grid: { showOutline: true, outlineThickness: 3 } });
         assert.equal(quadrantOutline.getAttribute("hidden"), null);
+        assert.equal(gridSvg.style["--grid-cursor-outline-width"], "6px");
       } else {
         assert.equal(gridGuide.getAttribute("hidden"), null);
         assert.equal(quadrants.getAttribute("hidden"), "");

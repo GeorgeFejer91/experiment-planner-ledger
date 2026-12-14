@@ -255,6 +255,7 @@ export function createResearchPreview(root, options = {}) {
       quadrantOutline?.setAttribute("stroke", state.colors.outline);
       quadrantOutline?.setAttribute("stroke-width", String(lineThickness + outline * 2));
       gridSvg.style.setProperty("--grid-stroke-inset", `${lineThickness / 2 + outline}px`);
+      gridSvg.style.setProperty("--grid-cursor-outline-width", `${outline * 2}px`);
     }
     gridCursor.setAttribute("cx", String(((state.x + 1) / 2) * 100));
     gridCursor.setAttribute("cy", String((1 - (state.y + 1) / 2) * 100));
