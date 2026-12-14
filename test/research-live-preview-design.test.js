@@ -406,14 +406,14 @@ test("animated studio halo stays on the boundary at every width; legacy renderin
   }
 });
 
-test("advanced preview settings retain every detailed visual control and six unique mappings", () => {
+test("appearance and advanced settings retain every visual control and six unique mappings", () => {
+  const appearanceStart = studioMarkup.indexOf('<section id="preview-quick-appearance"');
+  const colorsStart = studioMarkup.indexOf('id="feedback-panel-colors"');
   const advancedStart = studioMarkup.indexOf('<section id="preview-advanced-settings"');
-  assert.ok(advancedStart >= 0);
+  assert.ok(appearanceStart >= 0 && colorsStart > appearanceStart && advancedStart > colorsStart);
+  const appearance = studioMarkup.slice(appearanceStart, colorsStart);
   const advanced = studioMarkup.slice(advancedStart);
-  const advancedVisualIds = [
-    "visual-lock-position",
-    "visual-position-x",
-    "visual-position-y",
+  const appearanceVisualIds = [
     "flubber-outline-visible",
     "flubber-outline-thickness",
     "grid-line-thickness",
@@ -422,7 +422,13 @@ test("advanced preview settings retain every detailed visual control and six uni
     "grid-cursor-size",
     ...COLOR_FIELDS.flatMap(({ id }) => [`color-${id}`, `color-${id}-hex`]),
   ];
-  for (const id of advancedVisualIds) assert.equal(countId(advanced, id), 1, id);
+  for (const id of appearanceVisualIds) {
+    assert.equal(countId(appearance, id), 1, id);
+    assert.equal(countId(studioMarkup, id), 1, id);
+  }
+  for (const id of ["visual-lock-position", "visual-position-x", "visual-position-y"]) {
+    assert.equal(countId(advanced, id), 1, id);
+  }
 
   for (const id of ["visual-size", "visual-transparency", "flubber-halo-visible", "visual-grid-visible", "visual-flubber-visible", "visual-hide-feedback"]) {
     assert.equal(countId(studioMarkup, id), 1, id);

@@ -165,6 +165,8 @@ test("Visual Feedback Settings are editable directly inside the Visual Feedback 
     const markup = renderResearchUiMarkup(surface);
     const sheet = markup.slice(markup.indexOf('id="setup-panel-feedback"'), markup.indexOf('id="setup-panel-review"'));
     assert.match(sheet, /role="tablist" aria-label="Visual Feedback Settings"/u);
+    assert.match(sheet, /id="feedback-tab-appearance"[^>]*>Appearance<\/button>/u);
+    assert.match(sheet, /id="feedback-tab-advanced"[^>]*>Advanced settings<\/button>/u);
     for (const [tab, control] of Object.entries({
       appearance: "visual-transparency", colors: "main-gradient-canvas",
       advanced: "preview-advanced-settings",

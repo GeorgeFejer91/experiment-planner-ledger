@@ -123,6 +123,29 @@ export function feedbackAppearanceMarkup() {
           <label class="check-field"><input id="preview-halo-gradient" type="checkbox" checked><span>Fade halo outward</span></label>
           <label class="field"><span>Gradient steepness</span><input id="preview-halo-steepness" data-preview-appearance-input type="number" min="0.1" max="10" step="0.1" value="1" aria-describedby="preview-halo-steepness-help"><output id="preview-halo-steepness-help" class="field-help">1 = normal; higher values fade faster. Does not change halo width.</output></label>
         </div>
+        <details class="inner-disclosure" open>
+          <summary>Flubber outline</summary>
+          <div class="disclosure-content field-grid">
+            <label class="check-field"><input id="flubber-outline-visible" type="checkbox" checked><span>Show Outline</span></label>
+            <label class="field"><span>Outline Thickness</span><div class="range-field"><input id="flubber-outline-thickness" type="range" min="0" max="20" step="0.25" value="${DEFAULT_SETTINGS.visual.flubber.outlineThickness}"><output for="flubber-outline-thickness">${DEFAULT_SETTINGS.visual.flubber.outlineThickness.toFixed(2)}</output></div></label>
+          </div>
+        </details>
+        <details class="inner-disclosure">
+          <summary>Grid appearance</summary>
+          <div class="disclosure-content field-grid">
+            <label class="field"><span>Grid Line Thickness</span><div class="range-field"><input id="grid-line-thickness" type="range" min="0.25" max="20" step="0.25" value="${DEFAULT_SETTINGS.visual.grid.lineThickness}"><output for="grid-line-thickness">${DEFAULT_SETTINGS.visual.grid.lineThickness.toFixed(2)}</output></div></label>
+            <label class="check-field"><input id="grid-outline-visible" type="checkbox" checked><span>Show Outline</span></label>
+            <label class="field"><span>Outline Thickness</span><div class="range-field"><input id="grid-outline-thickness" type="range" min="0" max="20" step="0.25" value="${DEFAULT_SETTINGS.visual.grid.outlineThickness}"><output for="grid-outline-thickness">${DEFAULT_SETTINGS.visual.grid.outlineThickness.toFixed(2)}</output></div></label>
+            <label class="field"><span>Cursor Size</span><div class="range-field"><input id="grid-cursor-size" type="range" min="${GRID_CURSOR_SIZE_MIN}" max="${GRID_CURSOR_SIZE_SLIDER_MAX}" step="0.1" value="${DEFAULT_SETTINGS.visual.grid.cursorSize}"><output for="grid-cursor-size">${DEFAULT_SETTINGS.visual.grid.cursorSize.toFixed(1)}</output></div></label>
+          </div>
+        </details>
+        <details class="inner-disclosure">
+          <summary>Other colors</summary>
+          <div class="disclosure-content">
+            <p class="field-help">Edit the four directional colors on the 2D affect map.</p>
+            <div class="color-list">${colorRows()}</div>
+          </div>
+        </details>
       </section>
 
 `;
@@ -130,7 +153,7 @@ export function feedbackAppearanceMarkup() {
 
 export function feedbackAdvancedMarkup() {
   return `
-      <section id="preview-advanced-settings" class="preview-advanced-settings" aria-label="More feedback settings" data-ledger-page-spread>
+      <section id="preview-advanced-settings" class="preview-advanced-settings" aria-label="Advanced settings" data-ledger-page-spread>
           <details class="inner-disclosure">
             <summary>Legacy package layout</summary>
             <div class="disclosure-content">
@@ -143,29 +166,6 @@ export function feedbackAdvancedMarkup() {
               <label class="field"><span>Normalized horizontal position</span><input id="visual-position-x" type="number" min="0" max="1" step="0.01" value="${DEFAULT_SETTINGS.visual.overlayPosition.x}" required></label>
               <label class="field"><span>Normalized vertical position</span><input id="visual-position-y" type="number" min="0" max="1" step="0.01" value="${DEFAULT_SETTINGS.visual.overlayPosition.y}" required></label>
             </div>
-            </div>
-          </details>
-          <details class="inner-disclosure" open>
-            <summary>Flubber outline</summary>
-            <div class="disclosure-content field-grid">
-              <label class="check-field"><input id="flubber-outline-visible" type="checkbox" checked><span>Show Outline</span></label>
-              <label class="field"><span>Outline Thickness</span><div class="range-field"><input id="flubber-outline-thickness" type="range" min="0" max="20" step="0.25" value="${DEFAULT_SETTINGS.visual.flubber.outlineThickness}"><output for="flubber-outline-thickness">${DEFAULT_SETTINGS.visual.flubber.outlineThickness.toFixed(2)}</output></div></label>
-            </div>
-          </details>
-          <details class="inner-disclosure">
-            <summary>Grid appearance</summary>
-            <div class="disclosure-content field-grid">
-              <label class="field"><span>Grid Line Thickness</span><div class="range-field"><input id="grid-line-thickness" type="range" min="0.25" max="20" step="0.25" value="${DEFAULT_SETTINGS.visual.grid.lineThickness}"><output for="grid-line-thickness">${DEFAULT_SETTINGS.visual.grid.lineThickness.toFixed(2)}</output></div></label>
-              <label class="check-field"><input id="grid-outline-visible" type="checkbox" checked><span>Show Outline</span></label>
-              <label class="field"><span>Outline Thickness</span><div class="range-field"><input id="grid-outline-thickness" type="range" min="0" max="20" step="0.25" value="${DEFAULT_SETTINGS.visual.grid.outlineThickness}"><output for="grid-outline-thickness">${DEFAULT_SETTINGS.visual.grid.outlineThickness.toFixed(2)}</output></div></label>
-              <label class="field"><span>Cursor Size</span><div class="range-field"><input id="grid-cursor-size" type="range" min="${GRID_CURSOR_SIZE_MIN}" max="${GRID_CURSOR_SIZE_SLIDER_MAX}" step="0.1" value="${DEFAULT_SETTINGS.visual.grid.cursorSize}"><output for="grid-cursor-size">${DEFAULT_SETTINGS.visual.grid.cursorSize.toFixed(1)}</output></div></label>
-            </div>
-          </details>
-          <details class="inner-disclosure">
-            <summary>Other colors</summary>
-            <div class="disclosure-content">
-              <p class="field-help">Edit the four directional colors on the 2D affect map.</p>
-              <div class="color-list">${colorRows()}</div>
             </div>
           </details>
           <section aria-labelledby="preview-mapping-title" data-ledger-page-spread>

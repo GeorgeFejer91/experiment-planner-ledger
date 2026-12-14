@@ -61,7 +61,7 @@ function previewMarkup(label) {
 
 function settingsTabsMarkup(label, tabs) {
   return `<div class="ledger-settings-tabs" role="tablist" aria-label="${label}">
-    ${Object.entries(tabs).map(([id, title], index) => `<button id="feedback-tab-${id}" type="button" role="tab" aria-controls="feedback-panel-${id}" aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}" data-fit-text data-fit-text-preferred="inherit" data-fit-text-min="0.75">${title}</button>`).join("")}
+    ${Object.entries(tabs).map(([id, title], index) => `<button id="feedback-tab-${id}" type="button" role="tab" aria-controls="feedback-panel-${id}" aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}" data-fit-text data-fit-text-preferred="inherit" data-fit-text-min="0.75" data-fit-text-lines="2">${title}</button>`).join("")}
   </div>`;
 }
 
@@ -200,7 +200,7 @@ function previewColorDialogMarkup() {
 
 function feedbackSettingsNavigationMarkup() {
   return `<div class="ledger-feedback-tools">
-    ${settingsTabsMarkup("Visual Feedback Settings", { appearance: "Look", colors: "Colors", advanced: "More" })}
+    ${settingsTabsMarkup("Visual Feedback Settings", { appearance: "Appearance", colors: "Colors", advanced: "Advanced settings" })}
     <div class="ledger-feedback-actions">
       <button id="preview-trial-open" type="button" aria-label="Trial layout preview" aria-haspopup="dialog" aria-controls="preview-trial-dialog" title="Trial layout preview"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M5 13l3-3 2 2 3-4 2 3"/></svg></button>
       <button id="flubber-window-open" type="button" aria-label="Show Visual Feedback Preview" title="Show Visual Feedback Preview"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M2 10c2.2-3 4.9-4.5 8-4.5s5.8 1.5 8 4.5c-2.2 3-4.9 4.5-8 4.5S4.2 13 2 10Z"/><circle cx="10" cy="10" r="2.2"/></svg></button>

@@ -236,11 +236,13 @@ research text stays at the readability floor and moves between pages instead.
 The Input Controls sheet follows Screen & Layout. Its Input tab holds device
 selection, custom bindings, and the live test. Its Response tab holds movement,
 grid, and hold settings. Confirm layer accepts the current input and response
-settings and opens Visual Feedback, which has Look, Colors, and More tabs.
-Editing either tab requires confirming Input Controls again before a new final
-JSON can be saved. Keep both tab rows and the preview actions available
-across pages, measure bounded labels with the shared Pretext fitter, and page
-complete groups when space is tight. Preserve the full labels and help text.
+settings and opens Visual Feedback, which has Appearance, Colors, and
+Advanced settings tabs. Appearance includes Flubber outline, Grid appearance,
+and Other colors. Editing either Input Controls tab requires confirming that
+layer again before a new final JSON can be saved. Keep both tab rows and the
+preview actions available across pages, measure bounded labels with the shared
+Pretext fitter, and page complete groups when space is tight. Preserve the full
+labels and help text.
 The selected tab, current page, and disclosure state are transient.
 
 The separate Visual Feedback Preview displays the current draft. Valid settings

@@ -2656,15 +2656,6 @@ tbody tr:last-child td {
   margin: 1rem 0 0.65rem;
 }
 
-.preview-advanced-settings .color-row {
-  grid-template-columns: minmax(7rem, 1fr) 2.75rem minmax(6.5rem, 1fr);
-}
-
-.preview-advanced-settings .color-row button {
-  grid-column: 3;
-  justify-self: end;
-}
-
 .preview-coordinate-receipt {
   grid-template-columns: repeat(4, auto);
   justify-content: end;
@@ -2699,9 +2690,6 @@ tbody tr:last-child td {
   .preview-advanced-settings .field-grid,
   .preview-advanced-settings .mapping-grid,
   .preview-footer { grid-template-columns: minmax(0, 1fr); }
-  .preview-advanced-settings .color-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .preview-advanced-settings .color-row input[id$="-hex"] { grid-column: 1; }
-  .preview-advanced-settings .color-row button { grid-column: 2; }
 }
 
 @container preview-pane (max-width: 24rem) {
@@ -2725,7 +2713,6 @@ tbody tr:last-child td {
     grid-template-columns: minmax(0, 1fr);
   }
   .feedback-input-settings .input-test-grid { max-width: 8rem; }
-  .preview-advanced-settings .color-row button { grid-column: 1 / -1; }
 }
 
 #preview-color-dialog .field-grid {
@@ -3926,6 +3913,10 @@ dialog::backdrop {
   min-width: 0;
 }
 
+#setup-panel-feedback .ledger-settings-tabs {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.65fr) minmax(0, 1.4fr);
+}
+
 .ledger-settings-tabs button {
   min-width: 0;
   min-height: 2.2rem;
@@ -4021,6 +4012,17 @@ dialog::backdrop {
 #setup-panel-feedback .preview-affect-map output:empty { display: none; }
 #setup-panel-feedback .mapping-title { margin: 0.4rem 0; }
 
+#setup-panel-feedback .preview-quick-appearance .color-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+
+#setup-panel-feedback .preview-quick-appearance .color-row {
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  gap: 0.3rem 0.55rem;
+}
+
+#setup-panel-feedback .preview-quick-appearance .color-row label { grid-column: 1 / -1; }
+
 :is(#setup-panel-feedback, #setup-panel-input) .preview-segmented-control {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4034,13 +4036,6 @@ dialog::backdrop {
 @container ledger-page-flow (max-width: 27rem) {
   #setup-panel-input .feedback-input-settings .field-grid,
   #setup-panel-feedback .preview-quick-appearance .field-grid { grid-template-columns: minmax(0, 1fr); }
-
-  #setup-panel-feedback .preview-advanced-settings .color-row {
-    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
-  }
-
-  #setup-panel-feedback .preview-advanced-settings .color-row label { grid-column: 1 / -1; }
-  #setup-panel-feedback .preview-advanced-settings .color-row button { grid-column: auto; }
 }
 
 /* The installed Ledger uses Secret Tunnel's window silhouette: the HTML page
