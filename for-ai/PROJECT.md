@@ -817,3 +817,27 @@ Evidence is under `.for-ai-local/protocol-use-column/`. The change is local on
 
 Evidence is under `.for-ai-local/workspace-json-confirmation/`. Source is based
 on `7709698` on `codex/grid-zero-axes`.
+
+## Affect Grid quadrant lines and outline — 2026-12-14
+
+- [x] Keep the perimeter and center lines visible with Show Outline off.
+  Outline color and Outline Thickness style the optional stroke along those
+  same lines. Grid Line Thickness controls all six segments in CSS pixels.
+  Checked the matching setting fields in Classic `f380740` and Runner
+  `d43470b`. The Ledger change is confined to preview rendering.
+- [x] All 1,138 Node tests, the SurveyJS checks, both frontend builds, and
+  Rust formatting passed. Chrome checked 27 preview states and 14 settings
+  layouts. The rebuilt and installed WebViews each checked 17 preview states
+  and eight layouts, including the 120 × 120 preview and the 900 × 640
+  settings sheet. Pixel measurements verified the live color, width, and
+  outline changes. Pretext, accordion, and overflow checks passed. The two
+  maximum stroke widths crowd the quadrants at the smallest preview size.
+- [x] Installed the locked Windows x64 NSIS build for `f449586`.
+  Setup exited 0 and its SHA-256 begins `B7806056757E66A8`.
+  The installed `0.4.0-alpha.1` executable matched the bundle
+  apart from the three-byte NSIS marker. Bundled tools probed a synthetic MP4 and converted a WebM with
+  a clean PATH. Normal launch exposed all six Ledger sections and stayed
+  open on Visual Feedback.
+
+Evidence is under `.for-ai-local/affect-grid-quadrants/`. The product
+commit is local on `codex/grid-zero-axes`.
