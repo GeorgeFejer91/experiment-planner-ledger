@@ -53,6 +53,8 @@ export function registerAvailablePlannerContributions(controller) {
   ]) {
     if (typeof controller[getter] === "function") {
       unregister.push(controller.registerPlannerContribution(segment, () => controller[getter](), {
+        getLayoutConfirmationRevision: segment === "P4" && typeof controller.getScreenLayoutConfirmationRevision === "function"
+          ? () => controller.getScreenLayoutConfirmationRevision() : null,
         validateContribution: typeof controller[validator] === "function" ? async (value, context) => {
           const result = await controller[validator](value, context);
           if (result !== true && (!result || typeof result !== "object")) throw new TypeError(`${segment}: contribution validation failed.`);
@@ -227,13 +229,20 @@ export function createPlannerContributionRegistry({ onChange = () => {} } = {}) 
     }
     for (const [segment, receipt] of preview ? [] : accepted) {
       const snapshot = snapshots.find((entry) => entry.segment === segment);
-      if (!snapshot || owners.get(segment) !== receipt.owner
+      const sameOwner = snapshot && owners.get(segment) === receipt.owner;
+      const dependencyChanged = ([dependency, identity]) => {
+        const current = snapshots.find((entry) => entry.segment === dependency);
+        return !current || identityOf(current) !== identity;
+      };
+      // P4 can follow a newer P5 snapshot while its owner confirms identical bounds.
+      // A revision mismatch still blocks reads until P4 observes the feedback change.
+      if (sameOwner && receipt.layoutConfirmationRevision != null
+        && receipt.layoutConfirmationRevision === receipt.owner.getLayoutConfirmationRevision()
+        && !receipt.dependencies.some(dependency => dependency[0] !== "P5" && dependencyChanged(dependency))) continue;
+      if (!sameOwner
         || identityOf(snapshot) !== receipt.identity
         || issues.some((entry) => entry.segment === segment && entry.code !== "successor-required")
-        || receipt.dependencies.some(([dependency, identity]) => {
-          const current = snapshots.find((entry) => entry.segment === dependency);
-          return !current || identityOf(current) !== identity;
-        })) expireAcceptance(receipt);
+        || receipt.dependencies.some(dependencyChanged)) expireAcceptance(receipt);
     }
     return Object.freeze({ snapshots, issues: Object.freeze(issues), fingerprint: canonicalJson({ snapshots: active, issues }) });
   }
@@ -258,7 +267,8 @@ export function createPlannerContributionRegistry({ onChange = () => {} } = {}) 
       if (status !== "accepted" && status !== "excluded") issues.push({ segment, code: `acceptance-${status}`, message: `${segment}: ${status === "missing" ? "confirm its validated contribution" : "review and confirm its current contribution"} before saving.` });
       return { segment, status, revision: snapshot?.revision ?? null, acceptedRevision: receipt?.snapshot.revision ?? null };
     });
-    const snapshots = entries.filter(({ status }) => status === "accepted").map(({ segment }) => structuredClone(accepted.get(segment).snapshot));
+    const snapshots = entries.filter(({ status }) => status === "accepted")
+      .map(({ segment }) => structuredClone(current.snapshots.find(entry => entry.segment === segment)));
     return Object.freeze({ entries, snapshots, issues, fingerprint: canonicalJson({ entries, snapshots, issues }) });
   }
   function validationContext(current, snapshot, selectedTarget) {
@@ -337,7 +347,8 @@ export function createPlannerContributionRegistry({ onChange = () => {} } = {}) 
             throw new TypeError(`${segment}: committed owner does not match its verified confirmation.`);
           }
         }
-        const receipt = { owner, snapshot: structuredClone(snapshot), identity, dependencies, stale: false };
+        const receipt = { owner, snapshot: structuredClone(snapshot), identity, dependencies, stale: false,
+          layoutConfirmationRevision: owner.getLayoutConfirmationRevision?.() };
         advanceAcceptance(); accepted.set(segment, receipt); committed = true;
         return structuredClone(snapshot);
       },
@@ -355,14 +366,16 @@ export function createPlannerContributionRegistry({ onChange = () => {} } = {}) 
     });
   }
   return Object.freeze({
-    register(segment, getSnapshot, { validatePackageV1 = null, validateContribution = null } = {}) {
+    register(segment, getSnapshot, { validatePackageV1 = null, validateContribution = null, getLayoutConfirmationRevision = null } = {}) {
       segmentId(segment);
       if (owners.has(segment) || typeof getSnapshot !== "function"
         || (validatePackageV1 !== null && typeof validatePackageV1 !== "function")
-        || (validateContribution !== null && typeof validateContribution !== "function")) {
+        || (validateContribution !== null && typeof validateContribution !== "function")
+        || (getLayoutConfirmationRevision !== null && (segment !== "P4" || typeof getLayoutConfirmationRevision !== "function"))) {
         throw new TypeError("Each Planner segment requires one contribution owner.");
       }
-      const owner = { getSnapshot, validatePackageV1, validateContribution, previous: null, observation: null, epoch: 0 };
+      const owner = { getSnapshot, validatePackageV1, validateContribution, getLayoutConfirmationRevision,
+        previous: null, observation: null, epoch: 0 };
       owners.set(segment, owner);
       notify();
       return () => { if (owners.get(segment) === owner) { owners.delete(segment); expireAcceptance(accepted.get(segment)); accepting.delete(segment); notify(); } };

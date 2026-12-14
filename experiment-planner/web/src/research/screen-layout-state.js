@@ -53,6 +53,8 @@ function normalizeDraftDocument(document) {
 
 export const validateScreenLayoutContribution = validateDesktopLayoutContribution;
 
+const layoutDependencyKey = projection => canonicalJson([projection.dependencyIdentity ?? null, projection.dependencyRevisions ?? []]);
+
 /** P4 alone owns draft revisions. Dependency receipts are derived, never restored. */
 export function createScreenLayoutState({ resolve = resolveScreenLayoutDraft, onChange = () => {},
   prepareDraft = () => { throw new TypeError("Verified layout dependencies are required."); },
@@ -62,25 +64,36 @@ export function createScreenLayoutState({ resolve = resolveScreenLayoutDraft, on
   let alive = true;
   let operation = 0;
   let contribution = null;
+  let confirmationRevision = null;
   let projection = resolve(draft);
-  let dependencyIdentity = canonicalJson(projection.dependencyIdentity ?? null);
+  let dependencyIdentity = layoutDependencyKey(projection);
   const snapshot = () => ({ revision, enabled: true, pending: contribution === null, contribution: structuredClone(contribution),
     dependencyRevisions: structuredClone(projection.dependencyRevisions ?? []) });
   function commit(next, nextProjection, force = false, restoredContribution = null) {
     if (!alive) throw new Error("Screen layout editor has been destroyed.");
-    const identity = canonicalJson(nextProjection.dependencyIdentity ?? null);
-    const changed = force || canonicalJson(next) !== canonicalJson(draft) || identity !== dependencyIdentity;
-    if (changed && revision === Number.MAX_SAFE_INTEGER) throw new RangeError("Screen layout revision limit reached.");
+    const identity = layoutDependencyKey(nextProjection);
+    const changed = force || canonicalJson(next) !== canonicalJson(draft)
+      || canonicalJson(nextProjection.dependencyIdentity ?? null) !== canonicalJson(projection.dependencyIdentity ?? null);
+    const rebound = identity !== dependencyIdentity;
+    if ((changed || rebound) && revision === Number.MAX_SAFE_INTEGER) throw new RangeError("Screen layout revision limit reached.");
     draft = cloneDesktopLayoutDraft(next);
     projection = nextProjection;
     dependencyIdentity = identity;
-    if (changed) { revision += 1; operation += 1; contribution = structuredClone(restoredContribution); onChange(snapshot()); }
+    if (changed || rebound) {
+      revision += 1;
+      operation += 1;
+      if (changed) {
+        contribution = structuredClone(restoredContribution);
+        confirmationRevision = revision;
+      }
+      onChange(snapshot());
+    }
     return snapshot();
   }
   function current(expectedRevision, expectedOperation, isCurrent) {
     // Producer reads may synchronously publish an invalidation. Recheck the
     // revision/generation after resolving, not before invoking those getters.
-    const identity = alive ? canonicalJson(resolve(draft).dependencyIdentity ?? null) : null;
+    const identity = alive ? layoutDependencyKey(resolve(draft)) : null;
     if (!alive || revision !== expectedRevision || operation !== expectedOperation || isCurrent() !== true
       || identity !== dependencyIdentity) {
       throw new Error("Screen layout operation became stale.");
@@ -89,7 +102,9 @@ export function createScreenLayoutState({ resolve = resolveScreenLayoutDraft, on
   function prepared(value) {
     if (canonicalJson(value) !== canonicalJson(contribution)) {
       if (revision === Number.MAX_SAFE_INTEGER) throw new RangeError("Screen layout revision limit reached.");
-      contribution = structuredClone(value); revision += 1; onChange(snapshot());
+      contribution = structuredClone(value); revision += 1;
+      confirmationRevision = revision;
+      onChange(snapshot());
     }
     return snapshot();
   }
@@ -97,6 +112,7 @@ export function createScreenLayoutState({ resolve = resolveScreenLayoutDraft, on
     get draft() { return cloneDesktopLayoutDraft(draft); },
     get projection() { return structuredClone(projection); },
     getSnapshot: snapshot,
+    getConfirmationRevision: () => contribution === null ? null : confirmationRevision,
     getDraftDocument() { return { schema: SCREEN_LAYOUT_DRAFT_SCHEMA, version: SCREEN_LAYOUT_DRAFT_VERSION, draft: cloneDesktopLayoutDraft(draft) }; },
     replaceDraft(next) {
       next = normalizeDraftDocument({ schema: SCREEN_LAYOUT_DRAFT_SCHEMA, version: SCREEN_LAYOUT_DRAFT_VERSION, draft: next });
@@ -107,7 +123,7 @@ export function createScreenLayoutState({ resolve = resolveScreenLayoutDraft, on
       const expectedRevision = revision, expectedOperation = operation;
       const expectedIdentity = dependencyIdentity;
       const check = () => {
-        const identity = alive ? canonicalJson(resolve(draft, { observe: false }).dependencyIdentity ?? null) : null;
+        const identity = alive ? layoutDependencyKey(resolve(draft, { observe: false })) : null;
         if (!alive || signal.aborted || !isCurrent() || revision !== expectedRevision
           || operation !== expectedOperation || identity !== expectedIdentity) throw new Error("Screen layout staging became stale.");
       };
@@ -115,7 +131,7 @@ export function createScreenLayoutState({ resolve = resolveScreenLayoutDraft, on
       const next = normalizeDraftDocument({ schema: SCREEN_LAYOUT_DRAFT_SCHEMA, version: SCREEN_LAYOUT_DRAFT_VERSION,
         draft: transform(cloneDesktopLayoutDraft(draft)) });
       const nextProjection = structuredClone(resolve(next, { observe: false }));
-      const nextIdentity = canonicalJson(nextProjection.dependencyIdentity ?? null);
+      const nextIdentity = layoutDependencyKey(nextProjection);
       const changed = canonicalJson(next) !== canonicalJson(draft) || nextIdentity !== expectedIdentity;
       if (changed && revision === Number.MAX_SAFE_INTEGER) throw new RangeError("Screen layout revision limit reached.");
       await Promise.resolve();
@@ -146,7 +162,7 @@ export function createScreenLayoutState({ resolve = resolveScreenLayoutDraft, on
       if (typeof isCurrent !== "function") throw new TypeError("Layout restoration requires a current-operation guard.");
       const expectedRevision = revision, expectedOperation = operation, expectedIdentity = dependencyIdentity;
       const check = () => {
-        const identity = alive ? canonicalJson(resolve(draft, { observe: false }).dependencyIdentity ?? null) : null;
+        const identity = alive ? layoutDependencyKey(resolve(draft, { observe: false })) : null;
         if (!alive || !isCurrent() || revision !== expectedRevision || operation !== expectedOperation
           || identity !== expectedIdentity) throw new Error("Screen layout content restoration became stale.");
       };
@@ -158,7 +174,7 @@ export function createScreenLayoutState({ resolve = resolveScreenLayoutDraft, on
       check();
       const next = desktopLayoutDraftFromProfile(validated);
       const nextProjection = structuredClone(resolve(next, { observe: false }));
-      const nextIdentity = canonicalJson(nextProjection.dependencyIdentity ?? null);
+      const nextIdentity = layoutDependencyKey(nextProjection);
       check();
       if (revision === Number.MAX_SAFE_INTEGER) throw new RangeError("Screen layout revision limit reached.");
       let consumed = false, projected = false;
@@ -204,7 +220,7 @@ export function createScreenLayoutState({ resolve = resolveScreenLayoutDraft, on
         throw new TypeError("Layout confirmation requires its command lifetime and abort signal.");
       const expectedRevision = revision, expectedOperation = operation, expectedIdentity = dependencyIdentity;
       const check = () => {
-        const identity = alive ? canonicalJson(resolve(draft, { observe: false }).dependencyIdentity ?? null) : null;
+        const identity = alive ? layoutDependencyKey(resolve(draft, { observe: false })) : null;
         if (!alive || signal.aborted || !isCurrent() || revision !== expectedRevision || operation !== expectedOperation
           || identity !== expectedIdentity) throw new Error("Screen layout confirmation became stale.");
       };
@@ -225,6 +241,7 @@ export function createScreenLayoutState({ resolve = resolveScreenLayoutDraft, on
           if (consumed) throw new Error("Screen layout confirmation was already committed.");
           check(); consumed = true;
           contribution = value; revision = future.revision; operation += 1;
+          if (changed) confirmationRevision = revision;
         },
         afterCommit() {
           if (!consumed) throw new Error("Screen layout confirmation has not committed.");

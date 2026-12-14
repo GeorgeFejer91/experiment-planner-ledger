@@ -159,7 +159,6 @@ export function createScreenLayoutDependencyBinding({ getCatalogueSnapshot, proj
           const side = result.geometry?.feedback.width ?? 1;
           const source = getFeedbackLayoutSnapshot(side);
           if (!source || !revision(source.revision) || typeof source.pending !== "boolean") throw new TypeError("Invalid feedback revision.");
-          result.dependencyIdentity.feedback = structuredClone(source);
           result.dependencyRevisions.push({ segment: "P5", revision: source.revision });
           if (source.pending || !source.envelope) throw new TypeError("Correct the saved feedback settings to calculate animation bounds.");
           const e = source.envelope;
@@ -169,6 +168,9 @@ export function createScreenLayoutDependencyBinding({ getCatalogueSnapshot, proj
           // Size belongs to P4, so a size edit may change resolved extent without revising P5.
           const checkedFeedback = checkRevision(source, previousFeedback, e.configurationKey);
           if (observe) previousFeedback = checkedFeedback;
+          // P4 checks the painted bounds at its own viewport size.
+          result.dependencyIdentity.feedback = { algorithmVersion: e.algorithmVersion,
+            overlaySideCssPx: e.overlaySideCssPx, halfExtentCssPx: e.halfExtentCssPx };
           ownedEnvelope = e;
           if (result.geometry) {
             const { cx, cy } = result.geometry.feedback;

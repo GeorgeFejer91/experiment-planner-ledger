@@ -116,7 +116,8 @@ try {
   edit("#preview-full-span-duration", "5500");
   check("editing Response revokes confirmation and locks final JSON again", q("#package-generate").disabled
     && !ui.reviewedSetupSections.includes("input"));
-  await confirm("layout");
+  check("Response timing edits preserve the Screen & Layout confirmation",
+    ui.reviewedSetupSections.includes("layout") && q('[data-confirm-section="layout"]').disabled);
   await confirm("feedback");
   check("reconfirming related layers still leaves Input Controls required", q("#package-generate").disabled);
   await confirm("input");

@@ -11,6 +11,8 @@ import { createFeedbackContributionSource } from "../experiment-planner/web/src/
 import { connectScreenLayoutProducers } from "../experiment-planner/web/src/research/screen-layout-composition.js";
 import { createWorkspaceContributionV1 } from "../experiment-planner/web/src/research/workspace-contribution.js";
 import { createStudyIdentityV1 } from "../experiment-planner/web/src/research/study-identity.js";
+import { createPlannerContributionRegistry } from "../experiment-planner/web/src/research/planner-contributions.js";
+import { resolveFeedbackEnvelopeV2 } from "../experiment-planner/web/src/research/feedback-layout.js";
 
 const clone = value => structuredClone(value);
 const DEFAULT_SETTINGS = createDefaultResearchSettings();
@@ -131,6 +133,55 @@ test("catalogue withdrawal and saved feedback edits invalidate immediately and c
   assert.equal(h.owner.projection.geometry, null);
   h.p1 = catalogue(9); await h.binding.refreshCatalogue();
   assert.ok(h.owner.projection.geometry.maximumFeedback.width > 0);
+});
+
+test("accepted screen layout follows new feedback revisions only while the bounds stay the same", async () => {
+  const fixtures = JSON.parse(await readFile(new URL("./fixtures/research-feedback-envelope-v2.json", import.meta.url), "utf8"));
+  const configuration = clone(fixtures.find(({ configuration }) => configuration.presentation.renderer === "grid").configuration);
+  configuration.response.mode = "stepwise";
+  configuration.visual.hideFeedback = false;
+  const p1 = catalogue();
+  const feedback = createFeedbackContributionSource(() => configuration, { validate: clone, resolveEnvelope: resolveFeedbackEnvelopeV2 });
+  const registry = createPlannerContributionRegistry();
+  const binding = createScreenLayoutDependencyBinding({
+    getCatalogueSnapshot: () => p1, projectCatalogue: project, getFeedbackLayoutSnapshot: feedback.getLayoutSnapshot,
+    onChange: () => state.refreshDependencies(),
+  });
+  const state = createScreenLayoutState({
+    resolve: (next, options) => binding.resolve(next, options),
+    prepareDraft: async draft => ({ diameter: draft.diameter }),
+    onChange: () => registry.changed("P4"),
+  });
+  const validator = { validateContribution: () => true };
+  registry.register("P1", () => p1, validator);
+  registry.register("P4", state.getSnapshot, { ...validator, getLayoutConfirmationRevision: state.getConfirmationRevision });
+  registry.register("P5", feedback.getSnapshot, validator);
+  feedback.subscribe(() => registry.changed("P5"));
+  feedback.subscribe(() => binding.refreshFeedback());
+  state.replaceDraft(draft());
+  await binding.refreshCatalogue();
+  await state.prepareContribution();
+  await registry.accept("P4");
+  await registry.accept("P5");
+  const status = segment => registry.readAccepted().entries.find(entry => entry.segment === segment).status;
+  const originalBounds = state.projection.geometry.maximumFeedback;
+
+  configuration.response.grid.columns += 2;
+  feedback.refresh();
+  assert.deepEqual(state.projection.geometry.maximumFeedback, originalBounds);
+  assert.equal(status("P5"), "stale");
+  assert.equal(status("P4"), "accepted");
+  await registry.accept("P5");
+  const layout = registry.readAccepted().snapshots.find(entry => entry.segment === "P4");
+  assert.equal(layout.dependencyRevisions.find(entry => entry.segment === "P5").revision, feedback.getSnapshot().revision);
+
+  configuration.visual.hideFeedback = true;
+  feedback.refresh();
+  assert.equal(state.projection.geometry.maximumFeedback.width, 0);
+  assert.notEqual(status("P4"), "accepted");
+  configuration.visual.hideFeedback = false;
+  feedback.refresh();
+  assert.notEqual(status("P4"), "accepted");
 });
 
 test("complete catalogue validation rejects duplicate, missing, unsupported, oversized and partial projections", async () => {

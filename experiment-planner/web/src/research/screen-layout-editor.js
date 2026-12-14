@@ -193,6 +193,7 @@ export function createScreenLayoutDraftEditor(root, { fixtures = {}, dependencie
     get projection() { return structuredClone(projection); },
     get draft() { return { ...draft }; },
     getSnapshot: state.getSnapshot,
+    getConfirmationRevision: state.getConfirmationRevision,
     getDraftDocument: state.getDraftDocument,
     async stageAuthoringDraft(transform, options) {
       let nextDraft;

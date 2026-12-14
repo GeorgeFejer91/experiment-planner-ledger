@@ -6740,6 +6740,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     refreshScreenLayoutCatalogue() { return layoutDraftEditor.refreshCatalogue(); },
     refreshScreenLayoutFeedback() { layoutDraftEditor.refreshFeedback(); },
     getScreenLayoutContributionSnapshot: layoutDraftEditor.getSnapshot,
+    getScreenLayoutConfirmationRevision: layoutDraftEditor.getConfirmationRevision,
     getScreenLayoutDraftDocument: layoutDraftEditor.getDraftDocument,
     getScreenLayoutProjection() { return layoutDraftEditor.projection; },
     restoreScreenLayoutDraft: authoredMutation(layoutDraftEditor.restoreDraft),
