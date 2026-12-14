@@ -1,7 +1,8 @@
 import { canonicalJson } from "./canonical.js";
 import { createInputBindingPreset, GRID_CURSOR_SIZE_MIN, GRID_CURSOR_SIZE_RECIPE_MAX, INPUT_PRESETS, INPUT_PRESET_IDS, validateInputBindingV1 } from "./contracts.js";
 import { FLUBBER_MAPPING_SPECS, MAPPING_DRIVERS } from "./mappings.js";
-import { createFeedbackAuthoringSettingsV2, validateFeedbackContribution, REPEAT_DELAY_MIN_MS, REPEAT_DELAY_RECIPE_MAX_MS } from "./feedback-settings.js";
+import { createFeedbackAuthoringSettingsV2, validateFeedbackContribution, gridColorFeedbackFields, DEFAULT_GRID_COLOR,
+  REPEAT_DELAY_MIN_MS, REPEAT_DELAY_RECIPE_MAX_MS } from "./feedback-settings.js";
 import { PlannerCommandError } from "./planner-authoring-contract.js";
 
 function freeze(value) {
@@ -77,6 +78,7 @@ export const P5_AUTHORING_SETTINGS = freeze([
   number("visual.grid.cursorSize", "Grid cursor radius (viewBox units)", GRID_CURSOR_SIZE_MIN, GRID_CURSOR_SIZE_RECIPE_MAX),
   ...["up", "down", "left", "right", "idle", "outline", "halo", "cursor"].map(name =>
     definition(`visual.colors.${name}`, "string", `${name} color`, { pattern: "^#[0-9a-fA-F]{6}$", maxLength: 7 })),
+  definition("gridColor", "string", "Grid color", { pattern: "^#[0-9a-fA-F]{6}$", maxLength: 7 }),
   choice("presentation.renderer", "Feedback renderer", ["flubber", "grid", "procedural-face"]),
   choice("presentation.colorAnchors", "Color anchor placement", ["axes", "corners"]),
   ...["axes", "corners"].flatMap(mode => ["up", "right", "down", "left"].map(direction =>
@@ -110,7 +112,7 @@ const registered = new Map(P5_AUTHORING_SETTINGS.map(setting => [setting.id, set
 const at = (value, path) => path.reduce((object, key) => object?.[key], value);
 const pathOf = setting => setting.id.slice(3).split(".");
 const isV2 = value => Object.hasOwn(value, "version") || Object.hasOwn(value, "schema");
-const v2Only = setting => /^(P5\.presentation\.|P5\.response\.)/u.test(setting.id);
+const v2Only = setting => setting.id === "P5.gridColor" || /^(P5\.presentation\.|P5\.response\.)/u.test(setting.id);
 
 function checkValue(setting, value) {
   if (setting.id === "P5.input") { validateInputBindingV1(value); return; }
@@ -139,7 +141,7 @@ function inspect(draft) {
   const values = { "P5.generation": isV2(draft) ? draft.version ?? null : 1 };
   for (const setting of P5_AUTHORING_SETTINGS.filter(entry => entry.classification !== "derived")) {
     if (!isV2(draft) && v2Only(setting)) { values[setting.id] = null; continue; }
-    const value = at(draft, pathOf(setting));
+    const value = setting.id === "P5.gridColor" && draft.version === 2 ? DEFAULT_GRID_COLOR : at(draft, pathOf(setting));
     values[setting.id] = value === undefined ? null : detached(value);
     try { checkValue(setting, value); } catch (error) { issue(setting.id, error.message); }
   }
@@ -199,6 +201,10 @@ export function createPlannerAuthoringP5({ readDraft, readDigitalStep, prepareCo
             }
           } catch (error) { if (error instanceof PlannerCommandError) throw error;
             throw new PlannerCommandError("invalid_value", error.message, edit.field); }
+          if (setting.id === "P5.gridColor") {
+            Object.assign(draft, gridColorFeedbackFields(draft.version, edit.value.toLowerCase()));
+            continue;
+          }
           const path = pathOf(setting), target = at(draft, path.slice(0, -1));
           if (!target || !Object.hasOwn(target, path.at(-1))) throw new TypeError("The current P5 owner draft is missing a required field.");
           target[path.at(-1)] = setting.id === "P5.input" ? detached(validateInputBindingV1(edit.value)) : edit.value;

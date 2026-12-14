@@ -41,6 +41,20 @@ test("repeat timing accepts the slider bounds and preserves historical whole mil
   }
 });
 
+test("only P5 v3 carries a grid color and changing it preserves the feedback bounds", () => {
+  const legacyGrid = fixture();
+  legacyGrid.presentation.renderer = "grid";
+  const custom = { ...legacyGrid, version: 3, gridColor: "#6495ed" };
+  assert.deepEqual(validateFeedbackContribution(custom), custom);
+  assert.deepEqual(validateFeedbackContribution(legacyGrid), legacyGrid);
+  assert.deepEqual(resolveFeedbackEnvelope(custom, 640), resolveFeedbackEnvelope(legacyGrid, 640));
+  for (const bad of [null, "red", "#abc", "#12345678", 0]) {
+    assert.throws(() => validateFeedbackContribution({ ...custom, gridColor: bad }), /Grid color/u);
+  }
+  assert.throws(() => validateFeedbackContribution({ ...legacyGrid, gridColor: custom.gridColor }));
+  assert.throws(() => validateFeedbackContribution({ ...legacyGrid, version: 3 }));
+});
+
 test("every required nested member rejects omission, additions, coercion and unsupported values", () => {
   const groups = [[], ["presentation"], ["presentation", "labels"], ["presentation", "labels", "axes"],
     ["presentation", "labels", "corners"], ["presentation", "halo"], ["response"], ["response", "grid"]];

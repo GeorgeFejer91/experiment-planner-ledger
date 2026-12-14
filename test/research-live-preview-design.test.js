@@ -406,12 +406,13 @@ test("studio appearance controls style the halo, grid quadrants, and cursor outl
           }
         }
         for (const lineThickness of [0.25, 3.75, 20]) {
-          preview.update({ colors: { outline: "#123456" }, grid: { lineThickness, outlineThickness: 3 } });
+          preview.update({ gridColor: "#6495ed", colors: { outline: "#123456" }, grid: { lineThickness, outlineThickness: 3 } });
           assert.equal(Number(tilePath.getAttribute("stroke-width")), lineThickness);
           assert.equal(Number(tilePath.style.strokeWidth), lineThickness);
           assert.equal(legacyGrid.getAttribute("hidden"), "");
           assert.equal(quadrants.getAttribute("hidden"), null);
           assert.equal(Number(quadrantLines.getAttribute("stroke-width")), lineThickness);
+          assert.equal(quadrantLines.getAttribute("stroke"), "#6495ed");
           assert.equal(quadrantOutline.getAttribute("stroke"), "#123456");
           assert.equal(Number(quadrantOutline.getAttribute("stroke-width")), lineThickness + 6);
           assert.equal(gridSvg.style["--grid-cursor-outline-width"], "6px");
@@ -499,11 +500,11 @@ test("the application projects successor settings to Setup and invalidates saved
   const previewStateSource = between(appSource, "function previewState(", "function refreshRangeOutputs(");
   assert.match(
     previewStateSource,
-    /\.\.\.\(design \? \{\s*displayMode:\s*feedbackSettingsVersion === 2 \? \(releasedFlubber \? "flubber" : feedbackPreviewMode\) : "legacy",\s*responseMode:\s*responsePreviewMode,\s*tileCount:[^\n]+\s*tileRows:[^\n]+\s*fullSpanDurationMs:[^\n]+\s*holdRule:[^\n]+\s*repeatDelayMs:[^\n]+\s*colorAnchorMode: previewColorMode\(\),\s*\} : \{\}\)/u,
+    /\.\.\.\(design \? \{\s*displayMode:\s*feedbackSettingsVersion > 1 \? \(releasedFlubber \? "flubber" : feedbackPreviewMode\) : "legacy",\s*responseMode:\s*responsePreviewMode,\s*tileCount:[^\n]+\s*tileRows:[^\n]+\s*fullSpanDurationMs:[^\n]+\s*holdRule:[^\n]+\s*repeatDelayMs:[^\n]+\s*colorAnchorMode: previewColorMode\(\),\s*\} : \{\}\)/u,
   );
-  assert.match(previewStateSource, /const releasedFlubber = design && feedbackSettingsVersion === 2 && previewFlubberReleased/u);
-  assert.match(previewStateSource, /position:\s*design && feedbackSettingsVersion === 2 \? \(releasedFlubber \? previewReleasedPosition : \{ x: 0\.5, y: 0\.5 \}\)/u);
-  assert.match(previewStateSource, /lockPosition:\s*locked \|\| \(design && feedbackSettingsVersion === 2 \? !releasedFlubber : checked\("visual-lock-position"\)\)/u);
+  assert.match(previewStateSource, /const releasedFlubber = design && feedbackSettingsVersion > 1 && previewFlubberReleased/u);
+  assert.match(previewStateSource, /position:\s*design && feedbackSettingsVersion > 1 \? \(releasedFlubber \? previewReleasedPosition : \{ x: 0\.5, y: 0\.5 \}\)/u);
+  assert.match(previewStateSource, /lockPosition:\s*locked \|\| \(design && feedbackSettingsVersion > 1 \? !releasedFlubber : checked\("visual-lock-position"\)\)/u);
   assert.match(
     previewStateSource,
     /\.\.\.\(design \? \{ haloSizePercent: previewHaloDraft\.width,\s*haloGradient: checked\("preview-halo-gradient"\), haloSteepness: previewHaloDraft\.steepness \} : \{\}\)/u,
@@ -541,7 +542,7 @@ test("the application projects successor settings to Setup and invalidates saved
     /target\.closest\("#research-settings-form"\)\) \{\s*refreshProjection\(\);\s*schedulePlanRefresh\(\);\s*\}/gu,
   ), 2, "input and change in the Ledger must refresh the live Flubber");
   assert.match(appSource, /createPreviewResponseSimulator\(\{[\s\S]*?previewDesignPoint = \{ x: point\.x, y: point\.y \};[\s\S]*?projectDesignPreview\(\)/u);
-  assert.match(appSource, /if \(previewFlubberReleased && feedbackSettingsVersion === 2\) \{\s*previewReleasedPosition = \{ x: position\.x, y: position\.y \};\s*projectDesignPreview\(\);\s*return;\s*\}/u);
+  assert.match(appSource, /if \(previewFlubberReleased && feedbackSettingsVersion > 1\) \{\s*previewReleasedPosition = \{ x: position\.x, y: position\.y \};\s*projectDesignPreview\(\);\s*return;\s*\}/u);
   assert.match(appSource, /if \(target\.id === "preview-flubber-release"\) \{[\s\S]*?feedbackPreviewMode = "flubber";[\s\S]*?previewFlubberReleased = true;[\s\S]*?announce\("Flubber released in the preview\. Drag it inside the preview field\."\)/u);
   assert.match(appSource, /if \(\["flubber", "grid"\]\.includes\(target\.dataset\.feedbackPreviewMode\)\) \{[\s\S]*?previewFlubberReleased = false;/u);
   assert.match(

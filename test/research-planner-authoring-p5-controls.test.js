@@ -119,6 +119,19 @@ test("legacy read is exact and explicit initialization installs complete current
   assert.deepEqual(state.hooks.readDraft(), state.projected.contribution);
 });
 
+test("Grid color selects P5 v3 and reopening v2 restores the original white preview", async () => {
+  const state = editor();
+  assert.equal(state.q("#color-grid").value, "#ffffff");
+  const stage = await state.adapter.stage([set("gridColor", "#6495ED")], context());
+  stage.commit(); stage.afterCommit();
+  assert.deepEqual(state.hooks.readDraft(), { ...fixture(), version: 3, gridColor: "#6495ed" });
+  assert.equal(state.q("#color-grid-hex").value, "#6495ed");
+  assert.equal(state.q("#color-grid").value, "#6495ed");
+  state.install(fixture());
+  assert.deepEqual(state.hooks.readDraft(), fixture());
+  assert.equal(state.q("#color-grid").value, "#ffffff");
+});
+
 test("missing/replaced controls, lifetime and unrepresentable values fail before mutation", async () => {
   const state = editor(), before = state.hooks.readDraft();
   const stage = await state.adapter.stage([set("visual.hideFeedback", true)], context());

@@ -40,8 +40,9 @@ import {
 } from "./mappings.js";
 import { ResearchInputController, withCustomDigitalAction } from "./input-controller.js";
 import { createFeedbackContributionSource, validateFeedbackContributionV1 } from "./feedback-contribution.js";
-import { GRID_CURSOR_SIZE_SLIDER_MAX, REPEAT_DELAY_SLIDER_MAX_MS, repeatDelaySliderAttributes } from "./feedback-controls-view.js";
-import { validateFeedbackContribution, validateFeedbackContributionV2, validateFeedbackResponseV2, createFeedbackAuthoringSettingsV2, REPEAT_DELAY_DEFAULT_MS } from "./feedback-settings.js";
+import { GRID_COLOR_FIELD, GRID_CURSOR_SIZE_SLIDER_MAX, REPEAT_DELAY_SLIDER_MAX_MS, repeatDelaySliderAttributes } from "./feedback-controls-view.js";
+import { validateFeedbackContribution, validateVersionedFeedbackContribution, validateFeedbackResponseV2, createFeedbackAuthoringSettingsV2,
+  DEFAULT_GRID_COLOR, gridColorFeedbackFields, REPEAT_DELAY_DEFAULT_MS } from "./feedback-settings.js";
 import { resolveFeedbackEnvelope } from "./feedback-layout.js";
 import { createResearchPreview, drawAffectField } from "./preview.js";
 import { PREVIEW_GREY, PREVIEW_ANCHORS, CORNER_LABELS, MAX_RENDERED_HALO_PERCENT, parsePreviewNumber, randomPreviewAnchors } from "./preview-appearance.js";
@@ -559,7 +560,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
 
   function applyDesignPreviewPosition(position) {
     if (!Number.isFinite(position?.x) || !Number.isFinite(position?.y)) return;
-    if (previewFlubberReleased && feedbackSettingsVersion === 2) {
+    if (previewFlubberReleased && feedbackSettingsVersion > 1) {
       previewReleasedPosition = { x: position.x, y: position.y };
       projectDesignPreview();
       return;
@@ -661,7 +662,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       })) frame.style[property] = `${value * 100}%`;
       trialPreview ??= createResearchPreview(stage);
       trialPreview.update({ ...previewState({ design: true }), lockPosition: true,
-        displayMode: feedbackSettingsVersion === 2 ? feedbackPreviewMode : "legacy",
+        displayMode: feedbackSettingsVersion > 1 ? feedbackPreviewMode : "legacy",
         position: { x: feedback.cx / screen.width, y: feedback.cy / screen.height },
         sizePercent: feedback.width / screen.width * 100,
       });
@@ -1092,7 +1093,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
 
   function isFeedbackBehaviorControl(target) {
     return target instanceof HTMLInputElement && (
-      ["preview-halo-size", "preview-halo-gradient", "preview-halo-steepness", "preview-tile-count", "preview-tile-columns", "preview-tile-rows", "preview-full-span-duration", "preview-repeat-delay"].includes(target.id)
+      ["color-grid", "color-grid-hex", "preview-halo-size", "preview-halo-gradient", "preview-halo-steepness", "preview-tile-count", "preview-tile-columns", "preview-tile-rows", "preview-full-span-duration", "preview-repeat-delay"].includes(target.id)
       || target.name === "previewHoldRule" || target.name === "previewGridSizing" || target.name === "previewColorAnchors"
     );
   }
@@ -1168,7 +1169,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
 
   function previewState({ locked = false, design = false } = {}) {
     const point = design ? previewDesignPoint : inputPoint;
-    const releasedFlubber = design && feedbackSettingsVersion === 2 && previewFlubberReleased;
+    const releasedFlubber = design && feedbackSettingsVersion > 1 && previewFlubberReleased;
     const mappings = mappingValues(point.x, point.y, { render: design });
     const colors = colorValues();
     if (design && previewColorAnchor && previewColorDraft) colors[previewColorAnchor] = previewColorDraft;
@@ -1178,13 +1179,13 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       gridVisible: checked("visual-grid-visible"),
       flubberVisible: checked("visual-flubber-visible"),
       hideFeedback: checked("visual-hide-feedback"),
-      sizePercent: design && feedbackSettingsVersion === 2 ? 42 : numberValue("visual-size", 42),
+      sizePercent: design && feedbackSettingsVersion > 1 ? 42 : numberValue("visual-size", 42),
       transparencyPercent: numberValue("visual-transparency", 0),
-      position: design && feedbackSettingsVersion === 2 ? (releasedFlubber ? previewReleasedPosition : { x: 0.5, y: 0.5 })
+      position: design && feedbackSettingsVersion > 1 ? (releasedFlubber ? previewReleasedPosition : { x: 0.5, y: 0.5 })
         : { x: numberValue("visual-position-x", 0.5), y: numberValue("visual-position-y", 0.5) },
-      lockPosition: locked || (design && feedbackSettingsVersion === 2 ? !releasedFlubber : checked("visual-lock-position")),
+      lockPosition: locked || (design && feedbackSettingsVersion > 1 ? !releasedFlubber : checked("visual-lock-position")),
       ...(design ? {
-        displayMode: feedbackSettingsVersion === 2 ? (releasedFlubber ? "flubber" : feedbackPreviewMode) : "legacy",
+        displayMode: feedbackSettingsVersion > 1 ? (releasedFlubber ? "flubber" : feedbackPreviewMode) : "legacy",
         responseMode: responsePreviewMode,
         tileCount: previewResponseSimulator?.snapshot().tileCount ?? DEFAULT_PREVIEW_TILE_COUNT,
         tileRows: previewResponseSimulator?.snapshot().tileRows ?? DEFAULT_PREVIEW_TILE_COUNT,
@@ -1194,6 +1195,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
         colorAnchorMode: previewColorMode(),
       } : {}),
       colors,
+      gridColor: value("color-grid", DEFAULT_GRID_COLOR),
       flubber: {
         showOutline: checked("flubber-outline-visible"),
         outlineThickness: numberValue("flubber-outline-thickness", 2),
@@ -1335,7 +1337,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     query("#feedback-legacy-notice").hidden = !legacy;
     const labelInput = query("#preview-color-label");
     if (labelInput instanceof HTMLInputElement) labelInput.disabled = legacy;
-    for (const control of root.querySelectorAll('input,button[data-feedback-preview-mode],button[data-response-preview-mode]')) {
+    for (const control of root.querySelectorAll('input,button[data-feedback-preview-mode],button[data-response-preview-mode],button[data-color-reset="grid"]')) {
       if (control instanceof HTMLInputElement && !isFeedbackBehaviorControl(control)) continue;
       if (!(control instanceof HTMLInputElement) && !(control instanceof HTMLButtonElement)) continue;
       if (legacy) control.disabled = true;
@@ -1411,14 +1413,14 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     const preset = selectedPreset();
     const step = query("#input-step-size");
     const applicability = query("#input-step-applicability");
-    if (step instanceof HTMLInputElement) step.disabled = !preset.digital || feedbackSettingsVersion === 2;
+    if (step instanceof HTMLInputElement) step.disabled = !preset.digital || feedbackSettingsVersion > 1;
     if (applicability) applicability.textContent = preset.digital
-      ? feedbackSettingsVersion === 2 ? "Legacy compatibility value. Saved response settings determine current movement." : "Applies to digital edge-triggered presses."
+      ? feedbackSettingsVersion > 1 ? "Legacy compatibility value. Saved response settings determine current movement." : "Applies to digital edge-triggered presses."
       : "N/A for this continuous / absolute input.";
     const previewInput = query("#preview-input-source");
     if (previewInput) previewInput.textContent = preset.label;
     const summary = query('[data-section-summary="feedback"]');
-    if (summary) summary.textContent = feedbackSettingsVersion === 2 ? `${preset.label} · ${responsePreviewMode} response`
+    if (summary) summary.textContent = feedbackSettingsVersion > 1 ? `${preset.label} · ${responsePreviewMode} response`
       : preset.digital ? `${preset.label} · step ${numberValue("input-step-size", 0.1)}` : `${preset.label} · Step Size N/A`;
   }
 
@@ -1703,7 +1705,8 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   function feedbackFromUi() {
     const retained = legacyFeedbackFromUi();
     if (feedbackSettingsVersion === 1) return retained;
-    return validateFeedbackContributionV2({ schema: "affect-research-feedback", version: 2, ...retained,
+    return validateVersionedFeedbackContribution({ schema: "affect-research-feedback", ...retained,
+      ...gridColorFeedbackFields(feedbackSettingsVersion, value("color-grid-hex").trim().toLowerCase()),
       presentation: { renderer: feedbackPreviewMode === "face" ? "procedural-face" : feedbackPreviewMode,
         colorAnchors: query('input[name="previewColorAnchors"]:checked')?.value,
         labels: { axes: Object.fromEntries(previewAxisLabels), corners: Object.fromEntries(previewCornerLabels) },
@@ -1760,7 +1763,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   }
 
   async function researchSettingsFromUi() {
-    if (feedbackSettingsVersion === 2) {
+    if (feedbackSettingsVersion > 1) {
       throw new TypeError("Current feedback settings require the complete Planner recipe; legacy settings/package export and Start cannot omit them.");
     }
     return validateResearchSettingsV3(researchSettingsDraft());
@@ -1868,7 +1871,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   }
 
   function applyFeedbackFields(normalized) {
-    feedbackSettingsVersion = normalized.version === 2 ? 2 : 1;
+    feedbackSettingsVersion = normalized.version ?? 1;
     // Range defaults are editing increments, not restrictions in the existing
     // finite-number contract. Do not round an imported valid number to a tick.
     for (const id of ["visual-transparency", "flubber-outline-thickness", "grid-line-thickness", "grid-outline-thickness", "grid-cursor-size"]) {
@@ -1899,6 +1902,8 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       setInputValue(`color-${id}`, color);
       setInputValue(`color-${id}-hex`, color);
     }
+    setInputValue("color-grid", normalized.gridColor ?? DEFAULT_GRID_COLOR);
+    setInputValue("color-grid-hex", normalized.gridColor ?? DEFAULT_GRID_COLOR);
     for (const spec of MAPPING_FIELDS) {
       const disclosure = query(`[data-mapping="${spec.id}"]`);
       const mapping = normalized.mappings[spec.contractId];
@@ -1908,7 +1913,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       disclosure.querySelector("[data-mapping-driver]").value = mapping.drivenBy;
       disclosure.querySelector("[data-mapping-reverse]").checked = mapping.reverse;
     }
-    if (feedbackSettingsVersion === 2) {
+    if (feedbackSettingsVersion > 1) {
       const { presentation, response } = normalized;
       feedbackPreviewMode = presentation.renderer === "procedural-face" ? "face" : presentation.renderer;
       previewFlubberReleased = false;
@@ -4901,7 +4906,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   }
 
   function usesAuthoredInputTest() {
-    return mode === "setup" && feedbackSettingsVersion === 2 && inputBinding.kind === "digital";
+    return mode === "setup" && feedbackSettingsVersion > 1 && inputBinding.kind === "digital";
   }
 
   function stopLiveInputResponse() {
@@ -5620,7 +5625,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     const target = event.target instanceof Element ? event.target.closest("button") : null;
     if (!(target instanceof HTMLButtonElement)) return;
     if (target.id === "preview-flubber-release") {
-      if (feedbackSettingsVersion !== 2) return;
+      if (feedbackSettingsVersion === 1) return;
       const changedRenderer = feedbackPreviewMode !== "flubber";
       feedbackPreviewMode = "flubber";
       previewFlubberReleased = true;
@@ -5636,7 +5641,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       return;
     }
     if (["flubber", "grid"].includes(target.dataset.feedbackPreviewMode)) {
-      if (feedbackSettingsVersion !== 2) return;
+      if (feedbackSettingsVersion === 1) return;
       packageEditRevision += 1;
       feedbackPreviewMode = target.dataset.feedbackPreviewMode;
       previewFlubberReleased = false;
@@ -5647,7 +5652,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       return;
     }
     if (["continuous", "stepwise"].includes(target.dataset.responsePreviewMode)) {
-      if (feedbackSettingsVersion !== 2) return;
+      if (feedbackSettingsVersion === 1) return;
       packageEditRevision += 1;
       responsePreviewMode = target.dataset.responsePreviewMode;
       configurePreviewResponseSimulator();
@@ -5812,7 +5817,8 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       updateInputPoint(0, 0, "Input test reset to neutral.");
     }
     if (target.dataset.colorReset) {
-      const definition = COLOR_FIELDS.find(({ id }) => id === target.dataset.colorReset);
+      const definition = target.dataset.colorReset === GRID_COLOR_FIELD.id ? GRID_COLOR_FIELD
+        : COLOR_FIELDS.find(({ id }) => id === target.dataset.colorReset);
       if (definition) {
         setInputValue(`color-${definition.id}`, definition.value);
         setInputValue(`color-${definition.id}-hex`, definition.value);
@@ -6501,7 +6507,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       resetInputTest({ notify: false });
       if (contribution) {
         inputController?.setBinding(contribution.input);
-        if (contribution.version === 2) configurePreviewResponseSimulator();
+        if (contribution.version) configurePreviewResponseSimulator();
         renderBindings();
       }
       refreshProjection();

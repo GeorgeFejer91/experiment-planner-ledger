@@ -17,6 +17,19 @@ The Ledger's feedback selector offers **Flubber** and **Affect Grid**. Face is
 no longer offered as a button; existing `procedural-face` recipes retain their
 saved renderer when reopened. Affect Grid retains the saved `grid` identity.
 
+## Grid color in P5 v3
+
+**Visual Feedback → Appearance → Other colors → Grid color** sets the
+color of the Affect Grid lines. Outline and cursor colors remain separate
+settings. Choosing a custom color saves P5 v3 with the additional required
+root member `gridColor`, a lowercase six-digit hex color. The rest of the
+feedback contribution uses the v2 fields and semantics. Grid color does not
+change feedback bounds, input, or response timing.
+
+Recipes with P5 v2 keep their exact structure and existing appearance.
+Ledger and Runner read both feedback versions. A reader that supports only
+P5 v2 rejects a recipe with P5 v3 rather than substituting a color.
+
 ## Ownership and fields
 
 Every field below is required, including the inactive alternative settings that

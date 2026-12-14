@@ -2,6 +2,7 @@ import { validateFeedbackContributionV1 } from "./feedback-contribution.js";
 
 export const FEEDBACK_SETTINGS_SCHEMA = "affect-research-feedback";
 export const FEEDBACK_SETTINGS_VERSION = 2;
+export const DEFAULT_GRID_COLOR = "#ffffff";
 export const REPEAT_DELAY_MIN_MS = 5;
 export const REPEAT_DELAY_RECIPE_MAX_MS = 5_000;
 export const REPEAT_DELAY_DEFAULT_MS = 50;
@@ -77,9 +78,24 @@ export function validateFeedbackContributionV2(value) {
   });
 }
 
+export function validateVersionedFeedbackContribution(value) {
+  if (value?.version !== 3) return validateFeedbackContributionV2(value);
+  exact(value, ["schema", "version", "input", "visual", "mappings", "presentation", "response", "gridColor"], "Feedback settings v3");
+  const { gridColor, ...versioned } = value;
+  if (typeof gridColor !== "string" || !/^#[0-9a-f]{6}$/iu.test(gridColor)) {
+    throw new TypeError("Grid color must be a six-digit hex color.");
+  }
+  return Object.freeze({ ...validateFeedbackContributionV2({ ...versioned, version: 2 }),
+    version: 3, gridColor: gridColor.toLowerCase() });
+}
+
+export function gridColorFeedbackFields(version, gridColor) {
+  return version === 3 || gridColor !== DEFAULT_GRID_COLOR ? { version: 3, gridColor } : { version: 2 };
+}
+
 export function validateFeedbackContribution(value) {
   return value && (Object.hasOwn(value, "schema") || Object.hasOwn(value, "version"))
-    ? validateFeedbackContributionV2(value) : validateFeedbackContributionV1(value);
+    ? validateVersionedFeedbackContribution(value) : validateFeedbackContributionV1(value);
 }
 
 /** Explicit NEW-authoring initialization, never called by a V2 reader. */

@@ -1,4 +1,5 @@
 import { createDefaultResearchSettings, GRID_CURSOR_SIZE_MIN } from "./contracts.js";
+import { DEFAULT_GRID_COLOR } from "./feedback-settings.js";
 import { INPUT_PRESET_OPTIONS, MAPPING_FIELDS } from "./ui-contracts.js";
 
 const DEFAULT_SETTINGS = createDefaultResearchSettings();
@@ -24,6 +25,7 @@ export const COLOR_FIELDS = Object.freeze([
   Object.freeze({ id: "halo", label: "Halo color", value: DEFAULT_COLORS.halo }),
   Object.freeze({ id: "cursor", label: "Cursor color", value: DEFAULT_COLORS.cursor }),
 ]);
+export const GRID_COLOR_FIELD = Object.freeze({ id: "grid", label: "Grid color", value: DEFAULT_GRID_COLOR });
 
 export function describeInputToken(token) {
   if (token.kind === "keyboard") return token.code;
@@ -83,7 +85,7 @@ export function feedbackInputMarkup() {
 }
 
 function colorRows() {
-  return COLOR_FIELDS.map(({ id, label, value, axisLabel }) => axisLabel ? `
+  return [...COLOR_FIELDS, GRID_COLOR_FIELD].map(({ id, label, value, axisLabel }) => axisLabel ? `
     <input id="color-${id}" type="hidden" value="${value}">
     <input id="color-${id}-hex" type="hidden" value="${value}">` : `
     <div class="color-row" data-color-row="${id}">

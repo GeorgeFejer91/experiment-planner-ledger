@@ -6,6 +6,7 @@ import {
 } from "../math.js";
 import { createResponsiveFaceGeometry } from "./responsive-face.js";
 import { GRID_CURSOR_SIZE_DEFAULT, GRID_CURSOR_SIZE_MIN, GRID_CURSOR_SIZE_RECIPE_MAX } from "./contracts.js";
+import { DEFAULT_GRID_COLOR } from "./feedback-settings.js";
 import { previewPaletteColor, MAX_RENDERED_HALO_PERCENT } from "./preview-appearance.js";
 import { DEFAULT_PREVIEW_TILE_COUNT, parsePreviewTileCount, previewTileGeometry, previewTileLines } from "./preview-tiles.js";
 
@@ -63,6 +64,7 @@ function normalizedState(source = {}) {
     displayMode: PREVIEW_MODES.has(source.displayMode) ? source.displayMode : "legacy",
     responseMode: RESPONSE_MODES.has(source.responseMode) ? source.responseMode : "stepwise",
     colorAnchorMode: source.colorAnchorMode === "corners" ? "corners" : "axes",
+    gridColor: normalizeHex(source.gridColor, DEFAULT_GRID_COLOR),
     tileCount: parsePreviewTileCount(source.tileCount) ?? DEFAULT_PREVIEW_TILE_COUNT,
     tileRows: parsePreviewTileCount(source.tileRows ?? source.tileCount) ?? DEFAULT_PREVIEW_TILE_COUNT,
     colors: {
@@ -251,6 +253,7 @@ export function createResearchPreview(root, options = {}) {
       const { lineThickness, showOutline, outlineThickness } = state.grid;
       const outline = showOutline ? outlineThickness : 0;
       quadrantLines?.setAttribute("stroke-width", String(lineThickness));
+      quadrantLines?.setAttribute("stroke", state.gridColor);
       setElementHidden(quadrantOutline, outline === 0);
       quadrantOutline?.setAttribute("stroke", state.colors.outline);
       quadrantOutline?.setAttribute("stroke-width", String(lineThickness + outline * 2));
