@@ -421,6 +421,13 @@ test("appearance and advanced settings retain every visual control and six uniqu
   assert.ok(appearanceStart >= 0 && colorsStart > appearanceStart && advancedStart > colorsStart);
   const appearance = studioMarkup.slice(appearanceStart, colorsStart);
   const advanced = studioMarkup.slice(advancedStart);
+  const grid = between(appearance, "<summary>Affect Grid settings</summary>", "</details>");
+  assert.deepEqual(idsIn(grid), [
+    "grid-line-thickness",
+    "grid-cursor-size",
+    "grid-outline-thickness",
+    "grid-outline-visible",
+  ]);
   const appearanceVisualIds = [
     "flubber-outline-visible",
     "flubber-outline-thickness",
