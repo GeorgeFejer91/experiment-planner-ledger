@@ -20,12 +20,29 @@ export function packLedgerPageItems(items, fits) {
   return pages;
 }
 
-function collectItems(container) {
+function collectItems(container, view) {
   const items = [];
-  for (const child of container.children) {
+  const children = container.matches("details:not([open])")
+    ? container.querySelectorAll(":scope > summary") : container.children;
+  for (const child of children) {
     if (child.matches("dialog,[hidden],input[type=hidden],[data-ledger-page-ignore]")) continue;
-    if (child.matches("[data-ledger-page-spread]")) items.push(...collectItems(child));
-    else items.push(child);
+    if (child.matches("details[data-ledger-page-spread]")) {
+      // When the compact layout flattens a disclosure, page its contents at full size.
+      if (view.getComputedStyle(child, "::details-content").display === "contents") {
+        setVisible(child, true);
+        resetItemScale(child);
+        items.push(...collectItems(child, view));
+        continue;
+      }
+      for (const part of child.querySelectorAll(`[${HIDDEN_ATTRIBUTE}],[${FIT_SCALE_ATTRIBUTE}]`)) {
+        setVisible(part, true);
+        resetItemScale(part);
+      }
+    } else if (child.matches("[data-ledger-page-spread]")) {
+      items.push(...collectItems(child, view));
+      continue;
+    }
+    items.push(child);
   }
   return items;
 }
@@ -90,7 +107,7 @@ export function createLedgerPageLayout(root) {
     const flow = section.querySelector("[data-ledger-page-flow]");
     const navigation = section.querySelector("[data-ledger-pagination]");
     if (!(flow instanceof view.HTMLElement) || !(navigation instanceof view.HTMLElement) || section.hidden) return;
-    const items = collectItems(flow);
+    const items = collectItems(flow, view);
     if (!items.length) return;
 
     for (const item of items) {

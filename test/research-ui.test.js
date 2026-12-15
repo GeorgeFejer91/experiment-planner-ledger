@@ -168,13 +168,13 @@ test("Visual Feedback Settings are editable directly inside the Visual Feedback 
     assert.match(sheet, /id="feedback-tab-appearance"[^>]*>Appearance<\/button>/u);
     assert.match(sheet, /id="feedback-tab-advanced"[^>]*>Advanced settings<\/button>/u);
     for (const [tab, control] of Object.entries({
-      appearance: "visual-transparency", colors: "main-gradient-canvas",
-      advanced: "preview-advanced-settings",
+      appearance: "visual-transparency", advanced: "preview-advanced-settings",
     })) {
       assert.match(sheet, new RegExp(`aria-controls="feedback-panel-${tab}"`, "u"));
       assert.match(sheet.slice(sheet.indexOf(`id="feedback-panel-${tab}"`)), new RegExp(`id="${control}"`, "u"));
       assert.equal(markup.split(`id="${control}"`).length, 2, `${surface}: one ${control}`);
     }
+    assert.match(sheet, /id="feedback-panel-advanced"[\s\S]*?<details[^>]*id="preview-colors"[^>]*>\s*<summary>Colors<\/summary>[\s\S]*?id="main-gradient-canvas"/u);
     assert.doesNotMatch(sheet, /id="(?:feedback-tab-(?:input|response)|input-preset|preview-tile-count)"/u);
     assert.doesNotMatch(markup, /preview-window-open|data-ledger-feedback-authority/u);
     assert.match(sheet, /id="grid-cursor-size" type="range" min="0.5" max="20" step="0.1" value="2"/u);

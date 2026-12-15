@@ -119,6 +119,14 @@ test("the procedural Face is confined to the settings studio and wired to affect
 });
 
 test("the affect map has four exact directional anchors and one complete color dialog", () => {
+  const tabs = between(setupMarkup, 'aria-label="Visual Feedback Settings"', '<div class="ledger-feedback-actions">');
+  assert.deepEqual(idsIn(tabs), ["feedback-tab-appearance", "feedback-tab-advanced"]);
+  assert.equal(countId(studioMarkup, "feedback-panel-colors"), 0);
+  const mapping = between(studioMarkup, '<section aria-labelledby="preview-mapping-title"', '</section>\n      </section>');
+  const colors = between(mapping, '<details class="inner-disclosure" id="preview-colors"', '</details>');
+  assert.match(colors, /^[^>]*data-ledger-page-spread>\s*<summary>Colors<\/summary>/u);
+  assert.ok(mapping.indexOf(colors) > mapping.indexOf('data-mapping="saturation"'));
+  assert.match(colors, /class="preview-affect-map"/u);
   const anchors = [...studioMarkup.matchAll(
     /<button\b[^>]*\bdata-color-anchor="([^"]+)"[^>]*>[\s\S]*?<\/button>/gu,
   )];
@@ -227,7 +235,7 @@ test("Stepwise owns grid dimensions and retains the legacy step field for compat
 });
 
 test("Flubber settings groups the outline and halo controls under Appearance", () => {
-  const appearance = between(studioMarkup, 'id="preview-quick-appearance"', 'id="feedback-panel-colors"');
+  const appearance = between(studioMarkup, 'id="preview-quick-appearance"', 'id="feedback-panel-advanced"');
   const flubber = between(appearance, "<summary>Flubber settings</summary>", "</details>");
   for (const id of ["flubber-outline-visible", "flubber-outline-thickness", "flubber-halo-visible",
     "preview-halo-size", "preview-halo-gradient", "preview-halo-steepness"]) {
@@ -449,10 +457,10 @@ test("studio appearance controls style the halo, grid quadrants, and cursor outl
 
 test("appearance and advanced settings retain every visual control and six unique mappings", () => {
   const appearanceStart = studioMarkup.indexOf('<section id="preview-quick-appearance"');
-  const colorsStart = studioMarkup.indexOf('id="feedback-panel-colors"');
+  const advancedPanelStart = studioMarkup.indexOf('id="feedback-panel-advanced"');
   const advancedStart = studioMarkup.indexOf('<section id="preview-advanced-settings"');
-  assert.ok(appearanceStart >= 0 && colorsStart > appearanceStart && advancedStart > colorsStart);
-  const appearance = studioMarkup.slice(appearanceStart, colorsStart);
+  assert.ok(appearanceStart >= 0 && advancedPanelStart > appearanceStart && advancedStart > advancedPanelStart);
+  const appearance = studioMarkup.slice(appearanceStart, advancedPanelStart);
   const advanced = studioMarkup.slice(advancedStart);
   const grid = between(appearance, "<summary>Affect Grid settings</summary>", "</details>");
   assert.deepEqual(idsIn(grid), [

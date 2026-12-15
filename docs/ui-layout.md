@@ -236,9 +236,12 @@ research text stays at the readability floor and moves between pages instead.
 The Input Controls sheet follows Screen & Layout. Its Input tab holds device
 selection, custom bindings, and the live test. Its Response tab holds movement,
 grid, and hold settings. Confirm layer accepts the current input and response
-settings and opens Visual Feedback, which has Appearance, Colors, and
-Advanced settings tabs. Appearance includes Flubber settings, Affect Grid
-settings, and Other colors. Flubber settings groups the outline and halo controls.
+settings and opens Visual Feedback, which has Appearance and Advanced settings
+tabs. Appearance includes Flubber settings, Affect Grid settings, and Other
+colors. Flubber settings groups the outline and halo controls. Under Advanced
+settings, the Colors disclosure follows the Flubber–Affect Mapping controls and
+contains the 2D affect map and directional color editors. At short window
+heights, its expanded controls can continue on the next sheet page.
 Editing either Input Controls tab requires confirming that
 layer again before a new final JSON can be saved. Keep both tab rows and the
 preview actions available across pages, measure bounded labels with the shared

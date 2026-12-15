@@ -3926,10 +3926,6 @@ dialog::backdrop {
   min-width: 0;
 }
 
-#setup-panel-feedback .ledger-settings-tabs {
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.65fr) minmax(0, 1.4fr);
-}
-
 .ledger-settings-tabs button {
   min-width: 0;
   min-height: 2.2rem;
@@ -3968,7 +3964,7 @@ dialog::backdrop {
 
 #research-app #setup-panel-feedback :is(.preview-pane, .research-preview-studio, [role="tabpanel"],
   .preview-quick-appearance,
-  .preview-affect-map, .preview-advanced-settings, section[data-ledger-page-spread]),
+  .preview-advanced-settings, section[data-ledger-page-spread]:not(.preview-affect-map)),
 #setup-panel-input :is([role="tabpanel"], .feedback-input-settings, .preview-response-settings, [data-response-preview-panel]) {
   display: contents;
 }
@@ -4022,6 +4018,11 @@ dialog::backdrop {
 }
 
 #setup-panel-feedback .preview-color-swatch { width: 0.85rem; height: 0.85rem; }
+#setup-panel-feedback .preview-affect-map {
+  padding: 0;
+  border: 0;
+}
+
 #setup-panel-feedback .preview-affect-map output:empty { display: none; }
 #setup-panel-feedback .mapping-title { margin: 0.4rem 0; }
 
@@ -4056,6 +4057,22 @@ dialog::backdrop {
 
 @media (max-height: 32rem) {
   #setup-panel-feedback .preview-flubber-settings { --control-height: 2rem; }
+
+  #setup-panel-feedback #preview-colors,
+  #setup-panel-feedback #preview-colors::details-content,
+  #setup-panel-feedback #preview-colors [data-ledger-page-spread] {
+    display: contents;
+  }
+
+  #setup-panel-feedback #preview-colors:not([open]) > .disclosure-content { display: none; }
+
+  #setup-panel-feedback #preview-colors > summary {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-quiet);
+  }
+
+  #setup-panel-feedback #preview-colors .preview-control-surface { width: min(100%, 4rem); }
 
   #setup-panel-feedback .preview-flubber-settings > summary {
     min-height: 2.25rem;

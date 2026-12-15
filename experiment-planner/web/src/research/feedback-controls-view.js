@@ -159,7 +159,7 @@ export function feedbackAppearanceMarkup() {
 `;
 }
 
-export function feedbackAdvancedMarkup() {
+export function feedbackAdvancedMarkup(colorMap) {
   return `
       <section id="preview-advanced-settings" class="preview-advanced-settings" aria-label="Advanced settings" data-ledger-page-spread>
           <details class="inner-disclosure">
@@ -181,6 +181,10 @@ export function feedbackAdvancedMarkup() {
             <p class="field-help">x-axis and y-axis normalize from [−1, 1], radius from [0, 1], and angle from [0°, 360°). Neutral angle is zero. Reverse changes t to 1−t before interpolation.</p>
             <p class="field-help">Animation frequency is separate from the acquisition sampling rate.</p></div>
             ${MAPPING_FIELDS.map(mappingDisclosure).join("")}
+            <details class="inner-disclosure" id="preview-colors" data-ledger-page-spread>
+              <summary>Colors</summary>
+              <div class="disclosure-content" data-ledger-page-spread>${colorMap}</div>
+            </details>
           </section>
       </section>`;
 }

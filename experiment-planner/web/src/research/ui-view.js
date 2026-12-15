@@ -77,7 +77,7 @@ function colorMapMarkup() {
       </div>
 
       <section class="preview-affect-map" aria-labelledby="preview-affect-map-title" data-ledger-page-spread>
-        <div class="feedback-color-map">
+        <div class="feedback-color-map" data-ledger-page-spread>
         <div class="preview-subsection-heading">
           <h3 id="preview-affect-map-title">2D affect map</h3>
           <p>Choose an anchor to edit its color.</p>
@@ -200,7 +200,7 @@ function previewColorDialogMarkup() {
 
 function feedbackSettingsNavigationMarkup() {
   return `<div class="ledger-feedback-tools">
-    ${settingsTabsMarkup("Visual Feedback Settings", { appearance: "Appearance", colors: "Colors", advanced: "Advanced settings" })}
+    ${settingsTabsMarkup("Visual Feedback Settings", { appearance: "Appearance", advanced: "Advanced settings" })}
     <div class="ledger-feedback-actions">
       <button id="preview-trial-open" type="button" aria-label="Trial layout preview" aria-haspopup="dialog" aria-controls="preview-trial-dialog" title="Trial layout preview"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M5 13l3-3 2 2 3-4 2 3"/></svg></button>
       <button id="flubber-window-open" type="button" aria-label="Show Visual Feedback Preview" title="Show Visual Feedback Preview"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M2 10c2.2-3 4.9-4.5 8-4.5s5.8 1.5 8 4.5c-2.2 3-4.9 4.5-8 4.5S4.2 13 2 10Z"/><circle cx="10" cy="10" r="2.2"/></svg></button>
@@ -216,8 +216,7 @@ function feedbackSection() {
   return `<div class="preview-pane" data-ledger-page-spread>
     <div class="research-preview-stage research-preview-studio" data-preview-variant="studio" data-ledger-page-spread>
       ${settingsPanel("appearance", `<div class="feedback-legacy-notice" id="feedback-legacy-notice" hidden><p id="feedback-settings-version"></p><button id="feedback-upgrade-v2" type="button" hidden>Use current feedback settings</button></div>${displayModes}${feedbackAppearanceMarkup()}`, true)}
-      ${settingsPanel("colors", colorMapMarkup())}
-      ${settingsPanel("advanced", feedbackAdvancedMarkup())}
+      ${settingsPanel("advanced", feedbackAdvancedMarkup(colorMapMarkup()))}
     </div>
   </div>`;
 }
