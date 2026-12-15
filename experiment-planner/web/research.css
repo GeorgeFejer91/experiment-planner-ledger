@@ -4037,6 +4037,14 @@ dialog::backdrop {
 
 #setup-panel-feedback .preview-quick-appearance .color-row label { grid-column: 1 / -1; }
 
+#setup-panel-feedback [data-appearance-renderer] > summary[aria-disabled="true"],
+#setup-panel-feedback .color-row:has(> input:disabled) label {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+#setup-panel-feedback .color-row > input[type="color"]:disabled { filter: grayscale(1); }
+
 :is(#setup-panel-feedback, #setup-panel-input) .preview-segmented-control {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

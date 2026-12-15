@@ -1337,11 +1337,25 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     query("#feedback-legacy-notice").hidden = !legacy;
     const labelInput = query("#preview-color-label");
     if (labelInput instanceof HTMLInputElement) labelInput.disabled = legacy;
-    for (const control of root.querySelectorAll('input,button[data-feedback-preview-mode],button[data-response-preview-mode],button[data-color-reset="grid"]')) {
-      if (control instanceof HTMLInputElement && !isFeedbackBehaviorControl(control)) continue;
+    for (const control of root.querySelectorAll('input,button[data-feedback-preview-mode],button[data-response-preview-mode]')) {
+      if (control instanceof HTMLInputElement && (!isFeedbackBehaviorControl(control) || control.closest("[data-color-row]"))) continue;
       if (!(control instanceof HTMLInputElement) && !(control instanceof HTMLButtonElement)) continue;
       if (legacy) control.disabled = true;
       else if (!["preview-tile-count", "preview-tile-columns", "preview-tile-rows", "preview-halo-steepness"].includes(control.id)) control.disabled = false;
+    }
+    const restrictAppearance = !legacy && ["flubber", "grid"].includes(feedbackPreviewMode);
+    for (const group of root.querySelectorAll("[data-appearance-renderer]")) {
+      const inactive = restrictAppearance && group.dataset.appearanceRenderer !== feedbackPreviewMode;
+      if (group instanceof HTMLDetailsElement) {
+        const summary = group.querySelector("summary");
+        summary.setAttribute("aria-disabled", String(inactive));
+        summary.tabIndex = inactive ? -1 : 0;
+        if (inactive) group.open = false;
+        group.querySelector(".disclosure-content").inert = inactive;
+      } else {
+        const disabled = inactive || (legacy && group.dataset.colorRow === "grid");
+        for (const control of group.querySelectorAll("input, button")) control.disabled = disabled;
+      }
     }
     for (const id of ["visual-grid-visible", "visual-flubber-visible", "visual-size", "visual-position-x", "visual-position-y", "visual-lock-position"]) {
       const control = query(`#${id}`);
@@ -5622,8 +5636,13 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   const authoredMutation = operation => (...args) => { markPlannerEdit(); return operation(...args); };
 
   root.addEventListener("click", (event) => {
-    const target = event.target instanceof Element ? event.target.closest("button") : null;
-    if (!(target instanceof HTMLButtonElement)) return;
+    if (!(event.target instanceof Element)) return;
+    if (event.target.closest('details[data-appearance-renderer] > summary[aria-disabled="true"]')) {
+      event.preventDefault();
+      return;
+    }
+    const target = event.target.closest("button");
+    if (!(target instanceof HTMLButtonElement) || target.disabled) return;
     if (target.id === "preview-flubber-release") {
       if (feedbackSettingsVersion === 1) return;
       const changedRenderer = feedbackPreviewMode !== "flubber";

@@ -972,3 +972,24 @@ Evidence is under `.for-ai-local/feedback-colors-disclosure/`.
 Classic `b1e09d6` still requires compact JSON. The Ledger and Runner changes
 are local on `codex/grid-zero-axes` and `codex/mp4-chrome-qualification`.
 Evidence is under `.for-ai-local/recipe-json-format/` in each repo.
+
+## Appearance by feedback type — 2026-12-15
+
+- [x] Visual Feedback disables the other renderer's Appearance disclosure
+  and color inputs, including hex entry and Reset. Changing renderer
+  closes the inactive disclosure and retains both renderers' values.
+- [x] Frozen dependency install, SurveyJS checks, both frontend builds
+  and all 1,141 Node tests passed. Chrome passed 30 rendered states from
+  320 × 480 to 1480 × 960, including pointer and keyboard activation,
+  disabled-state accessibility, color edits, and restored v1 and v3
+  settings. The narrow browser layout scales some expanded groups by the
+  same amounts as the source baseline.
+- [x] Built the locked Windows x64 NSIS installer from source tree `0d59366`
+  based on `29491f3`. Setup exited 0 and its SHA-256 begins
+  `FA51ACA2AD38DD3E`. Installed `0.4.0-alpha.1` matched the built executable
+  apart from the three-byte NSIS marker. Both Windows WebViews passed 18
+  rendered states from 900 × 640 to 1480 × 960. Bundled FFmpeg and ffprobe
+  probed a synthetic MP4 and converted a WebM with a clean PATH. The normal
+  installed launch responded and remains open on Visual Feedback.
+
+Evidence is under `.for-ai-local/feedback-mode-appearance/`.

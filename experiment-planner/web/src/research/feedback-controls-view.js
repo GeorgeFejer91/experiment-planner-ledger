@@ -20,12 +20,12 @@ export const COLOR_FIELDS = Object.freeze([
   Object.freeze({ id: "down", label: "Low arousal anchor", axisLabel: "Low arousal", value: DEFAULT_COLORS.down }),
   Object.freeze({ id: "left", label: "Negative valence anchor", axisLabel: "Negative valence", value: DEFAULT_COLORS.left }),
   Object.freeze({ id: "right", label: "Positive valence anchor", axisLabel: "Positive valence", value: DEFAULT_COLORS.right }),
-  Object.freeze({ id: "idle", label: "Idle color", value: DEFAULT_COLORS.idle }),
-  Object.freeze({ id: "outline", label: "Outline color", value: DEFAULT_COLORS.outline }),
-  Object.freeze({ id: "halo", label: "Halo color", value: DEFAULT_COLORS.halo }),
-  Object.freeze({ id: "cursor", label: "Cursor color", value: DEFAULT_COLORS.cursor }),
+  Object.freeze({ id: "idle", label: "Idle color", value: DEFAULT_COLORS.idle, renderer: "flubber" }),
+  Object.freeze({ id: "outline", label: "Outline color", value: DEFAULT_COLORS.outline, renderer: "flubber" }),
+  Object.freeze({ id: "halo", label: "Halo color", value: DEFAULT_COLORS.halo, renderer: "flubber" }),
+  Object.freeze({ id: "cursor", label: "Cursor color", value: DEFAULT_COLORS.cursor, renderer: "grid" }),
 ]);
-export const GRID_COLOR_FIELD = Object.freeze({ id: "grid", label: "Grid color", value: DEFAULT_GRID_COLOR });
+export const GRID_COLOR_FIELD = Object.freeze({ id: "grid", label: "Grid color", value: DEFAULT_GRID_COLOR, renderer: "grid" });
 
 export function describeInputToken(token) {
   if (token.kind === "keyboard") return token.code;
@@ -85,10 +85,10 @@ export function feedbackInputMarkup() {
 }
 
 function colorRows() {
-  return [...COLOR_FIELDS, GRID_COLOR_FIELD].map(({ id, label, value, axisLabel }) => axisLabel ? `
+  return [...COLOR_FIELDS, GRID_COLOR_FIELD].map(({ id, label, value, axisLabel, renderer }) => axisLabel ? `
     <input id="color-${id}" type="hidden" value="${value}">
     <input id="color-${id}-hex" type="hidden" value="${value}">` : `
-    <div class="color-row" data-color-row="${id}">
+    <div class="color-row" data-color-row="${id}" data-appearance-renderer="${renderer}">
       <label for="color-${id}">${label}</label>
       <input id="color-${id}" type="color" value="${value}" aria-label="${label} color wheel">
       <input id="color-${id}-hex" value="${value}" minlength="7" maxlength="7" pattern="#[0-9A-Fa-f]{6}" required spellcheck="false" aria-label="${label} hexadecimal value">
@@ -121,7 +121,7 @@ export function feedbackAppearanceMarkup() {
           <label class="check-field"><input id="visual-hide-feedback" type="checkbox"><span><strong>Hide Visual Feedback</strong><br><span class="field-help">Acquisition continues while Grid and Flubber are hidden.</span></span></label>
           <label class="field"><span>Transparency</span><div class="range-field"><input id="visual-transparency" type="range" min="0" max="100" step="1" value="${DEFAULT_SETTINGS.visual.transparency * 100}"><output for="visual-transparency">${DEFAULT_SETTINGS.visual.transparency * 100}%</output></div></label>
         </div>
-        <details class="inner-disclosure preview-flubber-settings" open>
+        <details class="inner-disclosure preview-flubber-settings" data-appearance-renderer="flubber" open>
           <summary>Flubber settings</summary>
           <div class="disclosure-content field-grid">
             <div class="preview-flubber-control-pair">
@@ -138,7 +138,7 @@ export function feedbackAppearanceMarkup() {
             </div>
           </div>
         </details>
-        <details class="inner-disclosure">
+        <details class="inner-disclosure" data-appearance-renderer="grid">
           <summary>Affect Grid settings</summary>
           <div class="disclosure-content field-grid">
             <label class="field"><span>Grid Line Thickness</span><div class="range-field"><input id="grid-line-thickness" type="range" min="0.25" max="20" step="0.25" value="${DEFAULT_SETTINGS.visual.grid.lineThickness}"><output for="grid-line-thickness">${DEFAULT_SETTINGS.visual.grid.lineThickness.toFixed(2)}</output></div></label>
