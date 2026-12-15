@@ -917,3 +917,25 @@ commit is local on `codex/grid-zero-axes`.
   it running.
 
 Evidence is under `.for-ai-local/stimulus-order-status/`.
+
+## Colors under Flubber–Affect Mapping — 2026-12-15
+
+- [x] Replaced the Visual Feedback Colors tab with a collapsed Colors
+  disclosure after the Flubber–Affect Mapping controls in Advanced settings.
+  The disclosure contains the 2D affect map and directional color editors.
+- [x] All 1,141 Node tests, the SurveyJS checks, and both frontend builds
+  passed. Chrome checked 20 layouts from 320 × 480 to 1480 × 960 CSS pixels,
+  including a long custom label, simulated 200% zoom, and increased text
+  spacing. Short layouts paginated the expanded controls at full text size.
+- [x] The rebuilt Windows WebView passed 11 states from 900 × 640 to
+  1480 × 960. Both targets passed Pretext and overflow checks, keyboard
+  expansion and collapse, color edits, and color-dialog focus restoration.
+- [x] Installed Windows x64 NSIS from `fafbbbe` with source tree `db93999`,
+  committed as `6939871` on `codex/grid-zero-axes`. Setup exited 0 and its
+  SHA-256 begins `DA20B8F91E99C032`. The installed `0.4.0-alpha.1` executable
+  matched the build apart from Tauri's three-byte NSIS marker. The installed
+  WebView passed the same 11 checks. The bundled media tools probed a
+  synthetic MP4 and converted a WebM with a clean PATH. The normal Planner
+  launch responded and stayed open with Colors expanded and the map visible.
+
+Evidence is under `.for-ai-local/feedback-colors-disclosure/`.
