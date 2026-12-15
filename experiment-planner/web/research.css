@@ -1208,6 +1208,11 @@ legend {
   text-align: center;
 }
 
+.field:has(> #planner-presentation-target),
+#planner-target-status + .package-finalization {
+  margin-block-start: 1rem;
+}
+
 .package-finalization {
   display: flex;
   flex-wrap: wrap;
