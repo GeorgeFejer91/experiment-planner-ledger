@@ -21,8 +21,8 @@ export const COLOR_FIELDS = Object.freeze([
   Object.freeze({ id: "left", label: "Negative valence anchor", axisLabel: "Negative valence", value: DEFAULT_COLORS.left }),
   Object.freeze({ id: "right", label: "Positive valence anchor", axisLabel: "Positive valence", value: DEFAULT_COLORS.right }),
   Object.freeze({ id: "idle", label: "Idle color", value: DEFAULT_COLORS.idle, renderer: "flubber" }),
-  Object.freeze({ id: "outline", label: "Outline color", value: DEFAULT_COLORS.outline, renderer: "flubber" }),
   Object.freeze({ id: "halo", label: "Halo color", value: DEFAULT_COLORS.halo, renderer: "flubber" }),
+  Object.freeze({ id: "outline", label: "Outline color", value: DEFAULT_COLORS.outline }),
   Object.freeze({ id: "cursor", label: "Cursor color", value: DEFAULT_COLORS.cursor, renderer: "grid" }),
 ]);
 export const GRID_COLOR_FIELD = Object.freeze({ id: "grid", label: "Grid color", value: DEFAULT_GRID_COLOR, renderer: "grid" });
@@ -88,7 +88,7 @@ function colorRows() {
   return [...COLOR_FIELDS, GRID_COLOR_FIELD].map(({ id, label, value, axisLabel, renderer }) => axisLabel ? `
     <input id="color-${id}" type="hidden" value="${value}">
     <input id="color-${id}-hex" type="hidden" value="${value}">` : `
-    <div class="color-row" data-color-row="${id}" data-appearance-renderer="${renderer}">
+    <div class="color-row" data-color-row="${id}"${renderer ? ` data-appearance-renderer="${renderer}"` : ""}>
       <label for="color-${id}">${label}</label>
       <input id="color-${id}" type="color" value="${value}" aria-label="${label} color wheel">
       <input id="color-${id}-hex" value="${value}" minlength="7" maxlength="7" pattern="#[0-9A-Fa-f]{6}" required spellcheck="false" aria-label="${label} hexadecimal value">

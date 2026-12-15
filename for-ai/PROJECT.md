@@ -993,3 +993,22 @@ Evidence is under `.for-ai-local/recipe-json-format/` in each repo.
   installed launch responded and remains open on Visual Feedback.
 
 Evidence is under `.for-ai-local/feedback-mode-appearance/`.
+
+## Shared Outline color — 2026-12-15
+
+- [x] Outline color is available in both visual feedback modes. In Other
+  colors, Halo color now follows Idle color and precedes Outline color.
+- [x] All 1,141 Node tests, SurveyJS checks and both frontend builds passed.
+  Chrome passed 30 visual checks from 320 × 480 to 1480 × 960. Editing
+  Outline color updated the Affect Grid preview, carried over to Flubber
+  and reset successfully in Affect Grid. A restored Grid recipe kept its
+  custom Outline color editable.
+- [x] Built the locked Windows x64 NSIS installer from source tree `95ff1c5`
+  based on `17e2c63`. Setup exited 0 and its SHA-256 begins
+  `8E3EDB23210C21FF`. Installed `0.4.0-alpha.1` matched the built executable
+  apart from the three-byte NSIS marker. Both Windows WebViews passed 18
+  rendered states from 900 × 640 to 1480 × 960. Bundled FFmpeg and ffprobe
+  passed the clean-PATH probe and conversion checks. The normal app remains
+  open on Visual Feedback with Other colors expanded in the new order.
+
+Evidence is under `.for-ai-local/feedback-shared-outline/`.
