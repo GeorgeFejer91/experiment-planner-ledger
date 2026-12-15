@@ -244,7 +244,10 @@ color editors. It sits immediately before Saturation, the last disclosure
 in Flubber–Affect Mapping. At short window heights, the expanded Color
 controls can continue on the next sheet page.
 Editing either Input Controls tab requires confirming that
-layer again before a new final JSON can be saved. Keep both tab rows and the
+layer again before a new final JSON can be saved. Once confirmed, Screen &
+Layout keeps its checkmark through edits in Input Controls and Visual Feedback.
+The fit preview and final recipe validation still use the current feedback
+bounds. Keep both tab rows and the
 preview actions available across pages, measure bounded labels with the shared
 Pretext fitter, and page complete groups when space is tight. Preserve the full
 labels and help text.

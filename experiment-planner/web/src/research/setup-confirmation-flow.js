@@ -31,7 +31,8 @@ export function createSetupConfirmationFlow({ acceptContribution, readAcceptance
     return Object.freeze(CONFIRMABLE_SECTIONS.map((id) => {
       const segment = SETUP_CONFIRMATION_SEGMENTS[id];
       const entry = review.entries.find((item) => item.segment === segment);
-      const status = id === "input" ? inputStatus() : entry?.status ?? "missing";
+      const status = id === "input" ? inputStatus()
+        : id === "layout" && review.layoutConfirmed ? "accepted" : entry?.status ?? "missing";
       return Object.freeze({ id, segment, status, confirmed: complete(status),
         busy: pendingSectionId === id,
         error: complete(status) ? null : errors.get(id) ?? null });

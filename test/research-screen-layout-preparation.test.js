@@ -15,7 +15,8 @@ function harness() {
   let p1 = 31, p5 = 9, pause = null;
   const changes = [];
   const state = createScreenLayoutState({
-    resolve: d => ({ ...resolveScreenLayoutDraft(d), dependencyRevisions: [{ segment: "P1", revision: p1 }, { segment: "P5", revision: p5 }], dependencyIdentity: { p1, p5 } }),
+    resolve: d => ({ ...resolveScreenLayoutDraft(d), dependencyRevisions: [{ segment: "P1", revision: p1 }, { segment: "P5", revision: p5 }],
+      dependencyIdentity: { p1 }, feedbackIdentity: { p5 } }),
     prepareDraft: async d => { if (pause) await pause; return desktopLayoutProfileFromDraft(d, fixture.media, "largest-oriented-area"); },
     validateContribution: async p => { if (pause) await pause; return validateDesktopLayoutProfileV1(p); },
     onChange: s => changes.push(s),
@@ -24,7 +25,7 @@ function harness() {
   return { state, changes, delay: promise => { pause = promise; }, changeP1() { p1 += 1; state.refreshDependencies(); }, changeP5() { p5 += 1; state.refreshDependencies(); } };
 }
 
-test("preparation yields one detached contribution, no-op refresh preserves it, edits and both owners withdraw it", async () => {
+test("preparation yields detached layout, which follows feedback revisions and expires on layout or catalogue edits", async () => {
   const h = harness(); assert.equal(h.state.getSnapshot().pending, true);
   const prepared = await h.state.prepareContribution(); assert.equal(prepared.pending, false);
   assert.deepEqual(prepared.contribution, profile()); assert.equal(prepared.enabled, true);
@@ -33,7 +34,10 @@ test("preparation yields one detached contribution, no-op refresh preserves it, 
   const before = h.state.getSnapshot(); h.state.refreshDependencies(); assert.deepEqual(h.state.getSnapshot(), before);
   h.state.replaceDraft({ ...h.state.draft, feedbackX: h.state.draft.feedbackX + 1 }); assert.equal(h.state.getSnapshot().pending, true);
   await h.state.prepareContribution(); h.changeP1(); assert.equal(h.state.getSnapshot().contribution, null);
-  await h.state.prepareContribution(); h.changeP5(); assert.equal(h.state.getSnapshot().contribution, null);
+  const beforeFeedbackEdit = await h.state.prepareContribution();
+  h.changeP5();
+  assert.deepEqual(h.state.getSnapshot().contribution, beforeFeedbackEdit.contribution);
+  assert.deepEqual(h.state.getSnapshot().dependencyRevisions, [{ segment: "P1", revision: 32 }, { segment: "P5", revision: 10 }]);
 });
 
 test("slow preparation is fenced by edits, dependencies, cancellation, newer requests and teardown", async () => {

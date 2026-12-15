@@ -53,7 +53,9 @@ function normalizeDraftDocument(document) {
 
 export const validateScreenLayoutContribution = validateDesktopLayoutContribution;
 
-const layoutDependencyKey = projection => canonicalJson([projection.dependencyIdentity ?? null, projection.dependencyRevisions ?? []]);
+const layoutDependencyKey = projection => canonicalJson([
+  projection.dependencyIdentity ?? null, projection.feedbackIdentity ?? null, projection.dependencyRevisions ?? [],
+]);
 
 /** P4 alone owns draft revisions. Dependency receipts are derived, never restored. */
 export function createScreenLayoutState({ resolve = resolveScreenLayoutDraft, onChange = () => {},

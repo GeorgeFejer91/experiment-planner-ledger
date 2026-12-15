@@ -123,7 +123,8 @@ export function createScreenLayoutDependencyBinding({ getCatalogueSnapshot, proj
       let result = resolveScreenLayoutDraft(draft);
       result.inputKind = "live";
       result.dependencyRevisions = [];
-      result.dependencyIdentity = { catalogue: null, catalogueValidation: catalogueIssue?.code ?? "checked", feedback: null };
+      result.dependencyIdentity = { catalogue: null, catalogueValidation: catalogueIssue?.code ?? "checked" };
+      result.feedbackIdentity = null;
       let availableMedia = [];
       try {
         const current = readCatalogue();
@@ -168,8 +169,8 @@ export function createScreenLayoutDependencyBinding({ getCatalogueSnapshot, proj
           // Size belongs to P4, so a size edit may change resolved extent without revising P5.
           const checkedFeedback = checkRevision(source, previousFeedback, e.configurationKey);
           if (observe) previousFeedback = checkedFeedback;
-          // P4 checks the painted bounds at its own viewport size.
-          result.dependencyIdentity.feedback = { algorithmVersion: e.algorithmVersion,
+          // Bind in-flight validation to the painted bounds at P4's viewport size.
+          result.feedbackIdentity = { algorithmVersion: e.algorithmVersion,
             overlaySideCssPx: e.overlaySideCssPx, halfExtentCssPx: e.halfExtentCssPx };
           ownedEnvelope = e;
           if (result.geometry) {

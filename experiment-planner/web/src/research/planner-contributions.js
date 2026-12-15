@@ -234,8 +234,7 @@ export function createPlannerContributionRegistry({ onChange = () => {} } = {}) 
         const current = snapshots.find((entry) => entry.segment === dependency);
         return !current || identityOf(current) !== identity;
       };
-      // P4 can follow a newer P5 snapshot while its owner confirms identical bounds.
-      // A revision mismatch still blocks reads until P4 observes the feedback change.
+      // P4 confirmation follows the authored layout and catalogue. P5 still gates export readiness.
       if (sameOwner && receipt.layoutConfirmationRevision != null
         && receipt.layoutConfirmationRevision === receipt.owner.getLayoutConfirmationRevision()
         && !receipt.dependencies.some(dependency => dependency[0] !== "P5" && dependencyChanged(dependency))) continue;
@@ -256,6 +255,8 @@ export function createPlannerContributionRegistry({ onChange = () => {} } = {}) 
     const required = requiredIds(requiredSegments);
     const current = read({ format: "contributions" });
     const issues = [...current.issues];
+    const layoutReceipt = accepted.get("P4");
+    const layoutConfirmed = Boolean(layoutReceipt && !layoutReceipt.stale);
     const entries = PLANNER_SEGMENTS.filter((segment) => required.includes(segment) || owners.has(segment)).map((segment) => {
       const snapshot = current.snapshots.find((entry) => entry.segment === segment);
       const receipt = accepted.get(segment);
@@ -264,12 +265,14 @@ export function createPlannerContributionRegistry({ onChange = () => {} } = {}) 
       else if (receipt?.stale) status = "stale";
       else if (receipt) status = snapshot.enabled ? "accepted" : "excluded";
       if (required.includes(segment) && snapshot?.enabled === false) status = "invalid";
-      if (status !== "accepted" && status !== "excluded") issues.push({ segment, code: `acceptance-${status}`, message: `${segment}: ${status === "missing" ? "confirm its validated contribution" : "review and confirm its current contribution"} before saving.` });
+      if (status !== "accepted" && status !== "excluded" && !(segment === "P4" && layoutConfirmed)) {
+        issues.push({ segment, code: `acceptance-${status}`, message: `${segment}: ${status === "missing" ? "confirm its validated contribution" : "review and confirm its current contribution"} before saving.` });
+      }
       return { segment, status, revision: snapshot?.revision ?? null, acceptedRevision: receipt?.snapshot.revision ?? null };
     });
     const snapshots = entries.filter(({ status }) => status === "accepted")
       .map(({ segment }) => structuredClone(current.snapshots.find(entry => entry.segment === segment)));
-    return Object.freeze({ entries, snapshots, issues, fingerprint: canonicalJson({ entries, snapshots, issues }) });
+    return Object.freeze({ entries, snapshots, issues, layoutConfirmed, fingerprint: canonicalJson({ entries, snapshots, issues, layoutConfirmed }) });
   }
   function validationContext(current, snapshot, selectedTarget) {
     const dependencies = {};
