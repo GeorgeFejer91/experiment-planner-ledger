@@ -148,7 +148,7 @@ export function feedbackAppearanceMarkup() {
           </div>
         </details>
         <details class="inner-disclosure">
-          <summary>Other colors</summary>
+          <summary>Colors</summary>
           <div class="disclosure-content">
             <p class="field-help">Edit the four directional colors on the 2D affect map.</p>
             <div class="color-list">${colorRows()}</div>
@@ -160,6 +160,7 @@ export function feedbackAppearanceMarkup() {
 }
 
 export function feedbackAdvancedMarkup(colorMap) {
+  const saturation = MAPPING_FIELDS.find(({ id }) => id === "saturation");
   return `
       <section id="preview-advanced-settings" class="preview-advanced-settings" aria-label="Advanced settings" data-ledger-page-spread>
           <details class="inner-disclosure">
@@ -180,11 +181,12 @@ export function feedbackAdvancedMarkup(colorMap) {
             <div><h3 id="preview-mapping-title" class="mapping-title">Flubber–Affect Mapping</h3>
             <p class="field-help">x-axis and y-axis normalize from [−1, 1], radius from [0, 1], and angle from [0°, 360°). Neutral angle is zero. Reverse changes t to 1−t before interpolation.</p>
             <p class="field-help">Animation frequency is separate from the acquisition sampling rate.</p></div>
-            ${MAPPING_FIELDS.map(mappingDisclosure).join("")}
+            ${MAPPING_FIELDS.filter(mapping => mapping !== saturation).map(mappingDisclosure).join("")}
             <details class="inner-disclosure" id="preview-colors" data-ledger-page-spread>
-              <summary>Colors</summary>
+              <summary>Color</summary>
               <div class="disclosure-content" data-ledger-page-spread>${colorMap}</div>
             </details>
+            ${mappingDisclosure(saturation)}
           </section>
       </section>`;
 }

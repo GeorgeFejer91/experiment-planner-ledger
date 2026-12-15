@@ -1012,3 +1012,25 @@ Evidence is under `.for-ai-local/feedback-mode-appearance/`.
   open on Visual Feedback with Other colors expanded in the new order.
 
 Evidence is under `.for-ai-local/feedback-shared-outline/`.
+
+## Color disclosures — 2026-12-15
+
+- [x] Appearance labels its color list Colors. Advanced settings labels
+  the affect-map disclosure Color and places it immediately before
+  Saturation, the last control group in Flubber–Affect Mapping.
+- [x] All 1,141 Node tests, SurveyJS checks and both frontend builds passed.
+  Chrome passed 30 visual checks from 320 × 480 to 1480 × 960, including
+  keyboard expansion of both disclosures, resizing, color-dialog focus,
+  and pagination with Color and Saturation expanded. Compact browser
+  scaling matched the prior build.
+- [x] Built the locked Windows x64 NSIS installer from source tree `07b9c31`
+  based on `4a84eb1`. Setup exited 0 and its SHA-256 begins
+  `4597A7BB6CEE43EF`. Installed `0.4.0-alpha.1` matched the built executable
+  apart from the three-byte NSIS marker. Both Windows WebViews passed 17
+  rendered states from 900 × 640 to 1480 × 960. The first built WebView
+  run missed Color during page navigation. The rerun and installed checks
+  reached it and completed the matrix. Bundled FFmpeg and ffprobe passed
+  the clean-PATH probe and conversion checks. The normal app remains open
+  to Advanced settings after verifying the labels and order in both tabs.
+
+Evidence is under `.for-ai-local/feedback-color-order/`.

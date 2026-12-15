@@ -124,8 +124,8 @@ test("the affect map has four exact directional anchors and one complete color d
   assert.equal(countId(studioMarkup, "feedback-panel-colors"), 0);
   const mapping = between(studioMarkup, '<section aria-labelledby="preview-mapping-title"', '</section>\n      </section>');
   const colors = between(mapping, '<details class="inner-disclosure" id="preview-colors"', '</details>');
-  assert.match(colors, /^[^>]*data-ledger-page-spread>\s*<summary>Colors<\/summary>/u);
-  assert.ok(mapping.indexOf(colors) > mapping.indexOf('data-mapping="saturation"'));
+  assert.match(colors, /^[^>]*data-ledger-page-spread>\s*<summary>Color<\/summary>/u);
+  assert.match(mapping, /id="preview-colors"[\s\S]*?<\/details>\s*<details[^>]*data-mapping="saturation"[^>]*>[\s\S]*?<\/details>\s*$/u);
   assert.match(colors, /class="preview-affect-map"/u);
   const anchors = [...studioMarkup.matchAll(
     /<button\b[^>]*\bdata-color-anchor="([^"]+)"[^>]*>[\s\S]*?<\/button>/gu,
