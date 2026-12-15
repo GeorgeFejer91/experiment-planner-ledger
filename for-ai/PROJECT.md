@@ -1083,3 +1083,23 @@ Evidence is under `.for-ai-local/layout-confirmation-independent/`.
 
 Receipts are under `.for-ai-local/review-recipe-order/`. The product commit is
 local on `codex/grid-zero-axes`.
+
+## Review & Export spacing — 2026-12-15
+
+- [x] Added 1 rem before Presentation target and Recipe file. Both gaps measured
+  15 CSS pixels in the installed app at normal size. Chrome passed ten rendered
+  pages. The rebuilt and installed WebViews each passed four sizes from
+  760 × 520 to 1480 × 960 for fit, pagination and reading order. At 640 × 480,
+  both Windows builds show the full recipe copy, with 42 pixels of document
+  overflow at the footer. The previous installed version had the same overflow.
+- [x] Both frontend builds passed. The two-worker Node run passed 1,141 of
+  1,142 tests. The remaining Runner timing assertion passed in isolation.
+  The three CLI timing failures from the initial parallel run passed on retry.
+- [x] Installed the locked Windows x64 NSIS build from `0fdab2a`. Setup exited
+  0, and the installer SHA-256 begins `204E367AE4D90273`. Installed `0.4.0-alpha.1`
+  matched the build apart from the three-byte NSIS marker. Bundled tools passed
+  the clean-PATH probe and conversion checks. The normal app is responsive and
+  remains open to Review & Export.
+
+Receipts are under `.for-ai-local/review-recipe-spacing/`. The spacing commit is
+local on `codex/grid-zero-axes`.
