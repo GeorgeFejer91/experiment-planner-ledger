@@ -20,6 +20,15 @@ content, and R1 owns Runner intake/evidence seams. This compatibility map
 records supported generations and consumer gaps rather than duplicating the
 full amendment text.
 
+Ledger indents freshly authored version 6 manifests with two spaces. Ledger
+and the updated desktop Runner accept compact and indented version 6 manifests,
+including LF or CRLF line endings. JSON whitespace outside strings is ignored
+when checking the canonical tokens. Content edits still require authoring and
+validation in Planner. Integrity hashes bind canonical content, and save
+receipts and Runner history identify the exact file bytes. Reformatting a file
+therefore changes its file identity. Older recipe generations and unchanged
+copies retain their existing formats.
+
 File-size policy follows the [product authority](https://github.com/GeorgeFejer91/affect-tracker-research/blob/25a429024ace0074119c2a44fb4e661670f0e84d/for-ai/10-PRODUCT.md):
 arbitrary whole-file ceilings are no longer requirements. Historical implemented
 limits do not instruct agents to retain or reinstate them.
