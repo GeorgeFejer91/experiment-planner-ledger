@@ -1034,3 +1034,32 @@ Evidence is under `.for-ai-local/feedback-shared-outline/`.
   to Advanced settings after verifying the labels and order in both tabs.
 
 Evidence is under `.for-ai-local/feedback-color-order/`.
+
+## Screen & Layout confirmation across later ledgers — 2026-12-15
+
+- [x] Screen & Layout retains its explicit confirmation across Input Controls
+  and Visual Feedback edits, including changes to painted bounds. An invalid
+  feedback draft still blocks export. Screen & Layout and catalogue edits
+  continue to require layout confirmation.
+- [x] Reproduced the previous behavior with the regression test. All 1,141
+  Node tests, SurveyJS checks, both frontend builds and 79 Chrome recipe codec
+  assertions passed. Chrome saved and reopened a two-video synthetic recipe
+  with WASD and hidden feedback using the original layout confirmation.
+- [x] Inspected 15 Chrome states from 320 × 480 to 1480 × 960 and 13 rebuilt
+  WebView states from 900 × 640 to 1480 × 960. Pretext fit, open disclosures
+  and page overflow passed. The checkmark persisted through Response edits,
+  renderer changes and hidden feedback. Editing a layout field cleared it.
+- [x] Installed the locked Windows x64 NSIS build matching product commit
+  `a3492f0` and source tree `59f9090`. Setup exited 0 and its SHA-256 begins
+  `3C14768F3F399BA2`. Installed `0.4.0-alpha.1` matched the executable apart
+  from the three-byte NSIS marker. After initial automation retries, the
+  installed flow passed with two synthetic MP4s selected through the native
+  workspace picker. It retained the checkmark, enabled saving after later
+  confirmations and cleared the checkmark for a direct layout edit. All 13
+  installed WebView states passed visual and geometry checks at 900 × 640,
+  1280 × 800 and 1480 × 960.
+- [x] Bundled FFmpeg and ffprobe probed an MP4 and converted a WebM with a
+  clean PATH. Normal launch is responsive with all six ledgers and remains
+  open. The product commit is local on `codex/grid-zero-axes`.
+
+Evidence is under `.for-ai-local/layout-confirmation-independent/`.
