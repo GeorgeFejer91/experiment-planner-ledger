@@ -893,3 +893,27 @@ commit is local on `codex/grid-zero-axes`.
 
 Evidence is under `.for-ai-local/affect-grid-color/`. The product
 commit is local on `codex/grid-zero-axes`.
+
+## Stimulus Presentation Order readiness — 2026-12-15
+
+- [x] Reproduced the Windows bug after confirming Workspace & Libraries.
+  The table accepted edits while its status still asked for confirmation.
+  The status now follows the verified catalogue and names Workspace &
+  Libraries when verification is needed. Product commit `c91ec5e` is local
+  on `codex/grid-zero-axes`.
+- [x] All 1,141 Node tests, the SurveyJS checks, and both frontend builds
+  passed. Inspected 13 Chrome layouts from 320 × 480 to 1480 × 960 and
+  seven layouts each for the rebuilt and installed WebViews at 900 × 640,
+  1280 × 800, and 1480 × 960. Pretext fit, pagination and overflow passed.
+  Space activated the workspace link. Each target verified two fixture
+  videos, showed their count, and accepted an edited presentation order.
+- [x] Installed the locked Windows x64 NSIS build for `c91ec5e`. Setup
+  exited 0 and its SHA-256 begins `72EA0226D273C096`. The installed
+  `0.4.0-alpha.1` executable matched the release apart from Tauri's
+  three-byte NSIS marker. Verified the installed bytes with real synthetic
+  MP4s in an isolated Planner workspace. Bundled tools probed a synthetic
+  MP4 and converted a WebM with a clean PATH. Relaunched the normal installed
+  Planner, verified all six layers through Windows UI Automation, and left
+  it running.
+
+Evidence is under `.for-ai-local/stimulus-order-status/`.
