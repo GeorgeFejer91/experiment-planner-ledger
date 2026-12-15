@@ -23,8 +23,14 @@ export function createStimulusOrderEditor({ root, operate, onChange = () => {}, 
   let unresolvedP1Revision = null;
   let destroyed = false, authoringPublicationPending = false;
   const host = root.querySelector("#stimulus-order-editor"), status = root.querySelector("#stimulus-order-status"), versions = root.querySelector("#stimulus-order-versions");
+  const workspacePrerequisite = "Confirm Workspace & Libraries to verify the videos.";
+  const setStatus = (message, state) => {
+    if (!status) return;
+    if (status.textContent !== message) status.textContent = message;
+    status.dataset.state = state;
+  };
   const report = (message, failed = false) => {
-    if (status) { status.textContent = message; status.dataset.state = failed ? "error" : "ready"; }
+    setStatus(message, failed ? "error" : "ready");
     announce(message);
   };
   const notify = () => { onChange(); root.researchUi?.plannerContributionChanged?.("P3"); };
@@ -309,6 +315,7 @@ export function createStimulusOrderEditor({ root, operate, onChange = () => {}, 
   };
   host?.addEventListener("input", onInput); host?.addEventListener("change", onEdit); host?.addEventListener("paste", onPaste); host?.addEventListener("click", onClick);
   versions?.addEventListener?.("click", onClick); render();
+  setStatus(workspacePrerequisite, "warning");
   return {
     confirm, confirmLibrary, adopt, prepareContribution, prepareConfirmation,
     // Command adapters project the existing owner draft. No second state store
@@ -342,7 +349,7 @@ export function createStimulusOrderEditor({ root, operate, onChange = () => {}, 
       if (!authoringPublicationPending || destroyed) return;
       authoringPublicationPending = false;
       render(); notify();
-      try { validateVariantDraft(draft); if (library) validatePending(); else report("Confirm the video library in Segment 1 before confirming this table."); }
+      try { validateVariantDraft(draft); if (library) validatePending(); else report(workspacePrerequisite); }
       catch (error) { report(error.message, true); }
     },
     async restore(document, receipt) {
@@ -406,7 +413,7 @@ export function createStimulusOrderEditor({ root, operate, onChange = () => {}, 
           projected = true;
           if (destroyed || generation !== nextGeneration) return;
           render(); notify();
-          report("Variant table reopened. Confirm the video library in Segment 1 before confirming this table.");
+          report(`Variant table reopened. ${workspacePrerequisite}`);
         },
       };
     },
@@ -438,13 +445,19 @@ export function createStimulusOrderEditor({ root, operate, onChange = () => {}, 
       const operation = ++catalogueOperation;
       producerRevision = source.revision; unresolvedP1Revision = source.revision;
       producerIdentity = identity; catalogueExpected = true; catalogue = null; changed(); render();
-      if (!source.enabled || source.pending || source.contribution === null) return snapshot();
+      if (!source.enabled || source.pending || source.contribution === null) {
+        setStatus(workspacePrerequisite, "warning");
+        return snapshot();
+      }
       try {
         const projection = await projectVariantCatalogue(source);
         if (operation !== catalogueOperation) return snapshot();
         checkCatalogue(projection);
         catalogue = projection; lastCatalogue = projection; unresolvedP1Revision = null; library = projection.library; colors = videoColorMap(library);
-        changed(); render(); return snapshot();
+        changed(); render();
+        const count = library.videos.length;
+        setStatus(`${count} video${count === 1 ? "" : "s"} available.`, "ready");
+        return snapshot();
       } catch (error) { if (operation === catalogueOperation) report(error.message, true); throw error; }
     },
     getSnapshot: snapshot,
@@ -474,10 +487,15 @@ export function createStimulusOrderEditor({ root, operate, onChange = () => {}, 
           projected = true;
           if (destroyed || generation !== nextGeneration) return;
           render(); notify();
+          setStatus(workspacePrerequisite, "warning");
         },
       });
     },
-    reset() { installReset(createVariantDraft(), generation + 1); render(); notify(); },
+    reset() {
+      installReset(createVariantDraft(), generation + 1);
+      render(); notify();
+      setStatus(workspacePrerequisite, "warning");
+    },
     get document() { return confirmed ? structuredClone(confirmed) : null; },
     get active() { return edited || Boolean(confirmed) || Boolean(legacy); },
     get pending() { return snapshot().pending; },

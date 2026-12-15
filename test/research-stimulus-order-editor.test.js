@@ -24,7 +24,7 @@ function fixture(operate) {
     querySelectorAll() { return []; },
   };
   const editor = createStimulusOrderEditor({ root, operate, onChange() { notifications++; }, announce() { announcements++; } });
-  return { editor, handlers, status, versions, get renders() { return renders; }, get markup() { return markup; },
+  return { editor, handlers, status, versions, host, get renders() { return renders; }, get markup() { return markup; },
     get notifications() { return notifications; }, get announcements() { return announcements; } };
 }
 function cell(value) {
@@ -383,6 +383,21 @@ const contentOptions = (revision = 41) => ({
   dependencies: { P1: unresolvedP1(revision) }, isCurrent: () => true,
 });
 
+test("the projected workspace library replaces the order prerequisite and reset restores it", async () => {
+  const ui = fixture(async () => { throw new Error("Projecting a library must not write."); });
+  await ui.editor.setCatalogueSource(unresolvedP1(contentFixture.initialSnapshot.revision - 1));
+  assert.equal(ui.host.hidden, true);
+  assert.match(ui.status.textContent, /Confirm Workspace & Libraries/);
+  await ui.editor.setCatalogueSource(contentFixture.initialSnapshot);
+  assert.equal(ui.host.hidden, false);
+  assert.equal(ui.status.dataset.state, "ready");
+  assert.equal(ui.status.textContent, "2 videos available.");
+
+  ui.editor.reset();
+  assert.equal(ui.host.hidden, true);
+  assert.match(ui.status.textContent, /Confirm Workspace & Libraries/);
+});
+
 test("saved table and ISIs reopen before media; editing survives exact rebind without extra writes", async () => {
   let writes = 0;
   const ui = fixture(async () => { writes++; throw new Error("Content restore must not write."); });
@@ -397,7 +412,9 @@ test("saved table and ISIs reopen before media; editing survives exact rebind wi
   ui.handlers.get("input")({ target: cell("ISI2") });
   await ui.editor.setCatalogueSource(unresolvedP1(42));
   assert.ok(ui.markup.includes('value="ISI2"'));
+  assert.match(ui.status.textContent, /Confirm Workspace & Libraries/);
   await ui.editor.setCatalogueSource({ ...contentFixture.initialSnapshot, revision: 43 });
+  assert.equal(ui.status.textContent, "2 videos available.");
   assert.equal(ui.editor.getSnapshot().pending, true, "media readiness alone cannot accept the edited table");
   const prepared = await ui.editor.prepareContribution();
   assert.equal(prepared.pending, false);
