@@ -1063,3 +1063,23 @@ Evidence is under `.for-ai-local/feedback-color-order/`.
   open. The product commit is local on `codex/grid-zero-axes`.
 
 Evidence is under `.for-ai-local/layout-confirmation-independent/`.
+
+## Recipe file placement in Review & Export — 2026-12-15
+
+- [x] Placed Recipe file, Edit recipe, the Experiment Runner note, and the
+  final JSON confirmation message below Presentation target and its help.
+  The order assertion fails on the previous markup and passes on both targets.
+- [x] All 1,142 Node tests, SurveyJS checks, and both frontend builds passed.
+  Inspected 10 Chrome screenshots from 320 × 480 to 1480 × 960 and three
+  screenshots each from the rebuilt and installed WebViews at 900 × 640,
+  1280 × 800, and 1480 × 960. Order, keyboard focus, Pretext fit, and overflow
+  checks passed, including browser reflow at 2× scale and with text spacing.
+- [x] Installed the locked Windows x64 NSIS build from `0a41a46`. Setup exited
+  0, and the installer SHA-256 begins `FBE0AE35638D487D`. Installed
+  `0.4.0-alpha.1` matched the verified executable apart from the three-byte
+  NSIS marker. Bundled tools passed the clean-PATH MP4 probe and WebM
+  conversion. Normal launch is responsive and remains open to Review & Export
+  with Recipe file below Presentation target.
+
+Receipts are under `.for-ai-local/review-recipe-order/`. The product commit is
+local on `codex/grid-zero-axes`.
