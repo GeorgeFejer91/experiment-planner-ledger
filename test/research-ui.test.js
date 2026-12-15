@@ -293,6 +293,11 @@ test("the desktop Ledger uses Secret Tunnel's transparent custom window silhouet
   }
 });
 
+test("Review puts the recipe file and save status after Presentation target", () => {
+  const markup = renderResearchUiMarkup("browser", "ledger");
+  assert.match(markup, /id="planner-presentation-target"[\s\S]*?id="planner-target-status"[\s\S]*?id="package-finalization-title"[\s\S]*?id="package-edit"[\s\S]*?id="package-save-status"/u);
+});
+
 test("Review's questionnaire dialog uses multilingual tables and hides backend documents", async () => {
   const source = await read("experiment-planner/web/src/research/app.js");
   const editor = await read("experiment-planner/web/src/research/questionnaire-editor.js");

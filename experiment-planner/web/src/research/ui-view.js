@@ -437,6 +437,8 @@ function reviewSection() {
         <button class="setup-section-confirm-button" data-confirm-section="questionnaires" type="button" aria-describedby="setup-confirmation-status-questionnaires">Confirm languages and questionnaires</button>
       </div>
     </dialog>
+    <label class="field"><span>Presentation target</span><select id="planner-presentation-target" aria-describedby="planner-target-status"><option value="">Choose presentation…</option>${PLANNER_TARGETS.map(({ id, label }) => `<option value="${id}">${label}</option>`).join("")}</select></label>
+    <p id="planner-target-status" class="field-help" role="status">Choose the intended presentation. XR execution requires a compatible future Runner.</p>
     <section class="package-finalization" aria-labelledby="package-finalization-title">
       <div><h3 id="package-finalization-title">Recipe file</h3><p>Includes questionnaires and settings. Keep videos in the project library.</p></div>
       <div class="button-row">
@@ -444,8 +446,6 @@ function reviewSection() {
       </div>
     </section>
     <p id="package-save-status" role="status" aria-live="polite">Review the design, then save its recipe.</p>
-    <label class="field"><span>Presentation target</span><select id="planner-presentation-target" aria-describedby="planner-target-status"><option value="">Choose presentation…</option>${PLANNER_TARGETS.map(({ id, label }) => `<option value="${id}">${label}</option>`).join("")}</select></label>
-    <p id="planner-target-status" class="field-help" role="status">Choose the intended presentation. XR execution requires a compatible future Runner.</p>
     <div data-review-xr-settings data-ledger-page-spread hidden>
       ${xrLayoutEditorMarkup()}
       <div data-review-xr-confirmation hidden>
