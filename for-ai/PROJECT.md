@@ -939,3 +939,36 @@ Evidence is under `.for-ai-local/stimulus-order-status/`.
   launch responded and stayed open with Colors expanded and the map visible.
 
 Evidence is under `.for-ai-local/feedback-colors-disclosure/`.
+
+## Readable recipe JSON — 2026-12-15
+
+- [x] Fresh version 6 exports use two-space indentation. Ledger and Runner
+  validate compact, LF and CRLF manifests against the same canonical tokens.
+  Semantic hashes still bind recipe content. Receipts and history use the
+  exact file bytes. Historical versions and exact-copy behavior are preserved.
+- [x] All 1,141 Ledger Node tests and all 275 Runner Node tests passed.
+  The Ledger suite passed at reduced concurrency after a CLI timing test
+  exceeded its deadline during the first run. SurveyJS, both Ledger frontend
+  builds and the Runner browser build passed. Chrome saved a 403-line recipe
+  from two synthetic MP4s and reopened its CRLF copy. The UI evidence hook
+  recorded the format-only skip for code with no rendered changes.
+- [x] All 29 native recipe tests passed on Windows. The tests cover exact
+  source-byte receipts, compact and formatted manifests with questionnaire
+  assets, historical formats, duplicate keys and content tampering.
+- [x] Installed the locked Windows x64 Ledger build from `c79c524`. Setup
+  exited 0 and its SHA-256 begins `44B0D419EB6FAD63`. Installed
+  `0.4.0-alpha.1` matched the packaged executable byte for byte. With an
+  isolated synthetic workspace, the installed bytes saved a 409-line recipe
+  and reopened its CRLF equivalent through the real file dialogs. Bundled
+  FFmpeg and ffprobe passed the clean-PATH checks. A normal Ledger launch
+  responded with all six sections and remained open.
+- [x] Runner's JavaScript reader produced the same plan from the exact
+  installed Ledger export, its compact form and its CRLF form.
+- [x] Installed desktop Runner loaded the exact Ledger export and its compact
+  and CRLF forms. Its native planner returned identical selections and one
+  ordered stimulus step across all three files. The receipts identified each
+  file by its own byte SHA-256.
+
+Classic `b1e09d6` still requires compact JSON. The Ledger and Runner changes
+are local on `codex/grid-zero-axes` and `codex/mp4-chrome-qualification`.
+Evidence is under `.for-ai-local/recipe-json-format/` in each repo.
