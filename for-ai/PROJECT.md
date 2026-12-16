@@ -1390,8 +1390,8 @@ are in `.for-ai-local/mapping-defaults/`. No worker, push or merge.
 
 ## Fixed Saturation default — 2026-12-16
 
-- [x] Fixed Saturation defaults to 1 independently of Base color in the
-  editor and P5 authoring commands. Compared fresh P5 snapshots across
+- [x] This build set fixed Saturation to 1 independently of Base color in
+  the editor and P5 authoring commands. Compared fresh P5 snapshots across
   builds. Only this number changed. Color and Saturation mappings stay
   off. Saved values 0 and 0.37 survived reopen. The recipe format is unchanged.
 - [x] Regression failed before the fix. All 60 focused and 1,149 full
@@ -1421,3 +1421,34 @@ are in `.for-ai-local/mapping-defaults/`. No worker, push or merge.
 
 Direct local execution took about 10 minutes. Receipts are in
 `.for-ai-local/saturation-one/`. No worker, push or merge.
+
+## Fixed Saturation follows Base color — 2026-12-16
+
+- [x] Superseded the constant default. The editor and P5 commands derive
+  fixed Saturation from HSV on valid Base color changes, including while
+  mapping is on. Reopening, incomplete hex input and case-only edits keep
+  manual values. Both switches still start off. No recipe format change.
+- [x] Two regressions failed before the fix. All 61 focused and 1,150 full
+  suite tests passed, as did SurveyJS and both frontend builds. Inspected
+  Appearance, Advanced settings and nine preview states in Chrome (320 ×
+  480 through 1480 × 960) and both WebViews (900 × 640 through 1480 × 960).
+  Verified hex #804040 → 0.5, wheel #00ff00 → 1, gray → 0 and Reset →
+  19/175. Keyboard focus, accessible states, Pretext, accordion and overflow
+  checks passed. Nine excluded diagnostics remained unchanged outside builds.
+- [x] Installed `0da694e` on `codex/grid-zero-axes`. The unsigned x64 NSIS
+  installer (`FD8BD1F151AA`) exited 0. Ledger `0.4.0-alpha.1` (`1470794C1912`)
+  matched the build except for the NSIS marker. Clean PATH media probe
+  and conversion passed. Normal launch confirmed both switches off and
+  fixed Saturation 0.108571… for #9ca3af. Ledger and preview stayed open.
+- [x] Reopened a synthetic study with verified assets and SHA-256
+  `14406aa292edb8eb7c7ddd67ac208f0b79591772f930abfab7126c9de231f091`.
+  Both readers and the native plan probe agreed on all six selections.
+  Missing and altered questionnaire assets and unknown requirements failed
+  validation. Runner `562b086` with HTML video and VLC+ `89f608d` with
+  hidden LibVLC playback both showed #804040 during interval 3 and video 5
+  for P001, both/en, variant-3 in Chrome with synthetic host replies.
+- [ ] Installed playback, physical input and recordings still need verification
+  in both runners. No participant session or recording was started.
+
+Direct local execution took about 9 minutes. Receipts are in
+`.for-ai-local/saturation-base/`. No worker, push or merge.
