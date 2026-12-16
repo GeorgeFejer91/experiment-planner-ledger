@@ -52,8 +52,17 @@ try {
   };
   const catalogue = await send({ kind: "catalogue" });
   assert.equal(catalogue.status, "ok");
-  assert.equal(catalogue.result.settings.filter(setting => setting.writable).length, 9);
+  const writablePolicy = catalogue.result.settings
+    .filter(setting => setting.writable && setting.id.startsWith("P7."))
+    .map(setting => setting.id);
+  assert.deepEqual(writablePolicy.sort(), [
+    "P7.participantCount", "P7.samplingFrequencyHz", "P7.acquisitionWindow",
+    "P7.output.csv", "P7.output.tsv", "P7.lsl.enabled", "P7.lsl.stateStream",
+    "P7.lsl.streamType", "P7.lsl.markerStream", "P7.lsl.sourceId", "P7.presentationTarget",
+  ].sort());
   const before = await send({ kind: "snapshot" });
+  const target = await send({ kind: "set", field: "P7.presentationTarget", value: "desktop-screen" }, revision);
+  assert.equal(target.status, "applied");
   const base = revision, id = randomUUID();
   const changed = await send({ kind: "set", field: "P7.participantCount", value: 42 }, base, id);
   assert.equal(changed.status, "applied"); assert.equal(changed.revision, base + 1);
@@ -72,6 +81,7 @@ try {
   assert.equal(after.result.owners.P7.values["P7.participantCount"], 42);
   assert.equal(after.result.owners.P7.values["P7.samplingFrequencyHz"], 100);
   assert.equal(after.result.owners.P7.values["P7.lsl.sourceId"], "cli-smoke-test");
+  assert.equal(after.result.owners.P7.values["P7.presentationTarget"], "desktop-screen");
   assert.equal(after.result.owners.P7.issues.length, 0);
   child.stdin.end();
   const exit = await close; assert.equal(exit.code, 0);

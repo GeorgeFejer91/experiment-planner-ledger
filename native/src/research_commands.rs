@@ -1149,14 +1149,16 @@ pub async fn research_import_stimuli(
         ImportSelectionKind::Videos => app
             .dialog()
             .file()
+            .set_title("Import videos and prepare compatible playback copies")
             .add_filter(
                 "Video stimuli",
-                &["mp4", "webm", "mov", "m4v", "avi", "mkv"],
+                crate::research_workspace::PLAYABLE_VIDEO_IMPORT_EXTENSIONS,
             )
             .blocking_pick_files(),
         ImportSelectionKind::Folder => app
             .dialog()
             .file()
+            .set_title("Import a video folder and prepare compatible playback copies")
             .blocking_pick_folder()
             .map(|selection| vec![selection]),
     };
@@ -1171,7 +1173,13 @@ pub async fn research_import_stimuli(
             })
         })
         .collect::<ResearchResult<Vec<_>>>()?;
-    Ok(Some(workspace.import_paths(&workspace_id, paths)?))
+    let workspace = workspace.inner().clone();
+    let imported = tauri::async_runtime::spawn_blocking(move || {
+        workspace.import_playable_paths(&workspace_id, paths)
+    })
+    .await
+    .map_err(CommandError::io)??;
+    Ok(Some(imported))
 }
 
 #[tauri::command]
