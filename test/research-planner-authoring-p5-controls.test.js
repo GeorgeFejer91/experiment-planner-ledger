@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createPlannerAuthoringP5Controls } from "../experiment-planner/web/src/research/planner-authoring-p5-controls.js";
+import { createFeedbackMappingControls, createPlannerAuthoringP5Controls } from "../experiment-planner/web/src/research/planner-authoring-p5-controls.js";
 import { createPlannerAuthoringP5 } from "../experiment-planner/web/src/research/planner-authoring-p5.js";
 import { createInputBindingPreset } from "../experiment-planner/web/src/research/contracts.js";
 
@@ -22,11 +22,12 @@ function editor() {
   let model = { feedbackSettingsVersion: 2, inputBinding: fixture().input, feedbackPreviewMode: "flubber",
     responsePreviewMode: "continuous", previewAxisLabels: new Map(), previewCornerLabels: new Map(), restoredTransparency: null };
   let projected;
-  const hooks = createPlannerAuthoringP5Controls({ root, getModel: () => model, isCurrent: () => !stopped,
+  const mappingControls = createFeedbackMappingControls(root);
+  const hooks = createPlannerAuthoringP5Controls({ root, mappingControls, getModel: () => model, isCurrent: () => !stopped,
     commitModel(next) { commits++; model = next; }, onProjection(value) { projections++; projected = value; } });
   const install = value => { const stage = hooks.prepareCommit(value, { ...context(), contribution: value }); stage.commit(); stage.afterCommit(); };
   install(fixture()); commits = 0; projections = 0;
-  return { hooks, adapter: createPlannerAuthoringP5(hooks), q: selector => root.querySelector(selector), nodes,
+  return { hooks, mappingControls, adapter: createPlannerAuthoringP5(hooks), q: selector => root.querySelector(selector), nodes,
     install, stop: () => { stopped = true; }, get model() { return model; },
     get commits() { return commits; }, get projections() { return projections; }, get projected() { return projected; } };
 }
@@ -38,6 +39,51 @@ test("P5 fixed controls read the complete detached saved state without publicati
   detached.presentation.labels.axes.up = "Changed outside owner";
   assert.deepEqual(state.hooks.readDraft(), fixture());
   assert.equal(state.commits, 0); assert.equal(state.projections, 0);
+});
+
+test("P5 switches and fixed values round-trip without losing the previous mapping", async () => {
+  const state = editor();
+  const stage = await state.adapter.stage([set("mappingEnabled.projectionAmplitude", false),
+    set("fixedMappingValues.projectionAmplitude", 0.7)], context());
+  stage.commit();
+  const saved = state.hooks.readDraft();
+  assert.equal(saved.version, 4);
+  assert.equal(saved.mappingEnabled.projectionAmplitude, false);
+  assert.equal(saved.fixedMappingValues.projectionAmplitude, 0.7);
+  assert.deepEqual(saved.mappings.projectionAmplitude, fixture().mappings.projectionAmplitude);
+  const reopened = editor();
+  reopened.install(saved);
+  assert.deepEqual(reopened.hooks.readDraft(), saved);
+  const enabled = await reopened.adapter.stage([set("mappingEnabled.projectionAmplitude", true)], context());
+  enabled.commit();
+  const again = reopened.hooks.readDraft();
+  assert.equal(again.mappingEnabled.projectionAmplitude, true);
+  assert.equal(again.fixedMappingValues.projectionAmplitude, 0.7);
+  assert.deepEqual(again.mappings.projectionAmplitude, fixture().mappings.projectionAmplitude);
+});
+
+test("an incomplete active fixed field keeps its last valid preview through a typed edit", async () => {
+  const state = editor();
+  const stage = await state.adapter.stage([set("mappingEnabled.saturation", false),
+    set("fixedMappingValues.saturation", 0.4)], context());
+  stage.commit();
+  state.q("#mapping-saturation-fixed").value = "";
+  const unrelated = await state.adapter.stage([set("visual.hideFeedback", true)], context());
+  unrelated.commit();
+  assert.equal(state.hooks.readDraft().fixedMappingValues.saturation, "");
+  const preview = state.mappingControls.read(4, "#9ca3af", { preview: true });
+  assert.equal(preview.fixedMappingValues.saturation, 0.4);
+});
+
+test("turning off a mapping with incomplete input saves its last valid mapped settings", () => {
+  const state = editor();
+  state.q('[data-mapping="projection-amplitude"] [data-mapping-min]').value = "";
+  assert.equal(state.adapter.read().values["P5.contribution"], null);
+  state.q("#mapping-projection-amplitude-enabled").checked = false;
+  state.q("#mapping-projection-amplitude-fixed").value = "0.7";
+  const saved = state.adapter.read().values["P5.contribution"];
+  assert.equal(saved.fixedMappingValues.projectionAmplitude, 0.7);
+  assert.deepEqual(saved.mappings.projectionAmplitude, fixture().mappings.projectionAmplitude);
 });
 
 test("raw invalid fields and preset mismatch survive an unrelated typed edit", async () => {

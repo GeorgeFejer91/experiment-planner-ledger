@@ -102,7 +102,7 @@ import { createQuestionnaireRoutingEditor } from "./questionnaire-routing-editor
 import { createPlannerVariantCommandOwner } from "./planner-authoring-p3.js";
 import { createPlannerAuthoringP4 } from "./planner-authoring-p4.js";
 import { createPlannerAuthoringP5 } from "./planner-authoring-p5.js";
-import { createPlannerAuthoringP5Controls } from "./planner-authoring-p5-controls.js";
+import { createFeedbackMappingControls, createPlannerAuthoringP5Controls } from "./planner-authoring-p5-controls.js";
 import { createPlannerAuthoringP6 } from "./planner-authoring-p6.js";
 import { createPlannerPolicyCommandOwner } from "./planner-authoring-p7.js";
 import { renderPlannerContributionIssues } from "./planner-issue-view.js";
@@ -256,6 +256,7 @@ function createInteractionController(root, { surface, showFlubber }) {
 function bindResearchInteractions(root, { surface, showFlubber }) {
   const shell = root.querySelector(".research-shell");
   const ledgerPageLayout = createLedgerPageLayout(root);
+  const mappingControls = createFeedbackMappingControls(root);
   let disconnectScreenLayout = () => {};
   const layoutDraftEditor = createScreenLayoutDraftEditor(root.querySelector("[data-screen-layout-draft]"), {
     onChange() {
@@ -1095,6 +1096,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     return target instanceof HTMLInputElement && (
       ["color-grid", "color-grid-hex", "preview-halo-size", "preview-halo-gradient", "preview-halo-steepness", "preview-tile-count", "preview-tile-columns", "preview-tile-rows", "preview-full-span-duration", "preview-repeat-delay"].includes(target.id)
       || target.name === "previewHoldRule" || target.name === "previewGridSizing" || target.name === "previewColorAnchors"
+      || target.matches("[data-mapping-enabled],[data-mapping-fixed]")
     );
   }
 
@@ -1131,27 +1133,10 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   }
 
   function mappingValues(x, y, { render = true } = {}) {
-    const mappings = Object.fromEntries(MAPPING_FIELDS.map((spec) => {
-      const disclosure = query(`[data-mapping="${spec.id}"]`);
-      if (!(disclosure instanceof HTMLElement)) return [spec.contractId, {
-        min: spec.min,
-        max: spec.max,
-        drivenBy: spec.driver,
-        reverse: spec.reverse,
-      }];
-      const minimum = Number(disclosure.querySelector("[data-mapping-min]")?.value);
-      const maximum = Number(disclosure.querySelector("[data-mapping-max]")?.value);
-      const driver = disclosure.querySelector("[data-mapping-driver]")?.value ?? spec.driver;
-      const reverse = disclosure.querySelector("[data-mapping-reverse]")?.checked === true;
-      return [spec.contractId, { min: minimum, max: maximum, drivenBy: driver, reverse }];
-    }));
-    let values;
-    try {
-      values = evaluateFlubberMappings(mappings, { x, y });
-    } catch {
-      values = evaluateFlubberMappings(DEFAULT_SETTINGS.advanced.mappings, { x, y });
-    }
-    if (!render) return values;
+    const snapshot = mappingControls.read(feedbackSettingsVersion, value("color-idle-hex"), { preview: true });
+    const { mappings, mappingEnabled } = snapshot;
+    const values = evaluateFlubberMappings(mappings, { x, y }, snapshot);
+    if (!render) return { values, mappingEnabled };
     for (const spec of MAPPING_FIELDS) {
       const disclosure = query(`[data-mapping="${spec.id}"]`);
       if (!(disclosure instanceof HTMLElement)) continue;
@@ -1162,15 +1147,17 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       const output = disclosure.querySelector("[data-mapping-output]");
       const meter = disclosure.querySelector("[data-mapping-meter]");
       if (output) output.textContent = `${result.toFixed(3)}${spec.unit ? ` ${spec.unit}` : ""}`;
-      if (meter instanceof HTMLElement) meter.style.setProperty("--mapping-progress", `${Math.max(0, Math.min(100, t * 100))}%`);
+      if (meter instanceof HTMLElement && mappingEnabled[spec.contractId]) {
+        meter.style.setProperty("--mapping-progress", `${Math.max(0, Math.min(100, t * 100))}%`);
+      }
     }
-    return values;
+    return { values, mappingEnabled };
   }
 
   function previewState({ locked = false, design = false } = {}) {
     const point = design ? previewDesignPoint : inputPoint;
     const releasedFlubber = design && feedbackSettingsVersion > 1 && previewFlubberReleased;
-    const mappings = mappingValues(point.x, point.y, { render: design });
+    const { values: mappings, mappingEnabled } = mappingValues(point.x, point.y, { render: design });
     const colors = colorValues();
     if (design && previewColorAnchor && previewColorDraft) colors[previewColorAnchor] = previewColorDraft;
     return {
@@ -1215,6 +1202,8 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       pulseSynchrony: mappings.pulseSynchrony,
       waveVariation: mappings.waveSizeVariation,
       saturation: mappings.saturation,
+      colorMappingEnabled: mappingEnabled.color,
+      saturationMappingEnabled: mappingEnabled.saturation,
     };
   }
 
@@ -1340,6 +1329,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     for (const control of root.querySelectorAll('input,button[data-feedback-preview-mode],button[data-response-preview-mode]')) {
       if (control instanceof HTMLInputElement && (!isFeedbackBehaviorControl(control) || control.closest("[data-color-row]"))) continue;
       if (!(control instanceof HTMLInputElement) && !(control instanceof HTMLButtonElement)) continue;
+      if (control.matches("[data-mapping-enabled],[data-mapping-fixed]")) continue;
       if (legacy) control.disabled = true;
       else if (!["preview-tile-count", "preview-tile-columns", "preview-tile-rows", "preview-halo-steepness"].includes(control.id)) control.disabled = false;
     }
@@ -1378,6 +1368,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   function refreshDesignPreview() {
     refreshRangeOutputs();
     renderPreviewDesignControls();
+    mappingControls.sync(feedbackSettingsVersion, value("color-idle-hex"));
     projectDesignPreview();
   }
 
@@ -1642,18 +1633,6 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     });
   }
 
-  function mappingsFromUi() {
-    return Object.fromEntries(MAPPING_FIELDS.map((spec) => {
-      const disclosure = query(`[data-mapping="${spec.id}"]`);
-      return [spec.contractId, {
-        min: feedbackNumber(`mapping-${spec.id}-min`),
-        max: feedbackNumber(`mapping-${spec.id}-max`),
-        drivenBy: disclosure?.querySelector("[data-mapping-driver]")?.value,
-        reverse: disclosure?.querySelector("[data-mapping-reverse]")?.checked === true,
-      }];
-    }));
-  }
-
   function synchronizedInputBinding() {
     if (inputBinding.kind !== "digital") return inputBinding;
     const stepSize = feedbackNumber("input-step-size");
@@ -1678,7 +1657,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       ? { ...inputBinding, stepSize: feedbackNumber("input-step-size") } : inputBinding;
   }
 
-  function legacyFeedbackFromUi() {
+  function legacyFeedbackFromUi(mappings = mappingControls.read(feedbackSettingsVersion, value("color-idle-hex")).mappings) {
     return validateFeedbackContributionV1({
       input: inputBindingFromUi(),
       visual: {
@@ -1703,7 +1682,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
         },
         colors: Object.fromEntries(COLOR_FIELDS.map(({ id }) => [id, value(`color-${id}-hex`).trim().toLowerCase()])),
       },
-      mappings: mappingsFromUi(),
+      mappings,
     });
   }
 
@@ -1717,10 +1696,14 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   }
 
   function feedbackFromUi() {
-    const retained = legacyFeedbackFromUi();
+    const { mappings, versioned, mappingEnabled, fixedMappingValues } = mappingControls.read(
+      feedbackSettingsVersion, value("color-idle-hex"),
+    );
+    const retained = legacyFeedbackFromUi(mappings);
     if (feedbackSettingsVersion === 1) return retained;
     return validateVersionedFeedbackContribution({ schema: "affect-research-feedback", ...retained,
-      ...gridColorFeedbackFields(feedbackSettingsVersion, value("color-grid-hex").trim().toLowerCase()),
+      ...gridColorFeedbackFields(versioned ? 4 : feedbackSettingsVersion, value("color-grid-hex").trim().toLowerCase()),
+      ...(versioned ? { mappingEnabled, fixedMappingValues } : {}),
       presentation: { renderer: feedbackPreviewMode === "face" ? "procedural-face" : feedbackPreviewMode,
         colorAnchors: query('input[name="previewColorAnchors"]:checked')?.value,
         labels: { axes: Object.fromEntries(previewAxisLabels), corners: Object.fromEntries(previewCornerLabels) },
@@ -1927,6 +1910,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       disclosure.querySelector("[data-mapping-driver]").value = mapping.drivenBy;
       disclosure.querySelector("[data-mapping-reverse]").checked = mapping.reverse;
     }
+    mappingControls.restore(normalized);
     if (feedbackSettingsVersion > 1) {
       const { presentation, response } = normalized;
       feedbackPreviewMode = presentation.renderer === "procedural-face" ? "face" : presentation.renderer;
@@ -5984,7 +5968,9 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     }
     if (isPreviewResponseControl(target)) configurePreviewResponseSimulator();
     if (isFeedbackBehaviorControl(target)) {
+      if (target.hasAttribute("data-mapping-fixed")) mappingControls.markFixedEdit();
       refreshProjection();
+      if (target.hasAttribute("data-mapping-enabled")) ledgerPageLayout.refresh();
       schedulePlanRefresh();
       return;
     }
@@ -6507,7 +6493,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     });
   }
   const feedbackAuthoringControls = createPlannerAuthoringP5Controls({
-    root, isCurrent: () => !researchUiDisposed && mode === "setup",
+    root, mappingControls, isCurrent: () => !researchUiDisposed && mode === "setup",
     getModel: () => ({ feedbackSettingsVersion, inputBinding, feedbackPreviewMode, responsePreviewMode,
       previewAxisLabels, previewCornerLabels, restoredTransparency }),
     commitModel(model) {

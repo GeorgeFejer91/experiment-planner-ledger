@@ -125,7 +125,9 @@ test("the affect map has four exact directional anchors and one complete color d
   const mapping = between(studioMarkup, '<section aria-labelledby="preview-mapping-title"', '</section>\n      </section>');
   const colors = between(mapping, '<details class="inner-disclosure" id="preview-colors"', '</details>');
   assert.match(colors, /^[^>]*data-ledger-page-spread>\s*<summary>Color<\/summary>/u);
-  assert.match(mapping, /id="preview-colors"[\s\S]*?<\/details>\s*<details[^>]*data-mapping="saturation"[^>]*>[\s\S]*?<\/details>\s*$/u);
+  assert.match(mapping, /id="preview-colors"[\s\S]*?<\/details>\s*<div class="feedback-mapping-row">[\s\S]*?data-mapping="saturation"[^>]*>[\s\S]*?<\/details>\s*<\/div>\s*$/u);
+  assert.equal(count(mapping, /data-mapping-enabled checked/gu), 7);
+  assert.equal(count(mapping, /data-mapping-fixed\s+aria-label=/gu), 6);
   assert.match(colors, /class="preview-affect-map"/u);
   const anchors = [...studioMarkup.matchAll(
     /<button\b[^>]*\bdata-color-anchor="([^"]+)"[^>]*>[\s\S]*?<\/button>/gu,
@@ -543,7 +545,7 @@ test("the application projects successor settings to Setup and invalidates saved
   assert.doesNotMatch(previewOnlySource, /schedulePlanRefresh/u);
   assert.equal(count(
     appSource,
-    /if \(isFeedbackBehaviorControl\(target\)\) \{\s*refreshProjection\(\);\s*schedulePlanRefresh\(\);\s*return;\s*\}/gu,
+    /if \(isFeedbackBehaviorControl\(target\)\) \{(?:\s*if \(target\.hasAttribute\("[^"]+"\)\) [^;]+;)*\s*refreshProjection\(\);(?:\s*if \(target\.hasAttribute\("[^"]+"\)\) [^;]+;)*\s*schedulePlanRefresh\(\);\s*return;\s*\}/gu,
   ), 2);
   assert.equal(count(
     appSource,

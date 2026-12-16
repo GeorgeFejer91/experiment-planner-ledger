@@ -1812,6 +1812,24 @@ tbody tr:last-child td {
   gap: 0.55rem;
 }
 
+.feedback-mapping-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+}
+
+.feedback-mapping-toggle {
+  margin-inline: 0.55rem;
+}
+
+.feedback-mapping-fixed:not([hidden]) {
+  margin-inline: 0.55rem;
+}
+
+.mapping-grid label:has(:disabled) {
+  color: var(--muted);
+}
+
 .mapping-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -1,4 +1,23 @@
 import { validateFeedbackContributionV1 } from "./feedback-contribution.js";
+import { FLUBBER_MAPPING_SPECS } from "./mappings.js";
+import { hexToRgb, rgbToHsv } from "../math.js";
+
+const numericMappingIds = Object.keys(FLUBBER_MAPPING_SPECS);
+export const DEFAULT_MAPPING_ENABLED = Object.freeze(Object.fromEntries(
+  [...numericMappingIds, "color"].map(id => [id, true]),
+));
+
+export function defaultFixedMappingValues(mappings, idleColor) {
+  const idle = hexToRgb(typeof idleColor === "string" ? idleColor : "") ?? [156, 163, 175];
+  return Object.fromEntries(numericMappingIds.map(id => {
+    const spec = FLUBBER_MAPPING_SPECS[id];
+    const { min, max } = mappings[id] ?? {};
+    const valid = Number.isFinite(min) && Number.isFinite(max) && min <= max
+      && min >= spec.allowedMin && max <= spec.allowedMax;
+    return [id, id === "saturation" ? rgbToHsv(...idle)[1]
+      : valid ? (min + max) / 2 : (spec.defaultMin + spec.defaultMax) / 2];
+  }));
+}
 
 export const FEEDBACK_SETTINGS_SCHEMA = "affect-research-feedback";
 export const FEEDBACK_SETTINGS_VERSION = 2;
@@ -79,6 +98,24 @@ export function validateFeedbackContributionV2(value) {
 }
 
 export function validateVersionedFeedbackContribution(value) {
+  if (value?.version === 4) {
+    exact(value, ["schema", "version", "input", "visual", "mappings", "presentation", "response", "gridColor",
+      "mappingEnabled", "fixedMappingValues"], "Feedback settings v4");
+    const { mappingEnabled, fixedMappingValues, ...versioned } = value;
+    const enabledIds = Object.keys(DEFAULT_MAPPING_ENABLED);
+    exact(mappingEnabled, enabledIds, "Feedback mapping switches");
+    exact(fixedMappingValues, numericMappingIds, "Fixed feedback values");
+    return Object.freeze({
+      ...validateVersionedFeedbackContribution({ ...versioned, version: 3 }), version: 4,
+      mappingEnabled: Object.freeze(Object.fromEntries(enabledIds.map(id => [
+        id, boolean(mappingEnabled[id], `${FLUBBER_MAPPING_SPECS[id]?.label ?? "Color"} enabled`),
+      ]))),
+      fixedMappingValues: Object.freeze(Object.fromEntries(numericMappingIds.map(id => {
+        const { allowedMin, allowedMax, label } = FLUBBER_MAPPING_SPECS[id];
+        return [id, number(fixedMappingValues[id], allowedMin, allowedMax, `${label} fixed value`)];
+      }))),
+    });
+  }
   if (value?.version !== 3) return validateFeedbackContributionV2(value);
   exact(value, ["schema", "version", "input", "visual", "mappings", "presentation", "response", "gridColor"], "Feedback settings v3");
   const { gridColor, ...versioned } = value;
@@ -90,6 +127,7 @@ export function validateVersionedFeedbackContribution(value) {
 }
 
 export function gridColorFeedbackFields(version, gridColor) {
+  if (version === 4) return { version, gridColor };
   return version === 3 || gridColor !== DEFAULT_GRID_COLOR ? { version: 3, gridColor } : { version: 2 };
 }
 

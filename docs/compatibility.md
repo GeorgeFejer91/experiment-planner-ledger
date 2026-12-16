@@ -80,6 +80,12 @@ See [master](planner-master-recipe-v1.md),
 | P3 Versions/ISIs | Named ISIs, variants, ordered occurrences, library identity and marker meaning | Exact selected chronology. `allocation:{kind:"runnerAssigned"}` declares ownership, not a repeating/cyclic algorithm |
 | P4 Desktop layout | Target viewport/calibration, units, sizes, video centre, Flubber centre and fit | Shared geometry, Planner warnings, Runner smart viewport fallback and participant rendering |
 | P5 Feedback/input | Bindings, renderer, colors/labels, halo, mappings and response grid/timing/hold | Shared feedback projection and native response reducer. Legacy step/geometry fields remain inactive compatibility data |
+
+P5 v4 adds an explicit switch for each Flubber–Affect Mapping and fixed values
+for the six numeric mappings. When a switch is off, the renderer uses the saved
+fixed value or, for Color, the hue and brightness of the configured idle color.
+Recipes with earlier P5 versions retain their original mapping behavior. A
+recipe saved with P5 v4 requires Planner and Runner builds that support v4.
 | P6 XR | Explicit exclusion or complete spatial profile/target | Editable authoring; desktop Runner rejects XR |
 | P7 / root | Sampling, output, playback/audio, authored LSL convention and integrity | Compiler/intake/native worker. Session/recording choices belong to Runner |
 

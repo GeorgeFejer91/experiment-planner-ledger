@@ -1,6 +1,7 @@
 import { MAPPING_FIELDS, UI_PRESET_IDS } from "./ui-contracts.js";
 import { COLOR_FIELDS, GRID_CURSOR_SIZE_SLIDER_MAX, repeatDelaySliderAttributes } from "./feedback-controls-view.js";
-import { DEFAULT_GRID_COLOR, gridColorFeedbackFields } from "./feedback-settings.js";
+import { DEFAULT_GRID_COLOR, DEFAULT_MAPPING_ENABLED, defaultFixedMappingValues, gridColorFeedbackFields } from "./feedback-settings.js";
+import { createDefaultFlubberMappings, validateFlubberMapping } from "./mappings.js";
 
 // Fixed owner controls, never selectors supplied by a command or another owner.
 const numbers = {
@@ -29,11 +30,91 @@ const numeric = raw => raw.trim() !== "" && Number.isFinite(Number(raw)) ? Numbe
 const color = raw => /^#[0-9a-f]{6}$/iu.test(raw.trim()) ? raw.trim().toLowerCase() : raw;
 const v2 = path => path.startsWith("presentation.") || path.startsWith("response.");
 
+export function createFeedbackMappingControls(root) {
+  const field = (id, part) => root.querySelector(`#mapping-${id}-${part}`);
+  const details = (spec, part) => root.querySelector(`[data-mapping="${spec.id}"] [data-mapping-${part}]`);
+  const switches = legacy => ({
+    ...Object.fromEntries(MAPPING_FIELDS.map(({ id, contractId }) => [contractId, legacy || field(id, "enabled").checked])),
+    color: legacy || field("color", "enabled").checked,
+  });
+  let lastMappings = createDefaultFlubberMappings();
+  let lastFixed = {};
+  let fixedEdited = false;
+
+  function read(version, idleColor, { preview = false } = {}) {
+    const mappingEnabled = switches(version === 1);
+    const mappings = {};
+    const fixedMappingValues = {};
+    for (const spec of MAPPING_FIELDS) {
+      const { id, contractId, allowedMin, allowedMax } = spec;
+      const enabled = mappingEnabled[contractId];
+      if (enabled) {
+        const draft = { min: numeric(details(spec, "min").value), max: numeric(details(spec, "max").value),
+          drivenBy: details(spec, "driver").value, reverse: details(spec, "reverse").checked };
+        try { lastMappings[contractId] = validateFlubberMapping(contractId, draft); }
+        catch { /* The active draft remains visible and invalid for saving. */ }
+        mappings[contractId] = preview ? lastMappings[contractId] : draft;
+      } else {
+        mappings[contractId] = lastMappings[contractId];
+        const draft = numeric(field(id, "fixed").value);
+        const valid = Number.isFinite(draft) && draft >= allowedMin && draft <= allowedMax;
+        if (valid) lastFixed[contractId] = draft;
+        fixedMappingValues[contractId] = preview ? lastFixed[contractId] : draft;
+      }
+    }
+    const defaults = defaultFixedMappingValues(lastMappings, idleColor);
+    for (const { contractId } of MAPPING_FIELDS) {
+      if (fixedMappingValues[contractId] === undefined) {
+        fixedMappingValues[contractId] = lastFixed[contractId] ?? defaults[contractId];
+      }
+    }
+    return { mappings, mappingEnabled, fixedMappingValues,
+      versioned: version > 1 && (version === 4 || fixedEdited || Object.values(mappingEnabled).includes(false)) };
+  }
+
+  function sync(version, idleColor) {
+    const legacy = version === 1;
+    const enabled = switches(legacy);
+    const defaults = defaultFixedMappingValues(lastMappings, idleColor);
+    field("color", "enabled").disabled = legacy;
+    for (const spec of MAPPING_FIELDS) {
+      const off = !enabled[spec.contractId];
+      const input = field(spec.id, "fixed");
+      field(spec.id, "enabled").disabled = legacy;
+      if (off && input.disabled) input.value = String(lastFixed[spec.contractId] ?? defaults[spec.contractId]);
+      input.disabled = !off;
+      field(spec.id, "fixed-field").hidden = !off;
+      for (const part of ["min", "max", "driver", "reverse"]) details(spec, part).disabled = off;
+      details(spec, "meter").parentElement.hidden = off;
+    }
+  }
+
+  function restore(draft, { replace = true } = {}) {
+    if (replace) lastFixed = {};
+    fixedEdited = false;
+    for (const spec of MAPPING_FIELDS) {
+      const id = spec.contractId;
+      try { lastMappings[id] = validateFlubberMapping(id, draft.mappings[id]); }
+      catch { /* Typed authoring may commit an incomplete draft. */ }
+      field(spec.id, "enabled").checked = draft.mappingEnabled?.[id] !== false;
+      const input = field(spec.id, "fixed");
+      const fixed = draft.fixedMappingValues?.[id];
+      if (Number.isFinite(fixed) && fixed >= spec.allowedMin && fixed <= spec.allowedMax) lastFixed[id] = fixed;
+      input.value = fixed === undefined ? "" : String(fixed);
+      input.disabled = draft.mappingEnabled?.[id] !== false;
+    }
+    field("color", "enabled").checked = draft.mappingEnabled?.color !== false;
+  }
+
+  return { read, sync, restore, markFixedEdit() { fixedEdited = true; } };
+}
+
 /** Projection seam for the existing app closure. No mutable draft is stored here.
  * commitModel must only install the supplied, already detached model values.
  * onProjection is synchronous and must not reset inspection/RNG or call native IPC.
  */
-export function createPlannerAuthoringP5Controls({ root, getModel, commitModel, onProjection, isCurrent = () => true }) {
+export function createPlannerAuthoringP5Controls({ root, getModel, commitModel, onProjection, isCurrent = () => true,
+  mappingControls = createFeedbackMappingControls(root) }) {
   if (!root?.querySelector || [getModel, commitModel, onProjection, isCurrent].some(hook => typeof hook !== "function")) {
     throw new TypeError("P5 controls require the root and synchronous owner hooks.");
   }
@@ -57,6 +138,8 @@ export function createPlannerAuthoringP5Controls({ root, getModel, commitModel, 
     for (const spec of MAPPING_FIELDS) for (const part of ["min", "max", "driver", "reverse"]) {
       find(`[data-mapping="${spec.id}"] [data-mapping-${part}]`);
     }
+    for (const { id } of MAPPING_FIELDS) { find(`#mapping-${id}-enabled`); find(`#mapping-${id}-fixed`); }
+    find("#mapping-color-enabled");
     for (const [name, values] of Object.entries(radios)) for (const value of values) find(`input[name="${name}"][value="${value}"]`);
     return { controls, id: id => controls.get(`#${id}`), mapping: (spec, part) => controls.get(`[data-mapping="${spec.id}"] [data-mapping-${part}]`),
       radio: (name, value) => controls.get(`input[name="${name}"][value="${value}"]`) };
@@ -72,9 +155,13 @@ export function createPlannerAuthoringP5Controls({ root, getModel, commitModel, 
       // Preserve the inconsistent UI selection visibly as an invalid preset.
       input.preset = `mismatched-ui-preset:${preset}`;
     }
-    const draft = { input, visual: { overlayPosition: {}, flubber: {}, grid: {}, colors: {} }, mappings: {} };
+    const { mappings, mappingEnabled, fixedMappingValues, versioned } = mappingControls.read(
+      model.feedbackSettingsVersion, controls.id("color-idle-hex").value,
+    );
+    const draft = { input, visual: { overlayPosition: {}, flubber: {}, grid: {}, colors: {} }, mappings };
     if (model.feedbackSettingsVersion > 1) Object.assign(draft, { schema: "affect-research-feedback",
-      ...gridColorFeedbackFields(model.feedbackSettingsVersion, color(controls.id("color-grid-hex").value)),
+      ...gridColorFeedbackFields(versioned ? 4 : model.feedbackSettingsVersion, color(controls.id("color-grid-hex").value)),
+      ...(versioned ? { mappingEnabled, fixedMappingValues } : {}),
       presentation: { renderer: model.feedbackPreviewMode === "face" ? "procedural-face" : model.feedbackPreviewMode,
         colorAnchors: selection("previewColorAnchors"), labels: { axes: Object.fromEntries(model.previewAxisLabels),
           corners: Object.fromEntries(model.previewCornerLabels) }, halo: {} },
@@ -90,10 +177,6 @@ export function createPlannerAuthoringP5Controls({ root, getModel, commitModel, 
       if (!v2(path) || model.feedbackSettingsVersion > 1) put(draft, path, controls.id(id).checked);
     }
     for (const { id } of COLOR_FIELDS) draft.visual.colors[id] = color(controls.id(`color-${id}-hex`).value);
-    for (const spec of MAPPING_FIELDS) draft.mappings[spec.contractId] = {
-      min: numeric(controls.mapping(spec, "min").value), max: numeric(controls.mapping(spec, "max").value),
-      drivenBy: controls.mapping(spec, "driver").value, reverse: controls.mapping(spec, "reverse").checked,
-    };
     if (model.feedbackSettingsVersion > 1) {
       const mode = selection("previewGridSizing"), steps = numeric(controls.id("preview-tile-count").value);
       for (const axis of ["columns", "rows"]) draft.response.grid[axis] = mode === "square"
@@ -189,6 +272,7 @@ export function createPlannerAuthoringP5Controls({ root, getModel, commitModel, 
           Object.assign(control, rangeAttributes);
           control[property] = value;
         }
+        mappingControls.restore(draft, { replace: projection.contribution !== null });
         commitModel(model);
       },
       afterCommit() { if (committed && !projected) { projected = true; onProjection(projection); } },

@@ -2,7 +2,7 @@ import { canonicalJson } from "./canonical.js";
 import { createInputBindingPreset, GRID_CURSOR_SIZE_MIN, GRID_CURSOR_SIZE_RECIPE_MAX, INPUT_PRESETS, INPUT_PRESET_IDS, validateInputBindingV1 } from "./contracts.js";
 import { FLUBBER_MAPPING_SPECS, MAPPING_DRIVERS } from "./mappings.js";
 import { createFeedbackAuthoringSettingsV2, validateFeedbackContribution, gridColorFeedbackFields, DEFAULT_GRID_COLOR,
-  REPEAT_DELAY_MIN_MS, REPEAT_DELAY_RECIPE_MAX_MS } from "./feedback-settings.js";
+  DEFAULT_MAPPING_ENABLED, defaultFixedMappingValues, REPEAT_DELAY_MIN_MS, REPEAT_DELAY_RECIPE_MAX_MS } from "./feedback-settings.js";
 import { PlannerCommandError } from "./planner-authoring-contract.js";
 
 function freeze(value) {
@@ -98,7 +98,10 @@ export const P5_AUTHORING_SETTINGS = freeze([
     number(`mappings.${id}.max`, `${spec.label} maximum${spec.unit ? ` (${spec.unit})` : ""}`, spec.allowedMin, spec.allowedMax),
     choice(`mappings.${id}.drivenBy`, `${spec.label} driver`, [...MAPPING_DRIVERS]),
     boolean(`mappings.${id}.reverse`, `${spec.label} reverse`),
+    boolean(`mappingEnabled.${id}`, `Map ${spec.label} to input`),
+    number(`fixedMappingValues.${id}`, `${spec.label} fixed value`, spec.allowedMin, spec.allowedMax),
   ]),
+  boolean("mappingEnabled.color", "Map Color to input"),
 ]);
 
 export const P5_AUTHORING_OPERATIONS = freeze([
@@ -112,7 +115,9 @@ const registered = new Map(P5_AUTHORING_SETTINGS.map(setting => [setting.id, set
 const at = (value, path) => path.reduce((object, key) => object?.[key], value);
 const pathOf = setting => setting.id.slice(3).split(".");
 const isV2 = value => Object.hasOwn(value, "version") || Object.hasOwn(value, "schema");
-const v2Only = setting => setting.id === "P5.gridColor" || /^(P5\.presentation\.|P5\.response\.)/u.test(setting.id);
+const switchSetting = setting => /^P5\.(mappingEnabled|fixedMappingValues)\./u.test(setting.id);
+const v2Only = setting => setting.id === "P5.gridColor" || /^(P5\.presentation\.|P5\.response\.)/u.test(setting.id)
+  || switchSetting(setting);
 
 function checkValue(setting, value) {
   if (setting.id === "P5.input") { validateInputBindingV1(value); return; }
@@ -139,9 +144,14 @@ function inspect(draft) {
   const issues = [];
   const issue = (field, message) => issues.push({ owner: "P5", field, code: "invalid_feedback", message });
   const values = { "P5.generation": isV2(draft) ? draft.version ?? null : 1 };
+  const fixedDefaults = defaultFixedMappingValues(draft.mappings ?? {}, draft.visual?.colors?.idle);
   for (const setting of P5_AUTHORING_SETTINGS.filter(entry => entry.classification !== "derived")) {
     if (!isV2(draft) && v2Only(setting)) { values[setting.id] = null; continue; }
-    const value = setting.id === "P5.gridColor" && draft.version === 2 ? DEFAULT_GRID_COLOR : at(draft, pathOf(setting));
+    const path = pathOf(setting);
+    const value = setting.id === "P5.gridColor" && draft.version === 2 ? DEFAULT_GRID_COLOR
+      : switchSetting(setting) && draft.version !== 4
+        ? (path[0] === "mappingEnabled" ? true : fixedDefaults[path[1]])
+        : at(draft, path);
     values[setting.id] = value === undefined ? null : detached(value);
     try { checkValue(setting, value); } catch (error) { issue(setting.id, error.message); }
   }
@@ -204,6 +214,11 @@ export function createPlannerAuthoringP5({ readDraft, readDigitalStep, prepareCo
           if (setting.id === "P5.gridColor") {
             Object.assign(draft, gridColorFeedbackFields(draft.version, edit.value.toLowerCase()));
             continue;
+          }
+          if (switchSetting(setting) && draft.version !== 4) {
+            Object.assign(draft, { version: 4, gridColor: draft.gridColor ?? DEFAULT_GRID_COLOR,
+              mappingEnabled: { ...DEFAULT_MAPPING_ENABLED },
+              fixedMappingValues: defaultFixedMappingValues(draft.mappings, draft.visual.colors.idle) });
           }
           const path = pathOf(setting), target = at(draft, path.slice(0, -1));
           if (!target || !Object.hasOwn(target, path.at(-1))) throw new TypeError("The current P5 owner draft is missing a required field.");

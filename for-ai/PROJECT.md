@@ -1254,3 +1254,35 @@ local on `codex/grid-zero-axes`.
 
 Receipts are under `.for-ai-local/review-recipe-spacing/`. The spacing commit is
 local on `codex/grid-zero-axes`.
+
+## Visual Feedback mapping switches — 2026-12-16
+
+- [x] Traced the seven Advanced settings disclosures to the Ledger preview and
+  to the versioned P5 recipe consumed by Runner. Saved the [implementation
+  plan](../docs/superpowers/plans/2026-12-16-visual-feedback-mapping-toggles.md).
+- [x] Revised the plan to show an editable fixed value within the full allowed
+  range for each disabled numeric mapping. Min, Max, Driven by, and Reverse
+  are greyed out and disabled while that mapping is off. Color uses the
+  existing idle color.
+- [x] Implemented the approved controls and P5 v4 save/restore path. Chrome
+  toggled all seven mappings, edited the six fixed values, tabbed past the
+  disabled fields, and restored the saved contribution. Rendered checks
+  covered 320 × 480, 900 × 640, and 1280 × 800.
+- [x] All 71 focused Ledger tests passed. The earlier full Ledger run passed 1,140 of
+  1,143 tests. Its three CLI deadline cases passed on isolated retry.
+  Runner's synthetic nonrecording traversal passed 48 checks, including
+  painted fixed saturation with the saved corners palette.
+- [x] Built the locked Windows x64 release and NSIS installer using the
+  existing local zlib packaging option. The installer returned 0 and its
+  SHA-256 starts `c0feb74be3f1`. Installed Ledger `0.4.0-alpha.1` matched
+  the release executable apart from the three-byte NSIS marker. The
+  installed executable SHA-256 starts `9a19667d2008`.
+- [x] Verified the rebuilt and installed WebView2 at 900 × 640 and 1280 ×
+  800, including the seven switches, six fixed fields, disabled keyboard
+  stops, and restored P5 contribution. Bundled FFmpeg and ffprobe passed the
+  clean-PATH media checks. A normal launch remained open and responding in
+  **Visual Feedback → Advanced settings**.
+
+The local changes are based on Ledger `d51fa85` on `codex/grid-zero-axes`
+and Runner `53de41e` on `codex/mp4-chrome-qualification`. Evidence is under
+`.for-ai-local/feedback-mapping-toggles/`.

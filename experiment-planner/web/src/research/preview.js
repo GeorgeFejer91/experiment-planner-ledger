@@ -7,7 +7,7 @@ import {
 import { createResponsiveFaceGeometry } from "./responsive-face.js";
 import { GRID_CURSOR_SIZE_DEFAULT, GRID_CURSOR_SIZE_MIN, GRID_CURSOR_SIZE_RECIPE_MAX } from "./contracts.js";
 import { DEFAULT_GRID_COLOR } from "./feedback-settings.js";
-import { previewPaletteColor, MAX_RENDERED_HALO_PERCENT } from "./preview-appearance.js";
+import { previewPaletteColor, MAX_RENDERED_HALO_PERCENT, resolveFeedbackFill } from "./preview-appearance.js";
 import { DEFAULT_PREVIEW_TILE_COUNT, parsePreviewTileCount, previewTileGeometry, previewTileLines } from "./preview-tiles.js";
 
 const profiles = createProfiles();
@@ -64,6 +64,8 @@ function normalizedState(source = {}) {
     displayMode: PREVIEW_MODES.has(source.displayMode) ? source.displayMode : "legacy",
     responseMode: RESPONSE_MODES.has(source.responseMode) ? source.responseMode : "stepwise",
     colorAnchorMode: source.colorAnchorMode === "corners" ? "corners" : "axes",
+    colorMappingEnabled: source.colorMappingEnabled !== false,
+    saturationMappingEnabled: source.saturationMappingEnabled !== false,
     gridColor: normalizeHex(source.gridColor, DEFAULT_GRID_COLOR),
     tileCount: parsePreviewTileCount(source.tileCount) ?? DEFAULT_PREVIEW_TILE_COUNT,
     tileRows: parsePreviewTileCount(source.tileRows ?? source.tileCount) ?? DEFAULT_PREVIEW_TILE_COUNT,
@@ -381,11 +383,10 @@ export function createResearchPreview(root, options = {}) {
       colorSaturation: state.saturation,
       reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
     });
-    const idle = Math.hypot(state.x, state.y) < 0.005;
-    const color = studio && state.colorAnchorMode === "corners"
-      ? previewPaletteColor(state.x, state.y, state.colors, "corners", state.saturation) : rendered.color;
-    overlay.style.setProperty("--flubber-color", idle ? state.colors.idle : color);
-    overlay.style.setProperty("--face-color", idle ? state.colors.idle : color);
+    const colorMode = studio || !state.saturationMappingEnabled ? state.colorAnchorMode : "axes";
+    const color = resolveFeedbackFill(state, colorMode, rendered.color);
+    overlay.style.setProperty("--flubber-color", color);
+    overlay.style.setProperty("--face-color", color);
     flubberBase.setAttribute("d", rendered.path);
     flubberOutline.setAttribute("d", rendered.path);
     flubberHalo.setAttribute("d", rendered.path);

@@ -96,11 +96,24 @@ function colorRows() {
     </div>`).join("");
 }
 
+function mappingSwitch(id, label) {
+  return `<label class="check-field feedback-mapping-toggle">
+    <input id="mapping-${id}-enabled" type="checkbox" data-mapping-enabled checked>
+    <span>Map ${label} to input</span>
+  </label>`;
+}
+
 function mappingDisclosure(mapping) {
   const step = mapping.allowedMax > 1 ? 0.1 : 0.01;
   const escapedLabel = escapeAttribute(mapping.label);
   const unitSuffix = mapping.unit ? ` (${escapeAttribute(mapping.unit)})` : "";
   return `
+    <div class="feedback-mapping-row">
+    ${mappingSwitch(mapping.id, mapping.label)}
+    <label class="field feedback-mapping-fixed" id="mapping-${mapping.id}-fixed-field" hidden>
+      <span>Fixed value${unitSuffix}</span><input id="mapping-${mapping.id}-fixed" data-mapping-fixed
+        aria-label="${escapedLabel} fixed value${unitSuffix}" type="number" min="${mapping.allowedMin}" max="${mapping.allowedMax}" step="any" required disabled>
+    </label>
     <details class="inner-disclosure mapping-disclosure" data-mapping="${mapping.id}">
       <summary>${mapping.label}</summary>
       <div class="disclosure-content mapping-grid">
@@ -111,7 +124,8 @@ function mappingDisclosure(mapping) {
         <div class="mapping-output"><span>Live preview <span data-mapping-output>0.000${mapping.unit ? ` ${mapping.unit}` : ""}</span></span><span class="mapping-meter" aria-hidden="true"><span data-mapping-meter></span></span></div>
         <p class="field-help is-wide">Allowed output ${mapping.allowedMin}–${mapping.allowedMax}${mapping.unit ? ` ${mapping.unit}` : ""}.</p>
       </div>
-    </details>`;
+    </details>
+    </div>`;
 }
 
 export function feedbackAppearanceMarkup() {
@@ -182,6 +196,7 @@ export function feedbackAdvancedMarkup(colorMap) {
             <p class="field-help">x-axis and y-axis normalize from [−1, 1], radius from [0, 1], and angle from [0°, 360°). Neutral angle is zero. Reverse changes t to 1−t before interpolation.</p>
             <p class="field-help">Animation frequency is separate from the acquisition sampling rate.</p></div>
             ${MAPPING_FIELDS.filter(mapping => mapping !== saturation).map(mappingDisclosure).join("")}
+            ${mappingSwitch("color", "Color")}
             <details class="inner-disclosure" id="preview-colors" data-ledger-page-spread>
               <summary>Color</summary>
               <div class="disclosure-content" data-ledger-page-spread>${colorMap}</div>

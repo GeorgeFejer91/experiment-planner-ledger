@@ -1,0 +1,42 @@
+# Visual Feedback Mapping Toggles Implementation Plan
+
+**Goal** — Make all seven effects under **Visual Feedback → Advanced settings → Flubber–Affect Mapping** independently switchable. Changes appear immediately in the live visualization and are reproduced when Runner opens the saved recipe.
+
+**Architecture** — Ledger owns the editable settings and recipe export. The versioned P5 feedback contribution carries the switch states and fixed values. The existing mapping evaluator and renderer apply the same rules in Ledger previews and Runner playback.
+
+**Scope** — Planner Ledger and the Runner recipe consumer, using the existing HTML controls, JavaScript preview, and Rust recipe validators. This plan records the behavior proposed for approval. [Visual Feedback UI contract](../../ui-layout.md#visual-feedback-settings-and-preview)
+
+## Proposed behavior
+
+| Switch | Behavior when off | Allowed fixed value |
+| --- | --- | --- |
+| Oscillation Frequency | The animation uses the fixed frequency. A value of `0` stops oscillation. | 0–10 Hz |
+| Edge Smoothness | Edge smoothness stays at the fixed value. | 0–1 |
+| Projection Amplitude | Projection amplitude stays at the fixed value. | 0–1 |
+| Pulse Synchrony | Pulse synchrony stays at the fixed value. | 0–1 |
+| Wave-size Variation | Wave-size variation stays at the fixed value. | 0–1 |
+| Color | Use the configured idle color as the base hue and brightness. The Saturation switch still controls whether input can vary its saturation. | Uses the existing idle color setting |
+| Saturation | Painted saturation stays at the fixed value. With Color on, input can still vary hue and brightness through the color map. | 0–1 |
+
+All seven switches start on. Switching a numeric mapping off reveals a **Fixed value** number field styled like **Gradient steepness** and greys out and disables **Min**, **Max**, **Driven by**, and **Reverse**. The fixed field's limits come from the mapping's full allowed output range. For example, Projection Amplitude can be fixed at `0.7` even if its active mapping runs from `0.2` to `0.4`. Valid edits update the visualization immediately. Until set, the five geometry values default to the midpoint of their configured mapping ranges, and Saturation defaults to the saturation of the idle color.
+
+Each switch remembers both configurations. Turning a numeric mapping back on makes its mapping controls editable again and resumes the configured range, driver, and reverse setting. Turning Color back on resumes its configured color anchors. With Color and Saturation both off, the fill combines the idle color's hue and brightness with the chosen fixed saturation at every input point. The affect map stays available for driving the preview. The five geometry switches apply to Flubber, and Color and Saturation apply to the existing shared Flubber and Responsive Face fill. Affect Grid uses its existing cursor and grid styling.
+
+## 1. Add the recipe setting and connect it to Ledger
+
+- [ ] Add a P5 v4 branch in `experiment-planner/web/src/research/feedback-settings.js` and `native/src/research_feedback.rs` in both repositories. Give `mappingEnabled` seven required Boolean keys, `oscillationFrequency`, `edgeSmoothness`, `projectionAmplitude`, `pulseSynchrony`, `waveSizeVariation`, `color`, and `saturation`. Give `fixedMappingValues` six required finite numeric keys with the allowed ranges above, omitting `color`. Carry forward `gridColor` and the existing mapping definitions. Reject missing, unknown, out-of-range, and wrongly typed values. Older P5 versions imply all seven on at runtime. Export v4 when an effect is off, a fixed value has been set, or an existing v4 recipe is being edited. Legacy packages use the existing explicit upgrade path before saving these settings.
+- [ ] In `feedback-controls-view.js`, add one labeled checkbox beside each existing disclosure, with a keyboard stop separate from the disclosure summary. Reveal each **Fixed value** field beside or below its switch in the same pagination group, with `type="number"`, the matching `min` and `max`, `step="any"`, and the relevant unit. Apply native disabled state and the existing disabled styling to **Min**, **Max**, **Driven by**, and **Reverse** while their mapping is off. Place Color immediately before Saturation and keep its affect map and Show preview controls accessible in either state.
+- [ ] Use `app.js`, `planner-authoring-p5.js`, and `planner-authoring-p5-controls.js` to read, apply, validate, and restore both configurations through the existing feedback owner. Use the last valid configuration of an inactive mode for save, so incomplete input in its disabled fields cannot block export. Keep the active mode's last valid preview while an edit is invalid and block saving until the active edit is valid. Stop the disabled mapping's driver meter from responding to input.
+- [ ] Update the shared JavaScript bounds projection in `feedback-layout.js` and the native equivalent in `research_feedback.rs` to use the chosen fixed projection amplitude or wave-size variation while its mapping is off. Use the mapped maximum while on. Carry the v4 settings through the relevant configuration identity and preserve earlier recipe identities. Keep the existing feedback confirmation and save flow, including Screen & Layout and XR fit checks.
+- [ ] Extend the existing P5 and recipe tests for save and reopen, restoring the original mapped settings on re-enable, and recovering the last chosen fixed value when switching off again. Include an incomplete mapped edit followed by switching off and saving with the last valid mapped settings. Test numeric endpoints, out-of-range and nonnumeric input, and a fixed amplitude of `0.7` with a mapped range of `0.2`–`0.4` in both bounds projections. Round-trip a synthetic Master6 recipe containing mixed switch states and fixed values through Ledger and Runner. Check older serialization against existing fixtures and document which older app builds require an update to open a v4 export.
+
+## 2. Apply the switches to the visualization
+
+- [ ] Extend `evaluateFlubberMappings` in `mappings.js` to take the validated switch state and fixed values alongside the definitions and affect point. Return the chosen value for each disabled numeric mapping and the existing interpolation for each enabled one. Use the existing preview update path from `app.js` for the embedded preview and companion windows and from `experiment-runner/src/recipe.js` for Runner. Pass the Color and Saturation switches to the renderer so it can apply the correct color calculation.
+- [ ] Share the fill calculation in `preview-appearance.js` and `preview.js`. Use the existing color path when both switches are on. With Color off and Saturation on, use the idle color's HSV hue and value and multiply its saturation by the mapped saturation. With Saturation off, use the chosen value as the actual HSV saturation at every input point. Take hue and value from the active axes or corners palette when Color is on, using idle hue and value at neutral and idle hue for achromatic palette mixes. With Color off, use idle hue and value throughout.
+- [ ] In the mapping, appearance, and Runner feedback tests, sample multiple input points with each switch off on its own, in mixed states, and with all seven off. Verify preview updates when changing the fixed field, zero-frequency behavior, fixed rendered saturation across both palette modes and the neutral point allowing for RGB rounding, and a constant shape at a fixed animation phase with all five geometry mappings off. Verify that enabled mappings still respond and re-enabling uses the original settings.
+
+## 3. Verify the feature through the normal workflow
+
+- [ ] Run the focused Node and Rust regressions, both repositories' frontend builds and relevant recipe suites. Check keyboard operation, switch labels, focus, disclosure pagination, and overflow in the Ledger browser and desktop WebView at normal and compact sizes. Verify that disabled controls look greyed out and are skipped by keyboard navigation, that **Fixed value** remains reachable, and that turning the mapping on restores editing. Toggle effects in the live preview, save and reopen the same synthetic recipe, and verify its participant-facing display in Runner's nonrecording validation view.
+- [ ] Build, install, launch, and check the updated Windows Ledger using its existing qualification workflow. Record actual verification in `for-ai/PROJECT.md`. [Planner verification gates](../../../for-ai/VERIFICATION.md)
