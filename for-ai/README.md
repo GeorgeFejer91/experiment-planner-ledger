@@ -1,5 +1,11 @@
 # Agent route
 
+**Standing forward compatibility rule.** Ledger authors the settings once.
+The same exported JSON and assets must work in **both Experiment Runner and
+VLC+**. For every change affecting a setting, default, asset or its meaning,
+apply the [two-runner gate](VERIFICATION.md#two-runner-gate), even if the
+schema version stays the same.
+
 This repository owns **Experiment Planner Ledger**, a separate Planner application.
 Its sibling is [experiment-planner-classic](https://github.com/GeorgeFejer91/experiment-planner-classic). Both have the same authoring goals;
 the selected interface differs. Current source lives here, not in the sibling.
