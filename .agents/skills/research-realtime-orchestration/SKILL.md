@@ -12,14 +12,17 @@ systems.
 
 ## Read the owning contracts
 
-Read the repository `AGENTS.md` and `for-ai/00-READ-FIRST.md` first. Then read:
+Read the repository `AGENTS.md` and `for-ai/README.md` first. Then read:
 
-- `for-ai/20-ARCHITECTURE.md` for authority, timing, and evidence boundaries;
-- `for-ai/60-SEGMENT-CATALOGUE.md` plus the relevant `docs/planner-*.md` when
-  changing authored event meaning or the recipe;
-- `for-ai/65-RUNNER-SEGMENTS.md`, `for-ai/66-COMPATIBILITY.md`, and the relevant
-  `docs/runner-*.md` when changing execution, recording, recovery, or readers;
-- `for-ai/25-UI-LAYOUT.md` for any visible UI work.
+- `for-ai/PROJECT.md` and `docs/source-architecture.md` for authoring and
+  execution authority;
+- `docs/compatibility.md` and the relevant `docs/planner-*.md` when changing
+  the recipe or authored event meaning;
+- `docs/ui-layout.md` for visible UI work.
+
+Apply the execution guidance below when evaluating the effects of Planner
+changes on its consumers. The Experiment Runner repository owns runtime
+implementation and its evidence.
 
 Use Ponytail for code work. Extend the existing reducer, scheduler, journal,
 media fencing, input normalization, and information-stream components before

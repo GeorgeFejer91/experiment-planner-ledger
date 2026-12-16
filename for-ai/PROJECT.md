@@ -764,6 +764,13 @@ on `codex/grid-zero-axes`.
 Evidence is under `.for-ai-local/preview-default-30-percent/`. The change is
 local on `codex/grid-zero-axes`.
 
+## Screen & Layout frame explanation — 2026-12-12
+
+- [x] Traced the solid feedback viewport and dotted maximum animation frame
+  through the layout view, feedback bounds calculation, and fit warnings at
+  `bedeced` on `codex/grid-zero-axes`. All 41 focused feedback-envelope,
+  desktop-layout, and Screen & Layout tests passed. This was a source check.
+
 ## Workspace & Libraries table — 2026-12-12
 
 - [x] Removed Protocol use and its legacy schedule count from the video table.
@@ -817,6 +824,142 @@ Evidence is under `.for-ai-local/protocol-use-column/`. The change is local on
 
 Evidence is under `.for-ai-local/workspace-json-confirmation/`. Source is based
 on `7709698` on `codex/grid-zero-axes`.
+
+## Screen & Layout confirmation reproduction — 2026-12-14
+
+- [x] Tested installed Windows Ledger 0.4.0-alpha.1 with an isolated synthetic
+  draft. Confirming Screen & Layout, Input Controls and Visual Feedback in
+  sequence preserved the Screen & Layout checkmark when no fields were edited.
+- [x] Used the Response tab in Input Controls to change Steps each side of zero
+  from 10 to 11. The Screen & Layout checkmark disappeared on the edit, before
+  the next confirmation click, although the layout fields, resolved geometry
+  and maximum feedback bounds stayed identical. Confirming Input Controls and
+  Visual Feedback left Screen & Layout unconfirmed. Confirming Screen & Layout
+  again restored its checkmark without further edits.
+
+At local HEAD `b92130f` on `codex/grid-zero-axes`, Screen & Layout observes
+the full feedback settings revision, which advances when the response grid
+changes. This task reproduced the behavior and changed no product code.
+The installed-app receipt and before/after screenshots are under
+`.for-ai-local/screen-layout-reconfirmation/`.
+
+## Screen & Layout confirmation fix — 2026-12-14
+
+- [x] Screen & Layout keeps its explicit confirmation when later edits
+  preserve the resolved feedback bounds. It still checks current dependency
+  revisions and requires reconfirmation when the bounds change.
+- [x] The new regression failed before the fix. All 1,138 Node tests, the
+  88-check browser save-and-reopen fixture, SurveyJS checks, both frontend
+  builds and Rust formatting passed.
+- [x] Chrome, the rebuilt WebView and the installed WebView kept the
+  Screen & Layout checkmark after changing Response steps from 10 to 11
+  and confirming Input Controls and Visual Feedback. Hiding feedback
+  changed the bounds and cleared the checkmark. Reconfirming Screen &
+  Layout restored it. Pretext and overflow checks passed in 21 inspected
+  states across 900 × 640, 1280 × 800 and 1480 × 960 CSS pixels.
+- [x] Installed the locked Windows x64 NSIS build matching commit `bed9412`.
+  Setup exited 0, the installer SHA-256 begins `94FEF47361527AF1`, and the
+  installed `0.4.0-alpha.1` executable matched the bundled build byte for
+  byte. Bundled tools probed a synthetic MP4 and converted a WebM with a
+  clean PATH. A normal launch exposed all six Ledger sections, responded,
+  and was left running.
+
+The product fix is local on `codex/grid-zero-axes`. Evidence is under
+`.for-ai-local/screen-layout-reconfirmation/`.
+
+## Visual Feedback tab organization — 2026-12-14
+
+- [x] Renamed Look to Appearance and More to Advanced settings. Appearance
+  now holds Flubber outline, Grid appearance, and Other colors. Legacy
+  package layout and Flubber–Affect Mapping remain in Advanced settings.
+- [x] All 1,138 Node tests and the SurveyJS checks passed. Chrome checked
+  27 rendered states from 320 × 480 to 1480 × 960, including 568 × 360.
+  The three tab labels, all expanded groups, pagination, keyboard
+  navigation, and the hexadecimal color input passed. Four additional
+  states passed simulated 200% zoom and user text-spacing checks.
+- [x] The browser and desktop frontend builds passed. The rebuilt and
+  installed WebViews each passed 17 rendered states from 900 × 640 to
+  1480 × 960. The installed app loaded the same built frontend assets.
+- [x] Installed the locked Windows x64 NSIS build for source commit
+  `c142ec6`. Setup exited 0 and its SHA-256 begins `A5E11E54408D7147`.
+  The installed `0.4.0-alpha.1` executable matched the verified build byte
+  for byte. With a clean PATH, the installed tools probed a synthetic MP4
+  and converted a WebM. Normal launch exposed all six Ledger sections and
+  was left open on Visual Feedback with Appearance, Colors, and Advanced
+  settings visible.
+
+Evidence is under `.for-ai-local/feedback-tab-organization/`. The product
+commit is local on `codex/grid-zero-axes`.
+
+## Flubber settings disclosure — 2026-12-14
+
+- [x] Renamed Flubber outline to Flubber settings under Appearance. The
+  disclosure now contains both outline controls and Show Halo, Halo
+  width (%), Fade halo outward, and Gradient steepness.
+- [x] All 1,138 Node tests, the SurveyJS checks, and both frontend
+  builds passed. Chrome checked 14 rendered states from 320 × 480 to
+  1480 × 960, including simulated 200% zoom and increased text spacing.
+  Keyboard expansion and collapse kept focus on the disclosure. The
+  feedback contribution received the moved controls' edits. The compact
+  browser layout fits the complete disclosure on a single page.
+- [x] The rebuilt WebView passed six states across 900 × 640, 1280 × 800,
+  and 1480 × 960. The disclosure, the feedback contribution, keyboard
+  focus, Pretext fit, and overflow checks passed.
+- [x] Installed the locked Windows x64 NSIS build for commit `b4f6c08`.
+  Setup exited 0 and its SHA-256 begins `23C1201804FE6FC7`. The installed
+  `0.4.0-alpha.1` executable matched the verified bundle byte for byte.
+  The installed WebView passed the same six rendered states. With a
+  clean PATH, the bundled tools probed a synthetic MP4 and converted a
+  WebM. Normal launch exposed all six Ledger sections and stayed open
+  on Visual Feedback with Flubber settings visible.
+
+Evidence is under `.for-ai-local/flubber-settings-group/`. The product
+commit is local on `codex/grid-zero-axes`.
+
+## Affect Grid settings disclosure — 2026-12-14
+
+- [x] Renamed Grid appearance to Affect Grid settings under Appearance.
+  Cursor Size follows Grid Line Thickness, and Show Outline follows
+  Outline Thickness.
+- [x] Chrome passed 12 rendered states across 320 × 480 to 1480 × 960,
+  including simulated 200% zoom and increased text spacing. Visual and
+  keyboard order agreed, and edits to Cursor Size and Show Outline
+  reached the feedback contribution.
+- [x] All 1,138 Node tests, the SurveyJS checks, and both frontend builds
+  passed. The rebuilt WebView passed six checks at 900 × 640,
+  1280 × 800, and 1480 × 960.
+- [x] Installed the locked Windows x64 NSIS build for commit `d0d8dce`.
+  Setup exited 0 and its SHA-256 begins `766C5A4253D50457`. The installed
+  `0.4.0-alpha.1` executable matched the verified bundle byte for byte.
+  The installed WebView passed the same six rendered states. With a
+  clean PATH, the bundled tools probed a synthetic MP4 and converted a
+  WebM. Normal launch exposed all six Ledger sections and stayed open
+  with Affect Grid settings expanded and both moved controls visible.
+
+Evidence is under `.for-ai-local/affect-grid-settings/`. The product
+commit is local on `codex/grid-zero-axes`.
+
+## Affect Grid outline control order — 2026-12-14
+
+- [x] Moved Show Outline immediately before Outline Thickness in Affect
+  Grid settings. The existing markup test checks the four-control order.
+- [x] Chrome passed 12 rendered states across 320 × 480 to 1480 × 960,
+  including simulated 200% zoom and increased text spacing. Visual and
+  keyboard order agreed, and edits to both outline controls reached the
+  feedback contribution.
+- [x] All 1,138 Node tests, the SurveyJS checks, and both frontend builds
+  passed. The rebuilt WebView passed six checks at 900 × 640,
+  1280 × 800, and 1480 × 960.
+- [x] Installed the locked Windows x64 NSIS build for commit `7c3c4d8`.
+  Setup exited 0 and its SHA-256 begins `49BE35249EB1E90B`. The installed
+  `0.4.0-alpha.1` executable matched the verified bundle byte for byte.
+  The installed WebView passed six checks with Show Outline followed by
+  Outline Thickness. Bundled tools probed a synthetic MP4 and converted
+  a WebM with a clean PATH. Normal launch remained on Affect Grid settings
+  with both outline controls visible.
+
+Evidence is under `.for-ai-local/affect-grid-outline-order/`. The product
+commit is local on `codex/grid-zero-axes`.
 
 ## Affect Grid quadrant lines and outline — 2026-12-14
 
@@ -917,6 +1060,14 @@ commit is local on `codex/grid-zero-axes`.
   it running.
 
 Evidence is under `.for-ai-local/stimulus-order-status/`.
+
+## Save final JSON in the open draft — 2026-12-15
+
+- [x] Observed six of six confirmations and a disabled Save final JSON
+  button on page 2 of Review & Export in the installed Planner. Page 1
+  showed an unset Presentation target. Opened page 1 so the researcher
+  can choose the target for this study.
+- [ ] Check that the selected target permits saving the draft.
 
 ## Colors under Flubber–Affect Mapping — 2026-12-15
 
