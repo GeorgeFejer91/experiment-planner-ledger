@@ -2874,7 +2874,7 @@ fn prepare_html_video_import(
 ) -> ResearchResult<ImportedVideo> {
     let probe = ffprobe_video(&source.source)?;
     if html_video_ready(&source.source, &probe) {
-        let output = Command::new(video_tool("AFFECT_RESEARCH_FFMPEG", "ffmpeg"))
+        let output = video_tool_command("AFFECT_RESEARCH_FFMPEG", "ffmpeg")
             .args([
                 "-nostdin",
                 "-v",
