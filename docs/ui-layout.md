@@ -237,7 +237,10 @@ The Input Controls sheet follows Screen & Layout. Its Input tab holds device
 selection, custom bindings, and the live test. Its Response tab holds movement,
 grid, and hold settings. Confirm layer accepts the current input and response
 settings and opens Visual Feedback, which has Appearance and Advanced settings
-tabs. Appearance includes Flubber settings, Affect Grid settings, and Colors.
+tabs. Selecting or reopening Affect Grid keeps Appearance active and disables
+Advanced settings. Switching back to Flubber re-enables it. Appearance
+includes Flubber settings, Affect Grid settings, and Colors. The Flubber
+Base color control retains the saved `idle` key.
 Flubber settings groups the outline and halo controls. Under Advanced
 settings, the Color disclosure contains the 2D affect map and directional
 color editors. It sits immediately before Saturation, the last disclosure

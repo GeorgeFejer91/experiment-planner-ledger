@@ -51,7 +51,14 @@ try {
   const guard = { isCurrent: () => true };
   await ui.restoreStudyIdentity(sample.segments.P1.study, guard);
   await ui.restoreQuestionnaireRecipeContribution(sample.segments.P2, guard);
+  const appearance = q("#feedback-tab-appearance"), advanced = q("#feedback-tab-advanced");
+  advanced.click();
+  check("Flubber opens Advanced settings", !q("#feedback-panel-advanced").hidden);
   await ui.restoreFeedbackContribution(sample.segments.P5, guard);
+  check("restoring Affect Grid returns to Appearance and disables Advanced settings",
+    advanced.disabled && appearance.tabIndex === 0 && !q("#feedback-panel-appearance").hidden);
+  appearance.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
+  check("keyboard navigation skips the disabled tab", q("#feedback-panel-advanced").hidden);
   ui.restorePlannerRecipePolicy(sample.policy, guard);
   ui.restorePlannerPresentationTarget(sample.presentationTarget, guard);
   const publish = app => app.dispatchEvent(new CustomEvent(RESEARCH_UI_EVENTS.stimuliCatalogued, { detail: {
@@ -83,10 +90,17 @@ try {
   edit('[data-isi-id="ISI2"]', "625", "change");
   edit('[data-layout-field="referencePolicy"]', "maximum-oriented-dimensions", "change");
   edit('[data-layout-field="feedbackX"]', "55");
+  q('[data-feedback-preview-mode="flubber"]').click();
+  check("Flubber re-enables Advanced settings and exposes Base color",
+    !advanced.disabled && q('label[for="color-idle"]').textContent === "Base color");
   edit("#color-idle-hex", "#123abc");
+  q('[data-feedback-preview-mode="grid"]').click();
+  check("selecting Affect Grid disables Advanced settings", advanced.disabled);
+  edit("#color-cursor-hex", "#456def");
   edit("#preview-full-span-duration", "5500");
   await wait(150);
   const expectedFeedback = ui.getFeedbackContributionSnapshot().contribution;
+  check("switching to Affect Grid preserves Base color", expectedFeedback.visual.colors.idle === "#123abc");
   const layoutDraft = ui.getScreenLayoutDraftDocument().draft;
   const confirm = async (section, app = root, controller = ui) => {
     const questionnaires = section === "questionnaires";
@@ -224,8 +238,8 @@ try {
   try { await other.savePlannerRecipe(); } catch { resetSaveRejected = true; }
   check("reset design cannot silently save the old master", resetSaveRejected && !reopened.querySelector("#package-save-dialog").open);
   await other.restorePlannerRecipe(plannerRecipeTransportText(document), guard);
-  const resetColor = reopened.querySelector("[data-color-reset]");
-  check("color reset control exists", resetColor);
+  const resetColor = reopened.querySelector('[data-color-reset="cursor"]');
+  check("Affect Grid cursor color can be reset", resetColor && !resetColor.disabled);
   resetColor.click();
   check("color reset immediately revokes unchanged source eligibility", !other.canSaveUnchangedPlannerRecipe);
   let colorSaveRejected = false;

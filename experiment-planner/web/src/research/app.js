@@ -617,6 +617,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     const tabs = [...tablist.querySelectorAll('[role="tab"]')];
 
     function selectTab(selected) {
+      if (selected.disabled) return;
       for (const tab of tabs) {
         const active = tab === selected;
         tab.setAttribute("aria-selected", String(active));
@@ -1334,6 +1335,16 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       else if (!["preview-tile-count", "preview-tile-columns", "preview-tile-rows", "preview-halo-steepness"].includes(control.id)) control.disabled = false;
     }
     const restrictAppearance = !legacy && ["flubber", "grid"].includes(feedbackPreviewMode);
+    const advanced = query("#feedback-tab-advanced");
+    const gridSelected = !legacy && feedbackPreviewMode === "grid";
+    if (gridSelected && advanced.getAttribute("aria-selected") === "true") {
+      const appearance = query("#feedback-tab-appearance");
+      if (advanced.matches(":focus") || query("#feedback-panel-advanced").matches(":focus-within")) {
+        appearance.focus();
+      }
+      appearance.click();
+    }
+    advanced.disabled = gridSelected;
     for (const group of root.querySelectorAll("[data-appearance-renderer]")) {
       const inactive = restrictAppearance && group.dataset.appearanceRenderer !== feedbackPreviewMode;
       if (group instanceof HTMLDetailsElement) {
