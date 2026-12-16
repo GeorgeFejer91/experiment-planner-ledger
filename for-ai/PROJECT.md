@@ -1312,3 +1312,40 @@ Local on `codex/grid-zero-axes`, with no push or merge. Direct local
 verification receipts are in `.for-ai-local/feedback-grid-tab/`. The nine
 pre-existing diagnostic files were excluded from the UI check's Git listing,
 verified unchanged and absent from both builds. Unrelated local edits remain.
+
+## Flubber color at neutral — 2026-12-16
+
+- [x] Removed the radius < 0.005 Base color override. The palette and
+  saturation now apply through (0, 0). Color off retains the existing
+  Base color behavior. No saved values, defaults or formats changed.
+- [x] The new tests failed before the fix. All 1,147 Ledger tests,
+  SurveyJS checks and both frontend builds passed. Inspected eight preview
+  states per target in Chrome, the rebuilt WebView and installed Ledger.
+  Axes returned to RGB (183, 183, 183) after an arrow step. The test
+  corners gave (128, 64, 64), (128, 96, 96) at fixed 0.25 saturation
+  and (191, 191, 255) with Color off. Pretext, accordion and overflow
+  checks passed at 320 × 480 through 1480 × 960 in Chrome and 900 × 640
+  through 1480 × 960 in both WebViews. Nine unrelated diagnostic files
+  were excluded from the evidence listing and verified unchanged.
+- [x] Built and installed Ledger `53436a2` on `codex/grid-zero-axes`.
+  The unsigned x64 NSIS installer (`5B9BCA44A1C4`) exited 0. Installed
+  `0.4.0-alpha.1` (`B3DC89FCB031`) matched the build except for the NSIS
+  marker. Bundled tools passed the clean PATH probe and conversion checks.
+  Rechecked the normal launch with the corrected UI Automation process ID
+  type. Ledger and its preview responded with the 2D affect map open.
+- [x] Reopened a synthetic master with verified MP4s and questionnaire assets,
+  SHA-256 `5f0e08893ff0a34670ab44ab92983e1ca640bb339237dd3db070f8a403bcd1bd`.
+  Both readers and the native plan probe agreed on all six selections
+  after a SurveyJS timeout during compilation and a byte-identical retry.
+  Altered and missing questionnaire assets and unsupported requirements
+  were rejected. Runner `c534d02` (278 tests) and VLC+ `7cf5bcd` (277 tests)
+  built their frontends and painted (128, 64, 64) during interval 3 and
+  video 5 for P001, both/en, variant-3. Chrome used synthetic host replies
+  with real HTML video and a hidden LibVLC decoder respectively.
+- [ ] Full two-runner qualification remains open. Next verify installed
+  playback, input and recorded outputs in both desktop runners. Neither
+  runner was installed and no participant session was started.
+
+Local checks and screenshots are in `.for-ai-local/flubber-origin/`.
+Direct local execution took about 20 minutes including the build and
+verification. No worker, push or merge. Unrelated local edits remain.
