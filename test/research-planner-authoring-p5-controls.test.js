@@ -64,6 +64,20 @@ test("P5 switches and fixed values round-trip without losing the previous mappin
   assert.deepEqual(again.mappings.projectionAmplitude, fixture().mappings.projectionAmplitude);
 });
 
+test("fixed Saturation defaults to 1 independently of Base color and preserves saved values", async () => {
+  const state = editor();
+  state.q("#color-idle-hex").value = "#808080";
+  assert.equal(state.adapter.read().values["P5.fixedMappingValues.saturation"], 1);
+  const stage = await state.adapter.stage([set("mappingEnabled.saturation", false)], context());
+  stage.commit();
+  const saved = state.hooks.readDraft();
+  assert.equal(saved.fixedMappingValues.saturation, 1);
+  saved.fixedMappingValues.saturation = 0;
+  const reopened = editor();
+  reopened.install(saved);
+  assert.equal(reopened.hooks.readDraft().fixedMappingValues.saturation, 0);
+});
+
 test("an incomplete active fixed field keeps its last valid preview through a typed edit", async () => {
   const state = editor();
   const stage = await state.adapter.stage([set("mappingEnabled.saturation", false),
@@ -73,7 +87,7 @@ test("an incomplete active fixed field keeps its last valid preview through a ty
   const unrelated = await state.adapter.stage([set("visual.hideFeedback", true)], context());
   unrelated.commit();
   assert.equal(state.hooks.readDraft().fixedMappingValues.saturation, "");
-  const preview = state.mappingControls.read(4, "#9ca3af", { preview: true });
+  const preview = state.mappingControls.read(4, { preview: true });
   assert.equal(preview.fixedMappingValues.saturation, 0.4);
 });
 

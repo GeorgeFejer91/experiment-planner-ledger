@@ -1134,7 +1134,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   }
 
   function mappingValues(x, y, { render = true } = {}) {
-    const snapshot = mappingControls.read(feedbackSettingsVersion, value("color-idle-hex"), { preview: true });
+    const snapshot = mappingControls.read(feedbackSettingsVersion, { preview: true });
     const { mappings, mappingEnabled } = snapshot;
     const values = evaluateFlubberMappings(mappings, { x, y }, snapshot);
     if (!render) return { values, mappingEnabled };
@@ -1379,7 +1379,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   function refreshDesignPreview() {
     refreshRangeOutputs();
     renderPreviewDesignControls();
-    mappingControls.sync(feedbackSettingsVersion, value("color-idle-hex"));
+    mappingControls.sync(feedbackSettingsVersion);
     projectDesignPreview();
   }
 
@@ -1668,7 +1668,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       ? { ...inputBinding, stepSize: feedbackNumber("input-step-size") } : inputBinding;
   }
 
-  function legacyFeedbackFromUi(mappings = mappingControls.read(feedbackSettingsVersion, value("color-idle-hex")).mappings) {
+  function legacyFeedbackFromUi(mappings = mappingControls.read(feedbackSettingsVersion).mappings) {
     return validateFeedbackContributionV1({
       input: inputBindingFromUi(),
       visual: {
@@ -1707,9 +1707,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   }
 
   function feedbackFromUi() {
-    const { mappings, versioned, mappingEnabled, fixedMappingValues } = mappingControls.read(
-      feedbackSettingsVersion, value("color-idle-hex"),
-    );
+    const { mappings, versioned, mappingEnabled, fixedMappingValues } = mappingControls.read(feedbackSettingsVersion);
     const retained = legacyFeedbackFromUi(mappings);
     if (feedbackSettingsVersion === 1) return retained;
     return validateVersionedFeedbackContribution({ schema: "affect-research-feedback", ...retained,

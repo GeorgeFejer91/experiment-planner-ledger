@@ -144,7 +144,7 @@ function inspect(draft) {
   const issues = [];
   const issue = (field, message) => issues.push({ owner: "P5", field, code: "invalid_feedback", message });
   const values = { "P5.generation": isV2(draft) ? draft.version ?? null : 1 };
-  const fixedDefaults = defaultFixedMappingValues(draft.mappings ?? {}, draft.visual?.colors?.idle);
+  const fixedDefaults = defaultFixedMappingValues(draft.mappings ?? {});
   for (const setting of P5_AUTHORING_SETTINGS.filter(entry => entry.classification !== "derived")) {
     if (!isV2(draft) && v2Only(setting)) { values[setting.id] = null; continue; }
     const path = pathOf(setting);
@@ -218,7 +218,7 @@ export function createPlannerAuthoringP5({ readDraft, readDigitalStep, prepareCo
           if (switchSetting(setting) && draft.version !== 4) {
             Object.assign(draft, { version: 4, gridColor: draft.gridColor ?? DEFAULT_GRID_COLOR,
               mappingEnabled: { ...DEFAULT_MAPPING_ENABLED },
-              fixedMappingValues: defaultFixedMappingValues(draft.mappings, draft.visual.colors.idle) });
+              fixedMappingValues: defaultFixedMappingValues(draft.mappings) });
           }
           const path = pathOf(setting), target = at(draft, path.slice(0, -1));
           if (!target || !Object.hasOwn(target, path.at(-1))) throw new TypeError("The current P5 owner draft is missing a required field.");

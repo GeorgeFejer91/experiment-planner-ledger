@@ -1,21 +1,19 @@
 import { validateFeedbackContributionV1 } from "./feedback-contribution.js";
 import { FLUBBER_MAPPING_SPECS } from "./mappings.js";
-import { hexToRgb, rgbToHsv } from "../math.js";
 
 const numericMappingIds = Object.keys(FLUBBER_MAPPING_SPECS);
 export const DEFAULT_MAPPING_ENABLED = Object.freeze(Object.fromEntries(
   [...numericMappingIds, "color"].map(id => [id, true]),
 ));
 
-export function defaultFixedMappingValues(mappings, idleColor) {
-  const idle = hexToRgb(typeof idleColor === "string" ? idleColor : "") ?? [156, 163, 175];
+export function defaultFixedMappingValues(mappings) {
   return Object.fromEntries(numericMappingIds.map(id => {
+    if (id === "saturation") return [id, 1];
     const spec = FLUBBER_MAPPING_SPECS[id];
     const { min, max } = mappings[id] ?? {};
     const valid = Number.isFinite(min) && Number.isFinite(max) && min <= max
       && min >= spec.allowedMin && max <= spec.allowedMax;
-    return [id, id === "saturation" ? rgbToHsv(...idle)[1]
-      : valid ? (min + max) / 2 : (spec.defaultMin + spec.defaultMax) / 2];
+    return [id, valid ? (min + max) / 2 : (spec.defaultMin + spec.defaultMax) / 2];
   }));
 }
 

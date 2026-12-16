@@ -41,7 +41,7 @@ export function createFeedbackMappingControls(root) {
   let lastFixed = {};
   let fixedEdited = false;
 
-  function read(version, idleColor, { preview = false } = {}) {
+  function read(version, { preview = false } = {}) {
     const mappingEnabled = switches(version === 1);
     const mappings = {};
     const fixedMappingValues = {};
@@ -62,7 +62,7 @@ export function createFeedbackMappingControls(root) {
         fixedMappingValues[contractId] = preview ? lastFixed[contractId] : draft;
       }
     }
-    const defaults = defaultFixedMappingValues(lastMappings, idleColor);
+    const defaults = defaultFixedMappingValues(lastMappings);
     for (const { contractId } of MAPPING_FIELDS) {
       if (fixedMappingValues[contractId] === undefined) {
         fixedMappingValues[contractId] = lastFixed[contractId] ?? defaults[contractId];
@@ -72,10 +72,10 @@ export function createFeedbackMappingControls(root) {
       versioned: version > 1 && (version === 4 || fixedEdited || Object.values(mappingEnabled).includes(false)) };
   }
 
-  function sync(version, idleColor) {
+  function sync(version) {
     const legacy = version === 1;
     const enabled = switches(legacy);
-    const defaults = defaultFixedMappingValues(lastMappings, idleColor);
+    const defaults = defaultFixedMappingValues(lastMappings);
     field("color", "enabled").disabled = legacy;
     for (const spec of MAPPING_FIELDS) {
       const off = !enabled[spec.contractId];
@@ -155,9 +155,7 @@ export function createPlannerAuthoringP5Controls({ root, getModel, commitModel, 
       // Preserve the inconsistent UI selection visibly as an invalid preset.
       input.preset = `mismatched-ui-preset:${preset}`;
     }
-    const { mappings, mappingEnabled, fixedMappingValues, versioned } = mappingControls.read(
-      model.feedbackSettingsVersion, controls.id("color-idle-hex").value,
-    );
+    const { mappings, mappingEnabled, fixedMappingValues, versioned } = mappingControls.read(model.feedbackSettingsVersion);
     const draft = { input, visual: { overlayPosition: {}, flubber: {}, grid: {}, colors: {} }, mappings };
     if (model.feedbackSettingsVersion > 1) Object.assign(draft, { schema: "affect-research-feedback",
       ...gridColorFeedbackFields(versioned ? 4 : model.feedbackSettingsVersion, color(controls.id("color-grid-hex").value)),
