@@ -39,6 +39,7 @@ export function createFeedbackMappingControls(root) {
   });
   let lastMappings = createDefaultFlubberMappings();
   let lastFixed = {};
+  let lastBaseColor;
   let fixedEdited = false;
 
   function read(version, { preview = false } = {}) {
@@ -62,7 +63,7 @@ export function createFeedbackMappingControls(root) {
         fixedMappingValues[contractId] = preview ? lastFixed[contractId] : draft;
       }
     }
-    const defaults = defaultFixedMappingValues(lastMappings);
+    const defaults = defaultFixedMappingValues(lastMappings, lastBaseColor);
     for (const { contractId } of MAPPING_FIELDS) {
       if (fixedMappingValues[contractId] === undefined) {
         fixedMappingValues[contractId] = lastFixed[contractId] ?? defaults[contractId];
@@ -75,7 +76,13 @@ export function createFeedbackMappingControls(root) {
   function sync(version) {
     const legacy = version === 1;
     const enabled = switches(legacy);
-    const defaults = defaultFixedMappingValues(lastMappings);
+    const baseColor = color(root.querySelector("#color-idle-hex").value);
+    const defaults = defaultFixedMappingValues(lastMappings, baseColor);
+    if (baseColor !== lastBaseColor && /^#[0-9a-f]{6}$/u.test(baseColor)) {
+      lastBaseColor = baseColor;
+      lastFixed.saturation = defaults.saturation;
+      field("saturation", "fixed").value = String(defaults.saturation);
+    }
     field("color", "enabled").disabled = legacy;
     for (const spec of MAPPING_FIELDS) {
       const off = !enabled[spec.contractId];
@@ -91,6 +98,8 @@ export function createFeedbackMappingControls(root) {
 
   function restore(draft, { replace = true } = {}) {
     if (replace) lastFixed = {};
+    // Reopening a study must preserve its authored fixed value, including zero.
+    lastBaseColor = color(draft.visual.colors.idle);
     fixedEdited = false;
     for (const spec of MAPPING_FIELDS) {
       const id = spec.contractId;

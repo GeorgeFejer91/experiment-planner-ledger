@@ -2,7 +2,7 @@ import { canonicalJson } from "./canonical.js";
 import { createInputBindingPreset, GRID_CURSOR_SIZE_MIN, GRID_CURSOR_SIZE_RECIPE_MAX, INPUT_PRESETS, INPUT_PRESET_IDS, validateInputBindingV1 } from "./contracts.js";
 import { FLUBBER_MAPPING_SPECS, MAPPING_DRIVERS } from "./mappings.js";
 import { createFeedbackAuthoringSettingsV2, validateFeedbackContribution, gridColorFeedbackFields, DEFAULT_GRID_COLOR,
-  DEFAULT_MAPPING_ENABLED, defaultFixedMappingValues, REPEAT_DELAY_MIN_MS, REPEAT_DELAY_RECIPE_MAX_MS } from "./feedback-settings.js";
+  DEFAULT_MAPPING_ENABLED, baseColorSaturation, defaultFixedMappingValues, REPEAT_DELAY_MIN_MS, REPEAT_DELAY_RECIPE_MAX_MS } from "./feedback-settings.js";
 import { PlannerCommandError } from "./planner-authoring-contract.js";
 
 function freeze(value) {
@@ -144,7 +144,7 @@ function inspect(draft) {
   const issues = [];
   const issue = (field, message) => issues.push({ owner: "P5", field, code: "invalid_feedback", message });
   const values = { "P5.generation": isV2(draft) ? draft.version ?? null : 1 };
-  const fixedDefaults = defaultFixedMappingValues(draft.mappings ?? {});
+  const fixedDefaults = defaultFixedMappingValues(draft.mappings ?? {}, draft.visual?.colors?.idle);
   for (const setting of P5_AUTHORING_SETTINGS.filter(entry => entry.classification !== "derived")) {
     if (!isV2(draft) && v2Only(setting)) { values[setting.id] = null; continue; }
     const path = pathOf(setting);
@@ -218,7 +218,11 @@ export function createPlannerAuthoringP5({ readDraft, readDigitalStep, prepareCo
           if (switchSetting(setting) && draft.version !== 4) {
             Object.assign(draft, { version: 4, gridColor: draft.gridColor ?? DEFAULT_GRID_COLOR,
               mappingEnabled: { ...DEFAULT_MAPPING_ENABLED },
-              fixedMappingValues: defaultFixedMappingValues(draft.mappings) });
+              fixedMappingValues: defaultFixedMappingValues(draft.mappings, draft.visual.colors.idle) });
+          }
+          if (setting.id === "P5.visual.colors.idle" && draft.version === 4
+            && draft.visual.colors.idle.toLowerCase() !== edit.value.toLowerCase()) {
+            draft.fixedMappingValues.saturation = baseColorSaturation(edit.value);
           }
           const path = pathOf(setting), target = at(draft, path.slice(0, -1));
           if (!target || !Object.hasOwn(target, path.at(-1))) throw new TypeError("The current P5 owner draft is missing a required field.");

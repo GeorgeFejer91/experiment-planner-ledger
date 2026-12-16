@@ -13,7 +13,7 @@ const set = (field, value) => ({ kind: "set", field: `P5.${field}`, value });
 // not browser sanitization, rendered visibility, physical input or app wiring.
 function editor() {
   const nodes = new Map(); let stopped = false, commits = 0, projections = 0;
-  const node = selector => ({ id: selector, value: "", checked: false, isConnected: true, type: "number",
+  const node = selector => ({ id: selector, value: "", checked: false, isConnected: true, type: "number", parentElement: {},
     cloneNode() { return { ...this }; } });
   const root = { querySelector(selector) {
     if (!nodes.has(selector)) nodes.set(selector, node(selector));
@@ -64,17 +64,52 @@ test("P5 switches and fixed values round-trip without losing the previous mappin
   assert.deepEqual(again.mappings.projectionAmplitude, fixture().mappings.projectionAmplitude);
 });
 
-test("fixed Saturation defaults to 1 independently of Base color and preserves saved values", async () => {
+test("fixed Saturation follows valid Base color changes, including while mapping is on", () => {
   const state = editor();
-  state.q("#color-idle-hex").value = "#808080";
-  assert.equal(state.adapter.read().values["P5.fixedMappingValues.saturation"], 1);
+  const base = state.q("#color-idle-hex");
+  const enabled = state.q("#mapping-saturation-enabled");
+  const fixed = state.q("#mapping-saturation-fixed");
+  const sync = () => state.mappingControls.sync(state.model.feedbackSettingsVersion);
+  enabled.checked = false;
+  sync();
+  assert.ok(Math.abs(Number(fixed.value) - 19 / 175) < 1e-12);
+  fixed.value = "0.37";
+  for (const value of ["#9CA3AF", "#80", "#9ca3af"]) {
+    base.value = value;
+    sync();
+    assert.equal(fixed.value, "0.37");
+  }
+  base.value = "#804040";
+  sync();
+  assert.equal(fixed.value, "0.5");
+  enabled.checked = true;
+  base.value = "#000000";
+  sync();
+  assert.equal(state.mappingControls.read(4).fixedMappingValues.saturation, 0);
+  enabled.checked = false;
+  sync();
+  assert.equal(fixed.value, "0");
+});
+
+test("Base color commands refresh fixed Saturation in edit order and preserve saved overrides", async () => {
+  const state = editor();
+  assert.ok(Math.abs(state.adapter.read().values["P5.fixedMappingValues.saturation"] - 19 / 175) < 1e-12);
   const stage = await state.adapter.stage([set("mappingEnabled.saturation", false)], context());
   stage.commit();
   const saved = state.hooks.readDraft();
-  assert.equal(saved.fixedMappingValues.saturation, 1);
+  assert.ok(Math.abs(saved.fixedMappingValues.saturation - 19 / 175) < 1e-12);
   saved.fixedMappingValues.saturation = 0;
   const reopened = editor();
   reopened.install(saved);
+  reopened.mappingControls.sync(4);
+  assert.equal(reopened.hooks.readDraft().fixedMappingValues.saturation, 0);
+  const apply = async (...edits) => (await reopened.adapter.stage(edits, context())).commit();
+  await apply(set("visual.colors.idle", "#ff0000"));
+  assert.equal(reopened.hooks.readDraft().fixedMappingValues.saturation, 1);
+  await apply(set("visual.colors.idle", "#404080"), set("fixedMappingValues.saturation", 0.3));
+  await apply(set("visual.colors.idle", "#404080"), set("visual.colors.halo", "#ffffff"));
+  assert.equal(reopened.hooks.readDraft().fixedMappingValues.saturation, 0.3);
+  await apply(set("fixedMappingValues.saturation", 1), set("visual.colors.idle", "#808080"));
   assert.equal(reopened.hooks.readDraft().fixedMappingValues.saturation, 0);
 });
 
