@@ -10,9 +10,68 @@ The Planner owns workspaces/media catalogues, questionnaires/languages,
 variants and named intervals, screen layout, feedback/input configuration,
 validation, save and editable reopen. Preview is an authoring simulation.
 Participant allocation, execution, sampling, actual timestamps, LSL/XDF and
-recording belong to the separate [Experiment Runner](https://github.com/GeorgeFejer91/experiment-runner).
-This repository ships no Runner app. Shared recipe changes must be checked
-against that independently versioned consumer as well as the sibling Planner.
+recording belong to [Experiment Runner](https://github.com/GeorgeFejer91/experiment-runner)
+and [VLC+](https://github.com/GeorgeFejer91/vlc-plus). This repository ships
+neither runner. Check shared changes with the sibling Planner and apply the
+[two-runner gate](VERIFICATION.md#two-runner-gate) every time.
+
+## Two-runner verification · 2026-12-16
+
+- [x] [Ledger source checks](https://github.com/GeorgeFejer91/experiment-planner-ledger/actions/runs/49823743228)
+  at `3593834418579f7bff69b6d36317877074cdb30c` passed. Both native feature
+  configurations compiled. The hidden Planner CLI passed the ten-command
+  policy test, English/German SurveyJS storage and the shutdown checks,
+  including the restored 16 MiB frame limit. Media checks use the bundled
+  FFmpeg helper.
+- [x] Reopened synthetic master6 exports with authored feedback v4 and
+  full-attempt sampling. The independent JS readers and native plan check
+  agreed for all three variants in English and German for each renderer.
+  Each exported JSON and the seven referenced files were shared unchanged
+  by both installed test paths.
+
+[Experiment Runner](https://github.com/GeorgeFejer91/experiment-runner/actions/runs/49824177165)
+at `5035314` and [VLC+](https://github.com/GeorgeFejer91/vlc-plus/actions/runs/49828334106)
+at `d58144c` executed the same exports from Ledger `3593834`.
+For each renderer, both installed builds used the same recipe digest,
+plan identity and 11 ordered steps. Independent receivers observed LSL state
+and markers. Native, CSV, TSV and XDF sample counts agreed within each
+session. Timing and sample counts vary by host. The
+[Runner](https://github.com/GeorgeFejer91/experiment-runner/actions/runs/49824177321)
+and [VLC+](https://github.com/GeorgeFejer91/vlc-plus/actions/runs/49827203247)
+refusal checks covered an unknown requirement and missing or altered media.
+An unknown policy key currently produces a generic manifest error.
+
+These [synthetic studies](https://github.com/GeorgeFejer91/experiment-runner/tree/61c59cbd2d151eea81bda7e1705319bb94c5e5b9/qa)
+used the same asset tree, language path `both → en`, first participant
+and `variant-3`. Both runners showed the mapped Flubber fill
+at neutral input, RGB (115, 192, 123) within two levels per channel.
+Recheck every new or changed setting in both runners.
+
+| Feedback | Ledger JSON SHA-256 |
+| --- | --- |
+| Grid | `c7c351c600097a937fddacf2e121455c15a45cfc53e89a4e0319f807a03becca` |
+| Flubber | `b2a335816694fbe95b1310f7a5b18eed16b7b6dfeddecef25876d7510d68d5b5` |
+| Responsive Face | `680c085e922ff8bfb02c8096003464d319cac30d128984bfc92910a4878b7c3c` |
+
+A [fourth export](https://github.com/GeorgeFejer91/experiment-runner/blob/71405af280611638444d4a651ca8bc2e84b41420/qa/flubber.json)
+with SHA-256 `a884aa98b2da39aea25d41af9ce54d0779b12e4e05f17bb238472f21c473e30b`
+disabled both color and saturation mapping. Fresh installs from the public
+downloads verified the fixed values in all 3,190 [Runner samples](https://github.com/GeorgeFejer91/experiment-runner/actions/runs/49831127189)
+and 3,467 [VLC+ samples](https://github.com/GeorgeFejer91/vlc-plus/actions/runs/49831157543).
+Both displayed RGB (0, 64, 175) within two levels per channel with saturation
+1. The checks compared each installer and installed binary with the release
+receipts and confirmed the same 11 steps and plan identity in both sessions.
+
+The 1024×768 screen checks found the same video origin in both runners.
+Grid and Responsive Face matched in size. With the larger Flubber viewport,
+the visible landscape region was 291×164 in Runner and 291×163 in VLC+.
+Portrait measured 291×517 and 290×517 respectively. The one-pixel difference
+is consistent with rounding the fitted short sides of 163.6875 and 290.8125.
+Pixel-exact equivalence remains unverified.
+
+The checks used generated videos and injected input on disposable Windows
+hosts. Physical input, display onset and sustained research timing remain
+unqualified. XR and resumption of incomplete master attempts are unsupported.
 
 ## Architecture
 
@@ -1353,9 +1412,9 @@ verified unchanged and absent from both builds. Unrelated local edits remain.
   built their frontends and painted (128, 64, 64) during interval 3 and
   video 5 for P001, both/en, variant-3. Chrome used synthetic host replies
   with real HTML video and a hidden LibVLC decoder respectively.
-- [ ] Full two-runner qualification remains open. Next verify installed
-  playback, input and recorded outputs in both desktop runners. Neither
-  runner was installed and no participant session was started.
+- [x] Later installed tests verified mapped neutral feedback, playback, input
+  and recorded outputs in both desktop runners on synthetic studies.
+  See the two-runner verification section above.
 
 Local checks and screenshots are in `.for-ai-local/flubber-origin/`.
 Direct local execution took about 20 minutes including the build and

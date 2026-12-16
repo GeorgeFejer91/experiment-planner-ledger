@@ -14,7 +14,7 @@ experiment format. See [extraction provenance](docs/extraction.json).
 - Author languages, questionnaires, demographics and questionnaire assets.
 - Define variants, video order and named interstimulus intervals.
 - Configure screen geometry, feedback placement, Flubber appearance and input.
-- Validate, save and reopen the experiment recipe for [Experiment Runner](https://github.com/GeorgeFejer91/experiment-runner).
+- Validate, save and reopen one experiment for Experiment Runner and VLC+.
 - Use the same authoring owners through the [Planner CLI](docs/planner-cli.md).
 
 Ledger uses ordered planning sheets and separate Flubber preview/settings windows.
@@ -39,7 +39,7 @@ inputs as H.264 MP4 playback copies, with AAC for audio where present. The
 curated copy keeps the original filename with `_converted.mp4` appended.
 Each file in a batch must decode before the Planner publishes the copies.
 Source files stay in their selected locations. Preview the imported copy
-before saving a recipe. The saved recipe binds the bytes the Runner will play.
+before saving a recipe. The saved recipe binds the bytes both runners will play.
 
 The desktop picker includes common source families such as MOV, WebM, MKV,
 AVI, MPEG program and transport streams, WMV, FLV, Ogg video, 3GP, MXF, DV,
@@ -77,8 +77,12 @@ paths. Source-only builds also support tools on PATH.
 
 ## Boundaries and compatibility
 
-The separate [Experiment Runner](https://github.com/GeorgeFejer91/experiment-runner) owns participant execution, assignment, timestamps,
-acquisition, LSL/XDF and recording. No Runner application is included here.
+Keep the exported JSON and its asset folders together. Open that same JSON
+in [Experiment Runner](https://github.com/GeorgeFejer91/experiment-runner/releases/tag/v0.4.0-alpha.1-build.2)
+with **Load new experiment** or in [VLC+](https://github.com/GeorgeFejer91/vlc-plus/releases/tag/v0.3.6-experimental.1)
+with **Flubber → Open Ledger experiment…**. Choose the participant, language
+and variant within the saved study. Both Windows runners handle execution,
+timestamps, acquisition, LSL/XDF and recording. Install them separately.
 Some coupled native library modules remain to preserve the existing Planner
 build; their presence does not expand this project's scope.
 
