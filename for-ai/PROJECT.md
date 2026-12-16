@@ -1353,8 +1353,8 @@ verification. No worker, push or merge. Unrelated local edits remain.
 ## New study mapping defaults — 2026-12-16
 
 - [x] New studies start with Map Color to input and Map Saturation to
-  input unchecked. The other five mappings stay checked. The fixed
-  saturation still comes from Base color. Verified P5 v1–3 reopen with
+  input unchecked. The other five mappings stay checked. At this step
+  Base color supplied fixed Saturation. Verified P5 v1–3 reopen with
   both mappings on and v4 restores all four combinations.
 - [x] The new regression failed before the change. All 52 focused tests,
   SurveyJS checks and both frontend builds passed. A runtime timing test
@@ -1387,3 +1387,37 @@ verification. No worker, push or merge. Unrelated local edits remain.
 
 Direct local execution took about 12 minutes including retries. Receipts
 are in `.for-ai-local/mapping-defaults/`. No worker, push or merge.
+
+## Fixed Saturation default — 2026-12-16
+
+- [x] Fixed Saturation defaults to 1 independently of Base color in the
+  editor and P5 authoring commands. Compared fresh P5 snapshots across
+  builds. Only this number changed. Color and Saturation mappings stay
+  off. Saved values 0 and 0.37 survived reopen. The recipe format is unchanged.
+- [x] Regression failed before the fix. All 60 focused and 1,149 full
+  suite tests passed, along with SurveyJS and both frontend builds.
+  Inspected Advanced settings, expanded Saturation, keyboard focus,
+  accessible states and five preview states in Chrome (320 × 480 through
+  1480 × 960) and both WebViews (900 × 640 through 1480 × 960). Pretext,
+  accordion and overflow checks passed. The fixed field returned to 1
+  after toggling. The nine excluded diagnostics were unchanged and
+  absent from both frontend builds.
+- [x] Installed `03fef81` on `codex/grid-zero-axes`. Rechecked the WebView
+  after packaging restored the bundle marker. Unsigned x64 NSIS setup
+  (`5D0C2B829E7D`) exited 0. Ledger `0.4.0-alpha.1` (`DE47769F79B3`)
+  matched the build except for that marker. Bundled tools passed the
+  clean PATH probe and conversion checks. The normal launch showed
+  both switches off and Fixed value 1. Ledger and preview stayed open.
+- [x] Reopened a synthetic study with verified assets and SHA-256
+  `66ba3a25ebc134b5064213f0eb509384e59027f4a4e49ec65e89ab4cd680be03`.
+  Both readers and the native plan probe agreed on all six selections.
+  Altered or missing questionnaire assets and unknown requirements failed
+  validation. Runner `562b086` with HTML video and VLC+ `89f608d` with
+  hidden LibVLC playback both used saturation 1 and RGB (0, 64, 175)
+  during interval 3 and video 5 for P001, both/en, variant-3 in Chrome.
+- [ ] Two-runner checks used synthetic host replies. Installed playback,
+  physical input and recordings still need verification on both runners.
+  No participant session or recording was started.
+
+Direct local execution took about 10 minutes. Receipts are in
+`.for-ai-local/saturation-one/`. No worker, push or merge.
