@@ -97,8 +97,9 @@ function colorRows() {
 }
 
 function mappingSwitch(id, label) {
+  const checked = id !== "color" && id !== "saturation";
   return `<label class="check-field feedback-mapping-toggle">
-    <input id="mapping-${id}-enabled" type="checkbox" data-mapping-enabled checked>
+    <input id="mapping-${id}-enabled" type="checkbox" data-mapping-enabled${checked ? " checked" : ""}>
     <span>Map ${label} to input</span>
   </label>`;
 }

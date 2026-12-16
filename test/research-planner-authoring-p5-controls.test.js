@@ -49,6 +49,8 @@ test("P5 switches and fixed values round-trip without losing the previous mappin
   const saved = state.hooks.readDraft();
   assert.equal(saved.version, 4);
   assert.equal(saved.mappingEnabled.projectionAmplitude, false);
+  assert.equal(saved.mappingEnabled.color, true);
+  assert.equal(saved.mappingEnabled.saturation, true);
   assert.equal(saved.fixedMappingValues.projectionAmplitude, 0.7);
   assert.deepEqual(saved.mappings.projectionAmplitude, fixture().mappings.projectionAmplitude);
   const reopened = editor();

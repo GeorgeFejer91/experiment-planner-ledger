@@ -118,6 +118,13 @@ test("the procedural Face is confined to the settings studio and wired to affect
   );
 });
 
+test("new studies start with only Color and Saturation mapping unchecked", () => {
+  const switches = [...studioMarkup.matchAll(/<input\b[^>]*\bdata-mapping-enabled\b[^>]*>/gu)].map(([tag]) => tag);
+  assert.equal(switches.length, 7);
+  assert.deepEqual(switches.filter(tag => !/\bchecked\b/u.test(tag)).map(tag => attribute(tag, "id")),
+    ["mapping-color-enabled", "mapping-saturation-enabled"]);
+});
+
 test("the affect map has four exact directional anchors and one complete color dialog", () => {
   const tabs = between(setupMarkup, 'aria-label="Visual Feedback Settings"', '<div class="ledger-feedback-actions">');
   assert.deepEqual(idsIn(tabs), ["feedback-tab-appearance", "feedback-tab-advanced"]);
@@ -126,7 +133,6 @@ test("the affect map has four exact directional anchors and one complete color d
   const colors = between(mapping, '<details class="inner-disclosure" id="preview-colors"', '</details>');
   assert.match(colors, /^[^>]*data-ledger-page-spread>\s*<summary>Color<\/summary>/u);
   assert.match(mapping, /id="preview-colors"[\s\S]*?<\/details>\s*<div class="feedback-mapping-row">[\s\S]*?data-mapping="saturation"[^>]*>[\s\S]*?<\/details>\s*<\/div>\s*$/u);
-  assert.equal(count(mapping, /data-mapping-enabled checked/gu), 7);
   assert.equal(count(mapping, /data-mapping-fixed\s+aria-label=/gu), 6);
   assert.match(colors, /class="preview-affect-map"/u);
   const anchors = [...studioMarkup.matchAll(
