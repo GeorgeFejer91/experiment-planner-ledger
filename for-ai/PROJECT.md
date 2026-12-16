@@ -1349,3 +1349,41 @@ verified unchanged and absent from both builds. Unrelated local edits remain.
 Local checks and screenshots are in `.for-ai-local/flubber-origin/`.
 Direct local execution took about 20 minutes including the build and
 verification. No worker, push or merge. Unrelated local edits remain.
+
+## New study mapping defaults — 2026-12-16
+
+- [x] New studies start with Map Color to input and Map Saturation to
+  input unchecked. The other five mappings stay checked. The fixed
+  saturation still comes from Base color. Verified P5 v1–3 reopen with
+  both mappings on and v4 restores all four combinations.
+- [x] The new regression failed before the change. All 52 focused tests,
+  SurveyJS checks and both frontend builds passed. A runtime timing test
+  failed during compilation, then passed in isolation and in the full
+  rerun of 1,148 tests with zero skips.
+- [x] Inspected Advanced settings, the fixed field, expanded Saturation
+  and five preview states in Chrome (320 × 480 through 1480 × 960) and
+  both built and installed WebViews (900 × 640 through 1480 × 960).
+  Checked keyboard focus, accessible names and states, Pretext fitting,
+  accordion sizing and overflow. Flubber kept RGB (156, 163, 175) during
+  movement and returned to mapped (183, 183, 183) at zero with both on.
+  Nine pre-existing diagnostic files excluded from the evidence listing
+  were unchanged and absent from both frontend builds.
+- [x] Installed Ledger `9a630f7` on `codex/grid-zero-axes`. The unsigned
+  x64 NSIS installer (`FA4C2F77A96D`) exited 0. Installed `0.4.0-alpha.1`
+  (`B48A966359D9`) matched the build except for the NSIS marker. Clean
+  PATH probe and VP8 to H.264 conversion passed. Normal launch confirmed
+  both switches off. Ledger and Visual Feedback Preview remained open.
+- [x] Reopened a synthetic study with verified assets and fresh P5 defaults,
+  SHA-256 `78c15b822a602fbb494776437d907b0f68573df85a03d5fc6b9f0371b8d32bf2`.
+  After a SurveyJS timeout during the build, both readers and the native
+  plan probe agreed on all six selections on a byte-identical retry.
+  Missing and altered questionnaire assets and unknown requirements failed
+  validation. Runner `562b086` with HTML video and VLC+ `89f608d` with a
+  hidden LibVLC decoder kept the Base color during interval 3 and video 5
+  for P001, both/en, variant-3 in Chrome with synthetic host replies.
+- [ ] Full two-runner verification remains partial. Installed desktop
+  playback, physical input and recorded output remain unverified in both
+  runners. No participant session or recording was started.
+
+Direct local execution took about 12 minutes including retries. Receipts
+are in `.for-ai-local/mapping-defaults/`. No worker, push or merge.
