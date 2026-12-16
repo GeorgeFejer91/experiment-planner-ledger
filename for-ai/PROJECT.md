@@ -1286,3 +1286,29 @@ local on `codex/grid-zero-axes`.
 The local changes are based on Ledger `d51fa85` on `codex/grid-zero-axes`
 and Runner `53de41e` on `codex/mp4-chrome-qualification`. Evidence is under
 `.for-ai-local/feedback-mapping-toggles/`.
+
+## Affect Grid and Base color — 2026-12-16
+
+- [x] Selecting or reopening Affect Grid disables Advanced settings and
+  returns an open Advanced panel to Appearance. Flubber restores access.
+  Base color keeps the saved `idle` key. No recipe contract changed.
+- [x] All 1,145 Node tests, SurveyJS checks and both frontend builds passed.
+  The new restore test failed before the fix. After correcting the fixture
+  to reset an enabled grid color, all 94 Chrome recipe checks passed. Three
+  saves matched byte for byte. Ten P5 cases across versions 1–4 preserved
+  all values and disabled the tab only for Affect Grid.
+- [x] Inspected 18 Chrome states from 320 × 480 to 1480 × 960 and eight each
+  in the rebuilt and installed WebViews from 900 × 640 to 1480 × 960.
+  Pointer and keyboard access, focus recovery, disabled state, Pretext fit,
+  open disclosures, pagination and overflow passed.
+- [x] Installed the locked Windows x64 build matching product commit
+  `8dba066`. The unsigned NSIS installer exited 0 (SHA-256 prefix
+  `8D13C09EBF47`). Installed `0.4.0-alpha.1` matched the executable apart
+  from the three-byte bundle marker. Bundled media tools passed the clean
+  PATH probe and conversion checks. The normal launch responded with
+  Visual Feedback → Appearance → Colors open.
+
+Local on `codex/grid-zero-axes`, with no push or merge. Direct local
+verification receipts are in `.for-ai-local/feedback-grid-tab/`. The nine
+pre-existing diagnostic files were excluded from the UI check's Git listing,
+verified unchanged and absent from both builds. Unrelated local edits remain.
