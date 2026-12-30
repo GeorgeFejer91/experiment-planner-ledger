@@ -131,7 +131,9 @@ impl WorkspaceService {
                     let entry = entry.map_err(CommandError::io)?;
                     let path = entry.path();
                     stimulus_authoring::ordinary(&path)?;
-                    if entry.file_type().map_err(CommandError::io)?.is_file() && is_video(&path) {
+                    if entry.file_type().map_err(CommandError::io)?.is_file()
+                        && is_playable_import_video(&path)
+                    {
                         sources.push(ImportedVideo {
                             relative_path: portable_import_relative_path(Path::new(
                                 &entry.file_name(),
@@ -478,7 +480,7 @@ mod tests {
         let id = Some("Emotional_Reactivity");
         let first = f
             .service
-            .import_paths(&f.id, vec![clips.clone()], id)
+            .import_playable_paths(&f.id, vec![clips.clone()], id)
             .unwrap();
         assert_eq!(first.stimuli.len(), 2);
         for (input, name, number) in [(&source, "Sunset Beach", "001"), (&other, "Sunrise", "002")]

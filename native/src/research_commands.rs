@@ -1195,14 +1195,16 @@ pub async fn research_import_stimuli(
         ImportSelectionKind::Videos => app
             .dialog()
             .file()
+            .set_title("Import videos and prepare compatible playback copies")
             .add_filter(
                 "Video stimuli",
-                &["mp4", "webm", "mov", "m4v", "avi", "mkv"],
+                crate::research_workspace::PLAYABLE_VIDEO_IMPORT_EXTENSIONS,
             )
             .blocking_pick_files(),
         ImportSelectionKind::Folder => app
             .dialog()
             .file()
+            .set_title("Import a video folder and prepare compatible playback copies")
             .blocking_pick_folder()
             .map(|selection| vec![selection]),
     };
@@ -1220,7 +1222,7 @@ pub async fn research_import_stimuli(
     let workspace = Arc::clone(&workspace);
     tauri::async_runtime::spawn_blocking(move || {
         workspace
-            .import_paths(&workspace_id, paths, study_id.as_deref())
+            .import_playable_paths(&workspace_id, paths, study_id.as_deref())
             .map(Some)
     })
     .await

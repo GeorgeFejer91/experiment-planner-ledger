@@ -12,7 +12,7 @@ use effects::{failure, NativeLedger};
 pub(crate) use effects::{NativeRequest, NativeResult, RevisionNotice};
 use serde_json::{json, Value};
 use std::collections::{HashMap, VecDeque};
-use std::io::{BufRead, Write};
+use std::io::{BufRead, Read, Write};
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::{mpsc, Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
@@ -21,6 +21,7 @@ use uuid::Uuid;
 use wire::{parse_command, PlannerCommand, PlannerResponse};
 use wire::{Consequence, PlannerAction};
 
+const MAX_FRAME_BYTES: usize = 16 * 1024 * 1024;
 const MAX_PENDING: usize = 4;
 // One bounded control slot lets cancellation enter while all work slots are
 // occupied. Its response has a matching reserved output-channel slot.
@@ -219,7 +220,18 @@ impl PlannerAuthoringBroker {
                         }
                         Err(mpsc::RecvTimeoutError::Disconnected) => return,
                     };
-                    if serde_json::to_writer(&mut output, &value).is_err()
+                    let frame = match serde_json::to_vec(&value) {
+                        Ok(bytes) if bytes.len() < MAX_FRAME_BYTES => bytes,
+                        Ok(_) => {
+                            broker.fail(&output_app, "output_frame_too_large");
+                            return;
+                        }
+                        Err(_) => {
+                            broker.fail(&output_app, "output_unavailable");
+                            return;
+                        }
+                    };
+                    if output.write_all(&frame).is_err()
                         || output.write_all(b"\n").is_err()
                         || output.flush().is_err()
                     {
@@ -240,8 +252,9 @@ impl PlannerAuthoringBroker {
             let stdin = std::io::stdin(); let mut input = stdin.lock();
             loop {
                 let mut frame = Vec::new();
-                let read = input.read_until(b'\n', &mut frame);
+                let read = input.by_ref().take(MAX_FRAME_BYTES as u64 + 1).read_until(b'\n', &mut frame);
                 if read.is_err() { broker.fail(&input_app, "input_unavailable"); return; }
+                if frame.len() > MAX_FRAME_BYTES { broker.fail(&input_app, "input_frame_too_large"); return; }
                 if frame.is_empty() {
                     crate::research_shutdown::observe(crate::research_shutdown::Phase::EofObserved);
                     if let Ok(mut state) = broker.lock() { state.eof = true; }
