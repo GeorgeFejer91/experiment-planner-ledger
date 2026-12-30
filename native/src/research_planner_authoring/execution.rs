@@ -167,15 +167,29 @@ impl PlannerAuthoringBroker {
                 };
                 self.current_native(&request.context)?;
                 let loaded = read_supported_planner_recipe_file(&path)?;
+                let source = loaded.transport_text()?;
+                self.current_native(&request.context)?;
+                let selected = match workspace.select_recipe_project(&path) {
+                    Ok(status) => status,
+                    Err(error) => {
+                        result.effect = json!({"operation":result.operation,"requestId":request.context.request_id,
+                            "stage":"completed","outcome":"possiblyChanged","possiblyChanged":true});
+                        result.error = Some(error);
+                        return Ok(());
+                    }
+                };
                 acknowledged(
                     result,
                     &request.context,
                     json!({"sourceSha256":loaded.canonical_source_byte_sha256,
                     "byteLength":loaded.canonical_source_text.len()}),
-                    false,
+                    selected.is_some(),
                 );
-                result.payload = json!({"sourceText":loaded.transport_text()?,"sourceSha256":loaded.canonical_source_byte_sha256,
+                result.payload = json!({"sourceText":source,"sourceSha256":loaded.canonical_source_byte_sha256,
                     "byteLength":loaded.canonical_source_text.len()});
+                if let Some(status) = selected {
+                    result.payload["workspace"] = json!(status);
+                }
                 return Ok(());
             }
             NativeAction::SelectWorkspace { grant_id } => {
@@ -189,6 +203,7 @@ impl PlannerAuthoringBroker {
             NativeAction::ImportVideos {
                 grant_id,
                 workspace_id,
+                study_id,
             } => {
                 let CliIoTarget::ImportVideos { paths } =
                     self.claim_target(binding, *grant_id, CliIoPurpose::ImportVideos)?
@@ -197,12 +212,14 @@ impl PlannerAuthoringBroker {
                 };
                 NativeEffect::ImportVideos {
                     workspace_id: workspace_id.clone(),
+                    study_id: study_id.clone(),
                     paths,
                 }
             }
             NativeAction::ImportVideoFolder {
                 grant_id,
                 workspace_id,
+                study_id,
             } => {
                 let CliIoTarget::ImportVideoFolder { directory } =
                     self.claim_target(binding, *grant_id, CliIoPurpose::ImportVideoFolder)?
@@ -211,11 +228,16 @@ impl PlannerAuthoringBroker {
                 };
                 NativeEffect::ImportVideoFolder {
                     workspace_id: workspace_id.clone(),
+                    study_id: study_id.clone(),
                     path: directory,
                 }
             }
-            NativeAction::RescanVideoLibrary { workspace_id } => NativeEffect::RescanVideoLibrary {
+            NativeAction::RescanVideoLibrary {
+                workspace_id,
+                study_id,
+            } => NativeEffect::RescanVideoLibrary {
                 workspace_id: workspace_id.clone(),
+                study_id: study_id.clone(),
             },
             NativeAction::StoreQuestionnaire {
                 workspace_id,

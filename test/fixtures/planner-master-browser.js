@@ -51,6 +51,22 @@ try {
   const guard = { isCurrent: () => true };
   await ui.restoreStudyIdentity(sample.segments.P1.study, guard);
   await ui.restoreQuestionnaireRecipeContribution(sample.segments.P2, guard);
+  // A native select and number field both emit input before change.
+  q('[data-input-device="mouse"]').click();
+  const mouse = q("#mouse-mode"), travel = q("#mouse-travel");
+  const commitMouseEdit = (field, value) => {
+    field.value = value;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  check("new mouse uses relative motion", mouse.value === "relative" && !travel.disabled);
+  commitMouseEdit(travel, "75");
+  check("travel survives the input preview", travel.value === "75" && ui.inputBinding.mouseMotion?.fullScalePercent === 75);
+  commitMouseEdit(mouse, "absolute");
+  check("Absolute stays selected and clears mouse motion", mouse.value === "absolute" && travel.disabled
+    && !Object.hasOwn(ui.inputBinding, "mouseMotion"));
+  commitMouseEdit(mouse, "relative");
+  check("switching back restores travel", !travel.disabled && ui.inputBinding.mouseMotion?.fullScalePercent === 75);
   const appearance = q("#feedback-tab-appearance"), advanced = q("#feedback-tab-advanced");
   advanced.click();
   check("Flubber opens Advanced settings", !q("#feedback-panel-advanced").hidden);
@@ -119,30 +135,45 @@ try {
     if (questionnaires) check("questionnaire confirmation returns to Review", !app.querySelector("#review-questionnaires").open && controller.openSection === "review");
     else check(`${section} circled check is visible`, !app.querySelector(`[data-section-review-check="${section}"]`).hidden);
   };
+  const unlocked = () => [...root.querySelectorAll(".ledger-tab:enabled")].map(tab => tab.dataset.openSection);
+  ui.openSetupSection("review");
+  q("#setup-trigger-feedback").click();
+  q("#setup-trigger-workspace").dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
+  check("fresh project blocks direct, mouse and keyboard jumps", ui.openSection === "workspace"
+    && unlocked().join() === "workspace");
   await confirm("workspace");
   check("Workspace confirmation opens Stimulus Presentation Order directly", ui.openSection === "stimuli");
-  for (const section of ["stimuli", "layout", "feedback", "questionnaires"]) await confirm(section);
-  check("omitting only Input Controls keeps final JSON locked", q("#package-generate").disabled
-    && q('[data-planner-segment="input"]').textContent === "Input Controls");
+  for (const section of ["stimuli", "layout"]) await confirm(section);
+  check("Input Controls gates both remaining tabs", unlocked().join() === "workspace,stimuli,layout,input"
+    && q("#package-generate").disabled && q('[data-planner-segment="input"]').textContent === "Input Controls");
   await confirm("input");
   check("confirming Input Controls opens Visual Feedback", ui.openSection === "feedback");
+  await confirm("feedback");
+  await confirm("questionnaires");
+  ui.openSetupSection("input");
   edit("#preview-full-span-duration", "5600");
   edit("#preview-full-span-duration", "5500");
   check("editing Response revokes confirmation and locks final JSON again", q("#package-generate").disabled
-    && !ui.reviewedSetupSections.includes("input"));
+    && !ui.reviewedSetupSections.includes("input") && q("#setup-trigger-feedback").disabled
+    && q("#setup-trigger-review").disabled);
   check("Response timing edits preserve the Screen & Layout confirmation",
-    ui.reviewedSetupSections.includes("layout") && q('[data-confirm-section="layout"]').disabled);
-  await confirm("feedback");
-  check("reconfirming related layers still leaves Input Controls required", q("#package-generate").disabled);
-  await confirm("input");
+    ui.reviewedSetupSections.includes("layout") && !q("#setup-trigger-layout").disabled);
   ui.openSetupSection("review");
+  check("cannot skip reconfirmation after returning", ui.openSection === "input");
+  await confirm("input");
+  await confirm("feedback");
   const expectedLayout = ui.getScreenLayoutContributionSnapshot().contribution;
   const expectedQuestionnaires = ui.getQuestionnaireRecipeContributionSnapshot().contribution;
   check("cycle reaches Review without a separate XR confirmation", ui.openSection === "review"
     && ui.getPlannerAcceptanceReview().entries.find(entry => entry.segment === "P6").status === "missing");
   ui.openSetupSection("workspace"); ui.openSetupSection("workspace");
-  check("chevron navigation keeps completed receipt", ui.reviewedSetupSections.includes("workspace")
-    && q('[data-confirm-section="workspace"]').disabled);
+  check("navigation keeps completed receipt", ui.reviewedSetupSections.includes("workspace")
+    && q('[data-confirm-section="workspace"]').textContent === "Continue");
+  q('[data-confirm-section="workspace"]').click();
+  await wait(50);
+  check("Continue leaves other confirmations intact", ui.openSection === "stimuli" && unlocked().length === 6);
+  q("#setup-panel-stimuli [data-ledger-back]").click();
+  check("Back reopens the previous layer", ui.openSection === "workspace");
   ui.openSetupSection("review");
   let destination;
   const readSaved = async () => {
@@ -201,17 +232,19 @@ try {
     && canonicalJson(other.getPlannerRecipePolicy()) === canonicalJson(document.recipe.policy));
   check("reopen preserves editable pending order/layout without invented confirmation", other.getStimulusOrderSnapshot().pending && other.getScreenLayoutContributionSnapshot().pending
     && !other.reviewedSetupSections.includes("workspace") && reopened.querySelector("[data-order-row]"));
-  const saving = other.savePlannerRecipe();
+  check("an unchanged copy is available from the first layer", !reopened.querySelector("#package-copy").hidden
+    && reopened.querySelector("#setup-trigger-review").disabled);
+  reopened.querySelector("#package-copy").click();
   await until(() => reopened.querySelector("#package-save-dialog").open, "unchanged copy save dialog");
   reopened.querySelector("#package-save-choose").click();
-  check("unchanged pending copy is acknowledged", (await saving).status === "saved");
+  await until(() => other.packageExportStatus.phase === "saved", "unchanged pending copy is acknowledged");
   check("copy is byte-identical", (await readSaved()).canonicalSourceText === document.canonicalSourceText);
   other.openSetupSection("workspace");
   const workspaceConfirm = reopened.querySelector('[data-confirm-section="workspace"]');
   workspaceConfirm.click();
-  await until(() => workspaceConfirm.getAttribute("aria-busy") === "false", "confirmation without a work directory");
-  check("confirmation without permission explains how to select the work directory",
-    reopened.querySelector('[data-section-confirmation-status="workspace"]').textContent.includes("Select the work directory")
+  await until(() => workspaceConfirm.getAttribute("aria-busy") === "false", "confirmation without a project folder");
+  check("confirmation without permission explains how to select the project folder",
+    reopened.querySelector('[data-section-confirmation-status="workspace"]').textContent.includes("Select the project folder")
     && other.openSection === "workspace" && other.getWorkspaceContributionSnapshot().pending
     && other.canSaveUnchangedPlannerRecipe);
   publish(reopened); await until(() => !other.getWorkspaceContributionSnapshot().pending, "exact media rebind");

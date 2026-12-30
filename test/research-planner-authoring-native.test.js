@@ -75,7 +75,7 @@ test("video effect readiness is between revision barriers and retains its reques
     subscribe(listener) { notify = listener; return () => {}; }, destroy() {},
     async execute() {
       return effects.execute({ sessionId: this.sessionId, requestId: request.requestId, expectedRevision: 0 },
-        { type: "importVideos", grantId: crypto.randomUUID(), workspaceId: "workspace" },
+        { type: "importVideos", grantId: crypto.randomUUID(), workspaceId: "workspace", studyId: "my_study" },
         { isCurrent: () => true, recordEffect() {} });
     },
   };

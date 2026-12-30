@@ -116,6 +116,11 @@ test("master6 makes full-attempt affect acquisition explicit without changing qu
     await assert.rejects(readRunnerRecipe(encoder.encode(invalid), saved.questionnaireAssets));
   }
   const reopened = await parseSupportedPlannerRecipe(encoder.encode(plannerRecipeTransportText(saved)));
+  const restore = await preparePlannerRecipeReopen(plannerRecipeTransportText(saved), { isCurrent: () => true, parseDocument: parseSupportedPlannerRecipe });
+  let restoredPolicy;
+  const owners = Object.fromEntries(["begin", "P1", "P2", "P5", "P3", "P4", "P6", "presentationTarget"].map(key => [key, () => true]));
+  await restore.apply({ ...owners, policy: value => { restoredPolicy = value; return true; } });
+  assert.deepEqual(restoredPolicy, saved.recipe.policy);
   const plan = await resolveRunnerSelection(reopened, "P001", ["both", "en"], reopened.recipe.segments.P3.variants[0].variantId);
   assert.equal(plan.version, 6);
   assert.equal(plan.algorithmVersion, "master-sequence-v6");

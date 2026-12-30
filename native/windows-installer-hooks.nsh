@@ -15,8 +15,14 @@
   ClearErrors
   ${If} $0 == 0
   ${AndIf} $2 != ""
-    ; Match WorkspaceService::with_downloads_workspace and its video library.
-    CreateDirectory "$2\Affect Research\Experiment Planner\workspace\assets\stimuli"
+    ; Leave pre-existing projects to the app's layout detection on launch.
+    StrCpy $2 "$2\Affect Research\Experiment Planner\workspace"
+    ${Unless} ${FileExists} "$2\*.*"
+      CreateDirectory "$2\Input\Videos\Originals"
+      CreateDirectory "$2\Input\Videos\Converted"
+      CreateDirectory "$2\Input\Library"
+      CreateDirectory "$2\Output"
+    ${EndUnless}
   ${Else}
     SetErrors
   ${EndIf}

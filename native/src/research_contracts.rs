@@ -160,6 +160,53 @@ pub struct InputBindingV1 {
     pub directions: Option<DigitalDirectionsV1>,
     #[serde(deserialize_with = "deserialize_required_option")]
     pub axes: Option<InputAxesV1>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "present_calibration"
+    )]
+    pub stick_calibration: Option<StickCalibration>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "present_mouse_motion"
+    )]
+    pub mouse_motion: Option<MouseMotion>,
+}
+
+// Only the mouse uses this extension. Absence preserves absolute cursor mapping.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct MouseMotion {
+    pub version: u32,
+    pub full_scale_percent: u32,
+}
+
+fn present_mouse_motion<'de, D: Deserializer<'de>>(d: D) -> Result<Option<MouseMotion>, D::Error> {
+    MouseMotion::deserialize(d).map(Some)
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StickCalibration {
+    pub version: u32,
+    pub method: StickCalibrationMethod,
+    pub deadzone: f64,
+    pub square: bool,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum StickCalibrationMethod {
+    Manual,
+    RestP999,
+}
+
+// Missing means historical input. An explicit null must never select that path.
+fn present_calibration<'de, D: Deserializer<'de>>(
+    d: D,
+) -> Result<Option<StickCalibration>, D::Error> {
+    StickCalibration::deserialize(d).map(Some)
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -881,6 +928,25 @@ impl InputBindingV1 {
             return Err(contract_error(
                 "InputBindingV1 schema or version is unsupported.",
             ));
+        }
+        if let Some(motion) = self.mouse_motion {
+            if self.preset != InputPresetV1::PointerGrid
+                || motion.version != 1
+                || !(10..=200).contains(&motion.full_scale_percent)
+            {
+                return Err(contract_error(
+                    "Relative mouse movement requires pointerGrid, version 1 and 10–200% travel.",
+                ));
+            }
+        }
+        if let Some(calibration) = &mut self.stick_calibration {
+            if self.kind != InputKindV1::Analog || calibration.version != 1 {
+                return Err(contract_error(
+                    "Only analog sticks support stick calibration version 1.",
+                ));
+            }
+            validate_finite_range(calibration.deadzone, 0.0, 0.5, "stickCalibration.deadzone")?;
+            calibration.deadzone = normalize_zero(calibration.deadzone);
         }
         match self.kind {
             InputKindV1::Digital => {
@@ -2301,6 +2367,8 @@ fn validate_preset_payload(binding: &InputBindingV1) -> ResearchResult<()> {
         InputPresetV1::Ijkl => preset_digital("KeyI", "KeyK", "KeyJ", "KeyL"),
         InputPresetV1::Numpad => preset_digital("Numpad8", "Numpad2", "Numpad4", "Numpad6"),
         InputPresetV1::MouseButtonsWheel => InputBindingV1 {
+            mouse_motion: None,
+            stick_calibration: None,
             schema: INPUT_BINDING_SCHEMA.into(),
             version: 1,
             preset: InputPresetV1::MouseButtonsWheel,
@@ -2319,6 +2387,8 @@ fn validate_preset_payload(binding: &InputBindingV1) -> ResearchResult<()> {
             axes: None,
         },
         InputPresetV1::GamepadDpad => InputBindingV1 {
+            mouse_motion: None,
+            stick_calibration: None,
             schema: INPUT_BINDING_SCHEMA.into(),
             version: 1,
             preset: InputPresetV1::GamepadDpad,
@@ -2382,6 +2452,8 @@ fn validate_preset_payload(binding: &InputBindingV1) -> ResearchResult<()> {
 
 fn preset_digital(up: &str, down: &str, left: &str, right: &str) -> InputBindingV1 {
     InputBindingV1 {
+        mouse_motion: None,
+        stick_calibration: None,
         schema: INPUT_BINDING_SCHEMA.into(),
         version: 1,
         preset: InputPresetV1::ArrowKeys,
@@ -2404,6 +2476,8 @@ fn preset_axes(
     y: AxisInputTokenV1,
 ) -> InputBindingV1 {
     InputBindingV1 {
+        mouse_motion: None,
+        stick_calibration: None,
         schema: INPUT_BINDING_SCHEMA.into(),
         version: 1,
         preset,

@@ -33,6 +33,18 @@ function harness() {
   return { root, fields, snapshot: () => structuredClone([...fields]) };
 }
 
+test("the 20 Hz starting value never overrides a saved sampling frequency", () => {
+  const { root, fields } = harness();
+  fields.get("sampling-frequency").value = "20";
+  const fresh = readPlannerPolicyControls(root);
+  assert.equal(fresh.samplingFrequencyHz, 20);
+  for (const samplingFrequencyHz of [130, 1, 240, 20]) {
+    const saved = { ...fresh, samplingFrequencyHz };
+    restorePlannerPolicyControls(root, saved, { isCurrent: () => true });
+    assert.deepEqual(readPlannerPolicyControls(root), saved);
+  }
+});
+
 test("fresh Planner policy captures every current control without an imported experiment", () => {
   const h = harness(), policy = readPlannerPolicyControls(h.root);
   assert.equal(policy.participantCount, 42);

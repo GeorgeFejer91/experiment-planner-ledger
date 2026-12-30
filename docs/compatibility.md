@@ -10,6 +10,54 @@ exact contracts; it does not define another schema. The former copied prior
 ledger was removed from the active tree; use Git history for exact old text if
 needed.
 
+## Analog stick calibration
+
+Select **Input Controls → Gamepad → Left stick** or **Right stick**, then
+open **Live input test**. New stick presets map the full circular range onto
+the square. The radial deadzone starts at 0% until you enter a percentage
+(0–50%) or choose **Calibrate stick**. For automatic calibration, push to
+the edge, release for five seconds, follow the four directional prompts,
+then sweep the rim slowly and let go. Keep the test focused. Review the
+recommendation and choose **Apply calibration**. Canceling leaves the saved
+setting unchanged. Test neutral and all four corners again on the controller
+you will use. A different controller may need a new calibration.
+
+On Windows, push the selected stick to the edge to identify the controller.
+Ledger gives native XInput two polls (200 ms) to report that push. If only
+the WebView Gamepad API sees it, calibration follows the WebView readings
+that move the live dot. Each measurement stays on one source and controller.
+A disconnect cancels the test. Press a gamepad button to wake the controller
+if needed, then retry.
+
+**WebView input only** means Ledger can measure the stick through the WebView.
+It does not confirm native input in Experiment Runner or VLC+ experiment mode.
+Both currently require XInput for gamepad recording. Verify input there
+before recording. When XInput has yet to select a controller, move the chosen
+stick at least 20% from center once. Subsequent movements on that device use
+the saved radial threshold, including values below 20%.
+
+The editor remembers each stick while switching presets. The recipe saves
+only the selected binding. P5 input can include an analog-only
+`stickCalibration` object with version 1, method `manual` or `restP999`,
+`deadzone` as a fraction from 0 to 0.5, and the boolean `square`. Version 1
+uses a fixed threshold for the run. The automatic method skips the first
+500 ms after each release, takes the nearest-rank 99.9th percentile of
+sampled resting distances, adds one percentage point and rounds up to
+0.1 percentage points. It checks eight rim sectors and an independent
+1.5-second rest. An unstable release, insufficient readings or an automatic
+recommendation above 20% requires another test or manual review. These are
+application choices. No device identifier or raw calibration trace is saved.
+
+For stick vector (x, y) and radius r, return neutral through threshold d.
+Outside it, scale the vector by (min(r, 1) − d) / (1 − d), after dividing
+the vector by max(|x|, |y|) for square projection or r for circular projection.
+Stepwise snapping follows this transformation. Native calibration uses the
+pre-filter stick pair. WebView and browser calibration measure axes exposed
+by the Gamepad API.
+Historical bindings without this object keep their original response and
+serialization. Older strict readers reject the extension. Use updated
+Experiment Runner or VLC+ builds for studies with calibrated stick bindings.
+
 ## Current amendment routing
 
 Fresh Planner saves use the master6 questionnaire-asset boundary in

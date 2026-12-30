@@ -40,11 +40,11 @@ const DERIVED_FIELDS = Object.freeze([
 export const P1_PLANNER_OPERATIONS = Object.freeze([
   Object.freeze({
     id: "selectWorkspace",
-    label: "Select work directory",
+    label: "Select project folder",
     consequential: true,
     atomic: false,
     uiControl: "#workspace-choose",
-    uiAction: "Set work directory",
+    uiAction: "Set Project Folder",
     recipeOutcome: "segments.P1 is regenerated after the native grant is adopted and media is freshly verified; no absolute path is serialized.",
     arguments: Object.freeze({
       type: "object",
@@ -141,7 +141,7 @@ function studyIssues(draft) {
 
 function stateIssues(draft, selection, snapshot) {
   if (!selection.selected) {
-    return [issue("workspace_unselected", "Select a work directory before confirming Workspace & Video Library.", "P1.workspace.selected")];
+    return [issue("workspace_unselected", "Select a project folder before confirming Workspace & Video Library.", "P1.workspace.selected")];
   }
   if (!snapshot.enabled || snapshot.pending || snapshot.contribution === null) {
     return [issue("media_pending", "Import or rescan the video library and wait for complete media verification.", "P1.media.catalogue")];

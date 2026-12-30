@@ -93,7 +93,7 @@ test("canonical JSON sorts object keys, preserves array order, and hashes exact 
 
 test("ResearchSettingsV1 defaults encode the fixed Research decisions and reject unknown fields", () => {
   const settings = createDefaultResearchSettings();
-  assert.equal(settings.experiment.samplingFrequencyHz, 130);
+  assert.equal(settings.experiment.samplingFrequencyHz, 20);
   assert.equal(settings.stimuli.conditionOrder, "williams");
   assert.equal(settings.stimuli.allocationAlgorithm, "balanced-v1");
   assert.equal(settings.input.preset, "arrowKeys");
@@ -323,6 +323,7 @@ test("ResearchRunManifestV2 contains coded demographics but no raw-name slots", 
 });
 
 test("portable v1 import reports every mapping, default, and discarded legacy leaf", () => {
+  assert.equal(importPortableSettingsV1({ version: 1 }).settings.experiment.samplingFrequencyHz, 130);
   const legacy = {
     version: 1,
     inputMode: "step",

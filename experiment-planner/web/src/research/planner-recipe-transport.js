@@ -2,8 +2,8 @@ import { canonicalJson } from "./canonical.js";
 
 export const PLANNER_ASSET_BUNDLE_SCHEMA = "affect-research-planner-asset-bundle";
 
-/** An explicit, bounded transport snapshot, never the on-disk experiment file.
- * Legacy documents retain their exact original transport bytes. */
+/** Project files and native transport use the same canonical bundle.
+ * The inner manifest and historical recipe bytes keep their identities. */
 export function plannerRecipeTransportText(document) {
   if (![5, 6].includes(document?.recipe?.version)) return document.canonicalSourceText;
   return `${canonicalJson({ schema: PLANNER_ASSET_BUNDLE_SCHEMA, version: 1,

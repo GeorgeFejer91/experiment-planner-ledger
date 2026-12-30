@@ -72,8 +72,8 @@ test("storage estimation covers every resolved participant slot and selected tab
     ],
   };
   const estimate = estimateResearchStorageUse(settings, plan);
-  assert.equal(estimate.sampleRows, 260);
-  assert.equal(estimate.requiredBytes, Math.ceil((260 * 1_024 + 260 * 512 * 2 + 2 * 64 * 1_024) * 1.25));
+  assert.equal(estimate.sampleRows, 40);
+  assert.equal(estimate.requiredBytes, Math.ceil((40 * 1_024 + 40 * 512 * 2 + 2 * 64 * 1_024) * 1.25));
   assert.equal(estimate.estimationVersion, "conservative-v1");
   assert.equal(Object.isFrozen(estimate), true);
 });

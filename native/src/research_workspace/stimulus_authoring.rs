@@ -4,7 +4,7 @@ use crate::research_stimulus_order::{
     LIBRARY_FILE, MAX_DOCUMENT_BYTES, ORDER_FILE,
 };
 
-fn ordinary(path: &Path) -> ResearchResult<()> {
+pub(super) fn ordinary(path: &Path) -> ResearchResult<()> {
     let metadata = fs::symlink_metadata(path).map_err(CommandError::io)?;
     #[cfg(windows)]
     {
@@ -172,9 +172,8 @@ impl WorkspaceService {
         workspace_id: &str,
         confirm: bool,
     ) -> ResearchResult<AuthoringReceipt> {
-        self.with_workspace(workspace_id, |root, _| {
-            let folders = validate_workspace_libraries(root)?;
-            let assets = folders.package_assets.parent().ok_or_else(|| CommandError::forbidden("Video asset directory is unavailable."))?;
+        self.with_libraries(workspace_id, |folders| {
+            let assets = folders.questionnaire_assets.parent().ok_or_else(|| CommandError::forbidden("Video asset directory is unavailable."))?;
             let library = scan(&folders.package_assets)?;
             if confirm { store(&assets.join(LIBRARY_FILE), &library)?; }
             let design_path = assets.join(ORDER_FILE);
@@ -193,10 +192,9 @@ impl WorkspaceService {
         document: T,
     ) -> ResearchResult<AuthoringReceipt> {
         let document = document.into();
-        self.with_workspace(workspace_id, |root, _| {
-            let folders = validate_workspace_libraries(root)?;
+        self.with_libraries(workspace_id, |folders| {
             let assets = folders
-                .package_assets
+                .questionnaire_assets
                 .parent()
                 .ok_or_else(|| CommandError::forbidden("Video asset directory is unavailable."))?;
             let library = read_document::<VideoLibrary>(&assets.join(LIBRARY_FILE))?;
@@ -220,8 +218,12 @@ impl WorkspaceService {
         workspace_id: &str,
         selections: Vec<PathBuf>,
     ) -> ResearchResult<AuthoringReceipt> {
-        self.with_workspace(workspace_id, |root, _| {
-            let folders = validate_workspace_libraries(root)?;
+        self.with_libraries(workspace_id, |folders| {
+            if folders.project.is_some() {
+                return Err(CommandError::forbidden(
+                    "Use the project's video import to prepare Originals and Converted.",
+                ));
+            }
             scan(&folders.package_assets)?;
             let destination = ensure_exact_child_directory(&folders.package_assets, "imported")?;
             let mut sources = collect_authoring_sources(selections)?;
@@ -266,7 +268,11 @@ mod tests {
         let root = base.join("workspace");
         fs::create_dir_all(&root).unwrap();
         let service = WorkspaceService::new(base.join("app-data")).unwrap();
-        let id = service.select(root.clone()).unwrap().workspace_id.unwrap();
+        let id = service
+            .select_legacy(root.clone())
+            .unwrap()
+            .workspace_id
+            .unwrap();
         fs::write(
             root.join("assets/stimuli/one.mp4"),
             b"synthetic video identity",
@@ -330,7 +336,11 @@ mod tests {
         fs::write(source.join("two.mkv"), b"two").unwrap();
         fs::write(source.join("notes.txt"), b"ignored").unwrap();
         let service = WorkspaceService::new(base.join("app-data")).unwrap();
-        let id = service.select(root.clone()).unwrap().workspace_id.unwrap();
+        let id = service
+            .select_legacy(root.clone())
+            .unwrap()
+            .workspace_id
+            .unwrap();
         let first = service
             .import_authoring_videos(&id, vec![source.clone()])
             .unwrap();
@@ -355,7 +365,11 @@ mod tests {
         let root = base.join("workspace");
         fs::create_dir_all(&root).unwrap();
         let service = WorkspaceService::new(base.join("app-data")).unwrap();
-        let id = service.select(root.clone()).unwrap().workspace_id.unwrap();
+        let id = service
+            .select_legacy(root.clone())
+            .unwrap()
+            .workspace_id
+            .unwrap();
         let video = root.join("assets/stimuli/one.mp4");
         fs::write(&video, b"complete video fixture").unwrap();
         let receipt = service.video_library(&id, true).unwrap();

@@ -18,14 +18,17 @@ pub(crate) enum NativeEffect {
     },
     ImportVideos {
         workspace_id: String,
+        study_id: Option<String>,
         paths: Vec<PathBuf>,
     },
     ImportVideoFolder {
         workspace_id: String,
+        study_id: Option<String>,
         path: PathBuf,
     },
     RescanVideoLibrary {
         workspace_id: String,
+        study_id: Option<String>,
     },
     StoreQuestionnaire {
         workspace_id: String,
@@ -115,17 +118,25 @@ pub(crate) fn execute_native_effect(
             .map_err(workspace_failure),
         NativeEffect::ImportVideos {
             workspace_id,
+            study_id,
             paths,
         } => workspace
-            .import_paths(&workspace_id, paths)
+            .import_paths(&workspace_id, paths, study_id.as_deref())
             .map(NativeEffectReceipt::VideoLibrary)
             .map_err(workspace_failure),
-        NativeEffect::ImportVideoFolder { workspace_id, path } => workspace
-            .import_paths(&workspace_id, vec![path])
+        NativeEffect::ImportVideoFolder {
+            workspace_id,
+            path,
+            study_id,
+        } => workspace
+            .import_paths(&workspace_id, vec![path], study_id.as_deref())
             .map(NativeEffectReceipt::VideoLibrary)
             .map_err(workspace_failure),
-        NativeEffect::RescanVideoLibrary { workspace_id } => workspace
-            .rescan_planner_videos(&workspace_id)
+        NativeEffect::RescanVideoLibrary {
+            workspace_id,
+            study_id,
+        } => workspace
+            .rescan_originals(&workspace_id, study_id.as_deref())
             .map(NativeEffectReceipt::VideoLibrary)
             .map_err(workspace_failure),
         NativeEffect::StoreQuestionnaire {
@@ -186,7 +197,7 @@ mod tests {
         }
         fn select(&self) -> String {
             let path = self.root.join("study");
-            fs::create_dir(&path).unwrap();
+            fs::create_dir_all(path.join("assets")).unwrap();
             let outcome = execute_native_effect(
                 &self.service,
                 NativeEffect::SelectWorkspace { path },
@@ -267,14 +278,17 @@ mod tests {
         for effect in [
             NativeEffect::ImportVideos {
                 workspace_id: workspace_id.clone(),
+                study_id: None,
                 paths: vec![path],
             },
             NativeEffect::ImportVideoFolder {
                 workspace_id: workspace_id.clone(),
+                study_id: None,
                 path: folder,
             },
             NativeEffect::RescanVideoLibrary {
                 workspace_id: workspace_id.clone(),
+                study_id: None,
             },
         ] {
             let outcome = execute_native_effect(&fixture.service, effect, || Ok(()));
@@ -338,6 +352,7 @@ mod tests {
             &fixture.service,
             NativeEffect::RescanVideoLibrary {
                 workspace_id: "missing".into(),
+                study_id: None,
             },
             || {
                 checks.set(checks.get() + 1);

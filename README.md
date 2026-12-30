@@ -20,13 +20,33 @@ experiment format. See [extraction provenance](docs/extraction.json).
 Ledger uses ordered planning sheets and separate Flubber preview/settings windows.
 The UI is a design tool; previews do not record research measurements.
 
+## Mouse ratings
+
+In the input sheet, choose **Mouse**. New mouse bindings start in **Relative
+(locked)** mode. Travel is the distance from one end of either scale to the
+other, expressed as a percentage of screen height. The default is 60% and
+the range is 10–200%. Lower values make the rating move faster. Changing
+the size of the feedback display leaves the sensitivity unchanged.
+
+Click the test grid to try it. Press Escape to release the mouse. Choose
+**Absolute (grid)** for direct cursor positioning. Older pointer recipes
+keep that behavior. Both desktop players need a build that supports the new
+mouse setting to run relative studies.
+
 ## Video library on Windows
 
-Setup creates the default video library at
-`Downloads\Affect Research\Experiment Planner\workspace\assets\stimuli`.
-Ledger starts in that workspace. Add videos there through Ledger or place them
-in the folder and rescan. Each workspace you select separately stores its
-recipe media under its own `assets/stimuli` folder.
+Use **Set Project Folder** to choose a project. A fresh Windows setup uses
+`Downloads\Affect Research\Experiment Planner\workspace`. Ledger creates
+`Input/Library`, `Input/Videos/Originals`, `Input/Videos/Converted` and
+`Output`. Older workspaces keep their existing layout.
+
+Import videos or place files directly in Originals and rescan in the desktop
+app. Original filenames stay unchanged. Playback copies have names such as
+`Beach_emotional-reactivity_001.mp4`. Save a study to produce a single
+`Input/Library/emotional-reactivity_2026-12-17_r001.json` with the experiment,
+questionnaires and references to its media. Each save advances the revision.
+Both desktop runners use that same JSON and write to
+`Output/emotional-reactivity`. Move the whole project together.
 
 ## Develop
 

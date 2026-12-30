@@ -12,7 +12,9 @@ test("post-effect catalogue diagnosis retains acknowledgement without publicatio
     let effects = 0;
     const acknowledgement = { operation: "rescanVideoLibrary", stage: "completed", outcome: "acknowledged", receipt: { stimuliCount: 1 } };
     const prepare = createPlannerCore9Composition({
+      getStudyIdentity: () => ({ id: "my_study" }),
       nativeEffects: () => ({ async execute(_context, _action, publication) {
+        assert.equal(_action.studyId, "my_study");
         effects++; publication.recordEffect(acknowledgement); return {};
       } }),
       nativeWorkspace: () => ({ getWorkspaceId: () => "workspace", async prepareCatalogue() { throw error; } }),

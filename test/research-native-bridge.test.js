@@ -56,6 +56,14 @@ test("Planner native file requests acknowledge exact results without rescanning 
   response = { acknowledged: "transport fixture; full workflow validates its exact receipt" };
   assert.deepEqual(await requestPlannerFile(root, PLANNER_SAVE_REQUEST, { sourceText: "exact source" }), response);
   assert.deepEqual(calls.at(-1), { command: "research_save_planner_recipe", payload: { sourceText: "exact source" } });
+  const workspace = { selected: true, projectInput: true, librariesReady: true,
+    workspaceId: "11111111-1111-4111-8111-111111111111", displayName: "Selected project" };
+  response = { kind: "planner-recipe-v6", document: {}, workspace };
+  await requestPlannerFile(root, PLANNER_LOAD_REQUEST);
+  assert.equal(bridge.workspace.workspaceId, workspace.workspaceId);
+  await requestPlannerFile(root, PLANNER_SAVE_REQUEST, { sourceText: "bundle" });
+  assert.deepEqual(calls.at(-1).payload, { workspaceId: workspace.workspaceId, sourceText: "bundle" });
+  assert.equal(calls.some(item => item.command === "research_rescan_stimuli"), false);
   response = null; assert.equal(await requestPlannerFile(root, PLANNER_LOAD_REQUEST), null);
   fail = true; await assert.rejects(requestPlannerFile(root, PLANNER_SAVE_REQUEST, { sourceText: "exact source" }), /selected file failed/u);
   const count = calls.length;
@@ -106,6 +114,41 @@ test("Planner startup adopts an existing workspace even when media rescan fails"
   assert.equal(connector.getWorkspaceId(), workspace.workspaceId);
   assert.match(status.textContent, /rescan must wait/u);
   assert.equal(calls.some(({ command }) => command === "research_rescan_stimuli"), true);
+  bridge.destroy();
+});
+
+test("the live test distinguishes pointer devices without changing the saved grid and stops on focus loss", async () => {
+  const root = new EventTarget(), calls = [];
+  const binding = createInputBindingPreset("pointerGrid");
+  root.dataset = { researchProgram: "planner" };
+  root.getBoundingClientRect = () => ({ left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100 });
+  root.getClientRects = () => [1];
+  root.querySelector = selector => selector === ".input-test-grid" ? root : null;
+  root.ownerDocument = { activeElement: root };
+  root.researchUi = { inputBinding: binding, openSection: "input" };
+  const bridge = new NativeResearchRuntimeBridge(root, {
+    windowObject: Object.assign(new EventTarget(), { innerWidth: 800, innerHeight: 600 }),
+    setIntervalObject: () => 1, clearIntervalObject: () => {},
+    invoke: async (command, payload) => {
+      calls.push({ command, payload });
+      if (command === "research_desktop_identity") return { schema: "affect-research-desktop-identity", version: 1, program: "planner" };
+      if (command === "research_native_media_capability") return nativeMediaCapability();
+      if (command === "research_input_capability") return {
+        nativeAuthorityReady: true, supportsAbsolutePointer: true, supportedPresets: ["pointerGrid"],
+      };
+      return {};
+    },
+  });
+  await bridge.initialize();
+  for (const pointerDevice of ["mouse", "trackpad"]) {
+    root.researchUi.pointerDevice = pointerDevice;
+    root.dispatchEvent(new CustomEvent(RESEARCH_UI_EVENTS.inputBindingChanged, { detail: { binding } }));
+    await bridge.operation;
+    assert.deepEqual(calls.at(-1), { command: "research_input_begin_test", payload: { binding, pointerDevice } });
+    root.dispatchEvent(new Event("focusout"));
+    await bridge.operation;
+    assert.equal(calls.at(-1).command, "research_input_cancel_setup");
+  }
   bridge.destroy();
 });
 

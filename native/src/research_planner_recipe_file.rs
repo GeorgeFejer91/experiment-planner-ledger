@@ -10,7 +10,9 @@ use crate::research_planner_recipe_supported::{
     parse_planner_recipe_asset_bytes, parse_planner_recipe_asset_bytes_v6,
     parse_supported_planner_recipe_bytes, LoadedSupportedPlannerRecipe, SupportedPlannerRecipe,
 };
-use crate::research_planner_recipe_v5::{PlannerAssetManifestV5, QuestionnaireAssetSnapshot};
+use crate::research_planner_recipe_v5::{
+    PlannerAssetManifestV5, QuestionnaireAssetSnapshot, BUNDLE_SCHEMA,
+};
 use crate::research_planner_recipe_v6::PlannerAssetManifestV6;
 use serde::Serialize;
 use std::fs::{self, Metadata, OpenOptions};
@@ -173,9 +175,10 @@ pub(crate) fn read_planner_recipe_path(path: &Path) -> ResearchResult<serde_json
 pub(crate) fn read_supported_planner_recipe_path(path: &Path) -> ResearchResult<serde_json::Value> {
     let bytes = read_recipe_bytes(path)?;
     let value = read_value(&bytes)?;
-    if value.get("schema").and_then(serde_json::Value::as_str)
-        == Some("affect-research-planner-recipe")
-    {
+    if matches!(
+        value["schema"].as_str(),
+        Some("affect-research-planner-recipe" | BUNDLE_SCHEMA)
+    ) {
         let document = parse_supported_at(path, &bytes)?;
         Ok(serde_json::json!({
             "kind": format!("planner-recipe-v{}", document.recipe.version()),
@@ -538,7 +541,111 @@ fn write_new_supported_at(
     now: OffsetDateTime,
 ) -> Result<SavedPlannerRecipeFile, PlannerRecipeWriteError> {
     let expected = parse_supported_planner_recipe_bytes(source_text.as_bytes())?;
+    if directory.ends_with("Input/Library") {
+        return write_project_revision(directory, &expected, now);
+    }
+    let library = directory.join("Input/Library");
+    if library.try_exists().map_err(CommandError::io)? {
+        return write_project_revision(&library, &expected, now);
+    }
     write_new_document_at(directory, &expected, now)
+}
+
+// Only the physical file changes. The owner's receipt still binds the exact
+// master bytes inside the bundle, just as on a legacy multi-file save.
+struct ProjectDocument {
+    transport: String,
+    receipt: SavedPlannerRecipeReceipt,
+}
+
+impl FileRecipeDocument for ProjectDocument {
+    fn parse(bytes: &[u8]) -> ResearchResult<Self> {
+        let document = parse_supported_planner_recipe_bytes(bytes)?;
+        let transport = document.transport_text()?;
+        if bytes != transport.as_bytes() {
+            return Err(CommandError::invalid_contract(
+                "The saved project bundle changed.",
+            ));
+        }
+        Ok(Self {
+            transport,
+            receipt: document.save_receipt(),
+        })
+    }
+
+    fn source_text(&self) -> &str {
+        &self.transport
+    }
+
+    fn save_receipt(&self) -> SavedPlannerRecipeReceipt {
+        self.receipt.clone()
+    }
+}
+
+fn project_revision(name: &str, slug: &str) -> Option<u64> {
+    let (date, revision) = name
+        .strip_prefix(slug)?
+        .strip_prefix('_')?
+        .strip_suffix(".json")?
+        .split_once("_r")?;
+    if date.len() != 10 || revision.len() < 3 || !revision.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let mut fields = date.split('-');
+    let year = fields.next()?.parse().ok()?;
+    let month = time::Month::try_from(fields.next()?.parse::<u8>().ok()?).ok()?;
+    let day = fields.next()?.parse().ok()?;
+    if time::Date::from_calendar_date(year, month, day)
+        .ok()?
+        .to_string()
+        != date
+    {
+        return None;
+    }
+    revision.parse().ok()
+}
+
+fn write_project_revision(
+    directory: &Path,
+    expected: &LoadedSupportedPlannerRecipe,
+    now: OffsetDateTime,
+) -> Result<SavedPlannerRecipeFile, PlannerRecipeWriteError> {
+    require_directory(directory)?;
+    let owner = expected.recipe.segment("P1")?;
+    let slug =
+        crate::research_workspace::study_slug(owner["study"]["id"].as_str().unwrap_or_default())?;
+    let date = now.to_offset(UtcOffset::UTC).date();
+    let document = ProjectDocument {
+        transport: expected.transport_text()?,
+        receipt: expected.save_receipt(),
+    };
+    let staged = stage_recipe(directory, &document)?;
+    let mut last = 0u64;
+    for entry in fs::read_dir(directory).map_err(CommandError::io)? {
+        let name = entry.map_err(CommandError::io)?.file_name();
+        if let Some(revision) = project_revision(&name.to_string_lossy(), &slug) {
+            last = last.max(revision);
+        }
+    }
+    for _ in 0..MAX_NAME_ATTEMPTS {
+        last = last
+            .checked_add(1)
+            .ok_or_else(|| CommandError::forbidden("Project revision sequence exhausted."))?;
+        let basename = format!("{slug}_{date}_r{last:03}.json");
+        let path = directory.join(&basename);
+        require_directory(directory)?;
+        if publish_new(&staged, &path)? {
+            return Ok(SavedPlannerRecipeFile {
+                receipt: verify_published(&path, &document, basename.clone())?,
+                basename,
+            });
+        }
+    }
+    Err(CommandError::new(
+        "recipe_filename_collisions",
+        "Could not reserve the next project revision.",
+    )
+    .into())
 }
 
 #[cfg(test)]
@@ -590,6 +697,41 @@ mod tests {
         include_str!("../../test/fixtures/planner-recipe-xr-current-v1.canonical.json");
     const V2_SOURCE: &str =
         include_str!("../../test/fixtures/planner-recipe-v2-mixed.canonical.json");
+
+    #[test]
+    fn project_revisions_are_standalone_and_advance_across_dates() {
+        let root = TestDirectory::new();
+        let library = root.0.join("Input/Library");
+        fs::create_dir_all(&library).unwrap();
+        let source = include_str!("../../test/fixtures/planner-recipe-v5.bundle.json");
+        let expected = parse_supported_planner_recipe_bytes(source.as_bytes()).unwrap();
+        let first = write_new_supported_at(
+            &root.0,
+            source,
+            time::macros::datetime!(2026-12-17 01:00 +02:00),
+        )
+        .unwrap();
+        assert_eq!(first.basename, "study-one_2026-12-16_r001.json");
+        let next = write_new_supported_at(
+            &library,
+            source,
+            time::macros::datetime!(2026-12-15 01:00 UTC),
+        )
+        .unwrap();
+        assert_eq!(next.basename, "study-one_2026-12-15_r002.json");
+        assert_eq!(fs::read_dir(&library).unwrap().count(), 2);
+        for saved in [first, next] {
+            let path = library.join(&saved.basename);
+            assert_eq!(
+                fs::read_to_string(&path).unwrap(),
+                expected.transport_text().unwrap()
+            );
+            assert_eq!(saved.receipt, expected.save_receipt());
+            let loaded = read_supported_planner_recipe_path(&path).unwrap();
+            assert_eq!(loaded["kind"], "planner-recipe-v5");
+            assert_eq!(loaded["document"], expected.wire_document().unwrap());
+        }
+    }
 
     #[test]
     fn manifest5_files_roundtrip_and_changed_assets_never_publish_or_start() {

@@ -56,7 +56,7 @@ impl Fixture {
     }
     fn select(&self) -> String {
         let path = self.root.join("study");
-        fs::create_dir(&path).unwrap();
+        fs::create_dir_all(path.join("assets")).unwrap();
         let command = self.command("selectWorkspace", json!({"directory":path}));
         let forward = self.dispatch(&command);
         let native = self.native(
@@ -410,6 +410,40 @@ fn actual_video_import_folder_and_rescan_have_compact_receipts() {
         );
         f.finish(&command);
     }
+}
+
+#[test]
+fn project_input_open_acknowledges_selection_and_replays_without_reselecting() {
+    let f = Fixture::new();
+    let library = f.root.join("study/Input/Library");
+    fs::create_dir_all(&library).unwrap();
+    let path = library.join("study-one_2026-12-17_r001.json");
+    fs::write(
+        &path,
+        include_bytes!("../../../test/fixtures/planner-recipe-v5.bundle.json"),
+    )
+    .unwrap();
+    let command = f.command("openRecipe", json!({"path":path}));
+    let forward = f.dispatch(&command);
+    let request = f.native(
+        &command,
+        json!({"type":"readRecipe","grantId":argument(&forward,"path")}),
+    );
+    let result = f
+        .broker
+        .native_effect(&f.workspace, request.clone())
+        .unwrap();
+    assert!(result.error.is_none());
+    assert_eq!(result.effect["possiblyChanged"], true);
+    assert_eq!(result.payload["workspace"]["projectInput"], true);
+    let selected = f.workspace.status().workspace_id.unwrap();
+    assert_eq!(result.payload["workspace"]["workspaceId"], selected);
+    f.broker.native_effect(&f.workspace, request).unwrap();
+    assert_eq!(f.workspace.status().workspace_id.unwrap(), selected);
+    assert_eq!(
+        f.workspace.selected_root().unwrap(),
+        f.root.join("study").canonicalize().unwrap()
+    );
 }
 
 #[test]

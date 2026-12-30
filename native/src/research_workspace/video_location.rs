@@ -68,7 +68,7 @@ mod tests {
         let workspace = base.join("project");
         fs::create_dir(&workspace).unwrap();
         let id = service
-            .select(workspace.clone())
+            .select_legacy(workspace.clone())
             .unwrap()
             .workspace_id
             .unwrap();

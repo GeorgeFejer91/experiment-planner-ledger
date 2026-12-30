@@ -123,7 +123,7 @@ test("each owner, including Preview, requires acceptance before the final save",
   assert.equal((markup.match(/id="package-generate"/gu) ?? []).length, 1);
   assert.ok(markup.includes("0 of 6 confirmations · 6 ledger layers"));
   assert.match(markup, /id="package-generate"[\s\S]*?>Save final JSON…<\/button>/u);
-  assert.match(markup, /data-confirm-section="feedback"[\s\S]*?>Confirm settings<\/button>/u);
+  assert.match(markup, /data-confirm-section="feedback"[\s\S]*?>Confirm &amp; Continue<\/button>/u);
   assert.doesNotMatch(markup, /data-confirm-section="review"/u);
   assert.match(markup, /data-section-review-check="feedback"/u);
   for (const id of confirmable) {
@@ -155,6 +155,11 @@ test("both app surfaces end every ledger page with a confirmation or Save action
       const panel = markup.slice(start, end);
       const action = id === "review" ? 'id="package-generate"' : `data-confirm-section="${id}"`;
       assert.ok(panel.includes(action));
+      assert.ok(panel.indexOf("data-ledger-pagination") < panel.indexOf(action));
+      assert.match(panel, /<\/div>\s*<footer class="ledger-page-footer">[\s\S]*?data-ledger-pagination[\s\S]*?class="setup-section-confirmation"/u);
+      assert.equal(panel.includes("data-ledger-back"), index > 0);
+      const tab = markup.match(new RegExp(`<button[^>]*id="setup-trigger-${id}"[^>]*>`, "u"))[0];
+      assert.equal(tab.includes("disabled"), index > 0);
     }
     assert.match(markup, /id="flubber-window-open"[^>]*aria-label="Show Visual Feedback Preview"/u);
   }
@@ -198,7 +203,7 @@ test("Input Controls owns the Input and Response tabs on both surfaces", () => {
       assert.ok(sheet.includes(`id="${id}"`), `${surface}: ${id} is in Input Controls`);
       assert.equal(markup.split(`id="${id}"`).length, 2, `${surface}: one ${id}`);
     }
-    assert.match(sheet, /data-confirm-section="input"[^>]*>Confirm layer<\/button>/u);
+    assert.match(sheet, /data-confirm-section="input"[^>]*>Confirm &amp; Continue<\/button>/u);
     assert.doesNotMatch(sheet, /input-continue/u);
     assert.match(markup, /data-section-review-check="input"/u);
   }
@@ -347,7 +352,7 @@ test("Workspace keeps primary actions visible and secondary tools behind one dis
     "the Ledger only needs to display the selected root",
   );
   assert.equal((workspacePanel.match(/id="workspace-choose"/gu) ?? []).length, 1);
-  assert.match(workspacePanel, /<button id="workspace-choose"[^>]*>Set work directory<\/button>/u);
+  assert.match(workspacePanel, /<button id="workspace-choose"[^>]*>Set Project Folder<\/button>/u);
 
   assert.doesNotMatch(workspacePanel, /data-open-workspace-location=/u);
   assert.match(workspacePanel, /id="package-load"[^>]*>Load JSON<\/button>/u);
@@ -396,8 +401,8 @@ test("Workspace keeps primary actions visible and secondary tools behind one dis
   assert.match(source, /openLegacy: applyExperimentPackageReceipt/u);
   assert.match(source, /packageSaveDialog\.request\(parsed\.canonicalSourceText/u);
   assert.match(source, /workspace\.attestExperimentPackageRoot/u);
-  assert.match(source, /const catalogue = await workspace\.rescanPackageVideos\(\)/u);
-  assert.match(source, /const importedPaths = await workspace\.importVideoFiles\(files\)[\s\S]*?const relativePath = `stimuli\/\$\{importedPaths\[index\]\}`/u);
+  assert.match(source, /const catalogue = await workspace\.rescanPackageVideos\(\{ declared: restoredProjectVideos\(\) \}\)/u);
+  assert.match(source, /const importedPaths = await selected\.importVideoFiles\(files, \{ studyId: getStudyIdentity\(\)\.id \}\)[\s\S]*?const relativePath = `stimuli\/\$\{importedPaths\[index\]\}`/u);
   assert.match(source, /if \(target\.id === "video-import"\) requestVideoImport\(\)/u);
   assert.match(source, /if \(target\.id === "video-folder-import"\) requestVideoImport\(\{ directory: true \}\)/u);
   assert.match(source, /const dropZone = query\("#video-drop-zone"\)/u);
@@ -405,7 +410,7 @@ test("Workspace keeps primary actions visible and secondary tools behind one dis
   assert.match(source, /root\.addEventListener\(RESEARCH_UI_EVENTS\.workspaceReady, event => projectWorkspaceReady\(event\.detail\)\)/u);
   assert.match(source, /function projectWorkspaceReady\(detail\)[\s\S]*?refreshWorkspaceLocationButtons\(\);/u);
   assert.match(source, /directoryPermission \? "ready" : "warning"/u);
-  assert.match(source, /Work directory access is unavailable\. Restore access or select it again\./u);
+  assert.match(source, /Project folder access is unavailable\. Restore access or select it again\./u);
   assert.match(markup, /Package reproduction matrix/u);
   assert.match(source, /loadedLanguageSelection = structuredClone\(parsed\.package\.languageSelection\)/u);
   assert.match(source, /const flat = createCoveredFlatLanguageSelectionV1/u);
@@ -416,11 +421,13 @@ test("Workspace keeps primary actions visible and secondary tools behind one dis
   assert.match(source, /No language was selected/u);
   assert.doesNotMatch(source, /routes\[0\]/u);
   assert.doesNotMatch(source, /questionnaireModuleIds = questionnaireModules\.filter/u);
-  assert.match(markup, /Folders are scanned recursively/u);
+  assert.match(markup, /Input\/Videos and JSON revisions in Input\/Library/u);
+  assert.match(source, /Folders are scanned recursively/u);
   assert.match(markup, /Prepare randomization outside Affect Research/u);
   assert.match(markup, /supplies every participant’s block order, complete-video order, and the ISI after each video/u);
   assert.match(markup, /Array order is authoritative/u);
-  assert.match(markup, /id="sampling-frequency"[^>]*min="1"[^>]*max="240"[^>]*value="130"/u);
+  assert.match(markup, /id="sampling-frequency"[^>]*min="1"[^>]*max="240"[^>]*value="20"/u);
+  assert.match(markup, /<output for="sampling-frequency">20 Hz<\/output>/u);
   assert.doesNotMatch(markup, /id="experiment-(?:id|title)"[^>]*readonly/u);
   assert.match(markup, /id="participant-count"[^>]*readonly/u);
   assert.match(markup, /Continuous rating is always enabled/u);
@@ -473,7 +480,7 @@ test("participant language is explicit per attempt and recovery cannot reroute i
   assert.doesNotMatch(source, /routes\[0\]|package-language-route/u);
 });
 
-test("all nine input presets, custom capture, conflict guidance, and live test are exposed", () => {
+test("the input picker groups saved bindings under physical devices and keeps custom capture and live test", () => {
   assert.deepEqual(INPUT_PRESET_OPTIONS.map(({ label }) => label), [
     "Arrow keys",
     "WASD",
@@ -486,9 +493,21 @@ test("all nine input presets, custom capture, conflict guidance, and live test a
     "Gamepad right stick",
   ]);
   const markup = renderResearchUiMarkup();
-  for (const { id, label } of INPUT_PRESET_OPTIONS) {
-    assert.match(markup, new RegExp(`<option value="${id}">${label.replace("/", "\\/")}</option>`, "u"));
+  assert.doesNotMatch(markup, /<select[^>]+id="input-preset"/u);
+  const devices = [...markup.matchAll(/<button[^>]+data-input-device="([^"]+)"[^>]*>([\s\S]*?)<\/button>/gu)];
+  assert.deepEqual(devices.map(match => match[1]), ["keyboard", "mouse", "trackpad", "gamepad"]);
+  assert.doesNotMatch(markup, /data-input-preset="numpad"|Numeric keypad/u);
+  for (const [button, device] of devices) {
+    if (device === "mouse" || device === "trackpad") assert.match(button, /data-input-preset="pointer-grid"/u);
   }
+  assert.match(markup, /aria-label="Mouse controls"[\s\S]*?>Movement<\/span>[\s\S]*?>Buttons and wheel<\/span>/u);
+  for (const [button] of devices) {
+    assert.match(button, /<svg [^>]+aria-hidden="true"[^>]+focusable="false"/u);
+    assert.match(button, /data-fit-text[^>]*>[^<]+<\/span>/u);
+  }
+  assert.deepEqual(devices.filter(([button]) => button.includes('aria-pressed="true"')).map(match => match[1]), ["keyboard"]);
+  assert.deepEqual([...new Set(Array.from(markup.matchAll(/data-input-preset="([^"]+)"/gu), match => match[1]))].sort(),
+    INPUT_PRESET_OPTIONS.map(({ id }) => id).filter(id => id !== "numpad").sort());
   assert.match(markup, /id="input-step-size"[^>]*value="0\.1"/u);
   assert.match(markup, /Response control sets movement and hold behavior/u);
   assert.match(markup, /operating-system repeat is ignored/u);
@@ -575,8 +594,9 @@ test("Review and Export carries privacy, participant-state, format, and fail-clo
     assert.match(markup, new RegExp(`>${option}<`, "u"));
   }
   assert.match(markup, /Raw names[^<]*removed before Start/u);
-  assert.match(markup, /id="output-csv"[^>]*checked/u);
-  assert.match(markup, /id="output-tsv"/u);
+  assert.match(markup, /id="output-csv" type="checkbox">/u);
+  assert.match(markup, /id="output-tsv" type="checkbox" checked>/u);
+  assert.match(markup, /id="review-output-path"[^>]*>Output\/&lt;project&gt;\/sub-&lt;participant&gt;\/beh\//u);
   assert.match(markup, /id="start-experiment"[^>]*disabled/u);
   for (const id of ["settings-hash", "review-plan-hash", "storage-estimate", "timing-capability", "native-playback-mode", "native-media-capability", "lsl-capability"]) {
     assert.match(markup, new RegExp(`id="${id}"`, "u"));
@@ -926,7 +946,7 @@ test("Segment 3 prepares variants while Segment 1 owns verified media and the re
   assert.match(source, /workspaceContributionProducer\.subscribe\(updateStimulusCatalogue\)/u);
   assert.match(source, /unsubscribeStimulusCatalogue\(\)/u);
   assert.doesNotMatch(source, /reviewedSetupSections\.delete/u);
-  assert.match(source, /await workspace\.importVideoFiles\(files\)/u);
+  assert.match(source, /await selected\.importVideoFiles\(files, \{ studyId: getStudyIdentity\(\)\.id \}\)/u);
   assert.match(source, /if \(target\.id === "workspace-rescan"\) void requestWorkspaceRescan\(\)/u);
 });
 

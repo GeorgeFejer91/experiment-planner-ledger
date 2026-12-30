@@ -198,7 +198,9 @@ test("analog transitions retain the editor's digital step, with exact existing n
     stage.commit(); stage.afterCommit();
     assert.equal(state.hooks.readDigitalStep(), 0.345);
     assert.equal(state.q("#input-step-size").value, "0.345");
-    assert.deepEqual(state.hooks.readDraft().input, createInputBindingPreset(preset, 0.345));
+    const expected = createInputBindingPreset(preset, 0.345);
+    assert.deepEqual(state.hooks.readDraft().input, preset === "pointerGrid"
+      ? { ...expected, mouseMotion: {version: 1, fullScalePercent: 60} } : expected);
   }
   for (const [raw, expected] of [["", 0.001], ["invalid", 0.1], ["9", 1], ["-1", 0.001]]) {
     state.q("#input-step-size").value = raw;

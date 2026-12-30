@@ -1,6 +1,7 @@
 import { createDefaultResearchSettings, GRID_CURSOR_SIZE_MIN } from "./contracts.js";
 import { DEFAULT_GRID_COLOR } from "./feedback-settings.js";
-import { INPUT_PRESET_OPTIONS, MAPPING_FIELDS } from "./ui-contracts.js";
+import { MAPPING_FIELDS } from "./ui-contracts.js";
+import { inputDeviceMarkup } from "./input-device-picker.js";
 
 const DEFAULT_SETTINGS = createDefaultResearchSettings();
 const DEFAULT_COLORS = DEFAULT_SETTINGS.visual.colors;
@@ -42,7 +43,6 @@ function escapeAttribute(value) {
 }
 
 export function feedbackInputMarkup() {
-  const options = `${INPUT_PRESET_OPTIONS.map(({ id, label }) => `<option value="${id}">${label}</option>`).join("")}<option value="custom" hidden>Custom binding</option>`;
   const directions = [
     ["up", "Increase arousal"],
     ["down", "Decrease arousal"],
@@ -54,11 +54,9 @@ export function feedbackInputMarkup() {
     </button>`).join("");
   return `
     <section id="feedback-input-settings" class="feedback-input-settings" aria-label="Input controls" data-ledger-page-spread>
-    <p class="field-help">Saved device and bindings. Response control sets movement and hold behavior; operating-system repeat is ignored.</p>
-    <div class="field-grid">
-      <label class="field"><span>Input device</span><select id="input-preset">${options}</select></label>
-      <label class="field"><span>Legacy input step size</span><input id="input-step-size" type="number" min="0.001" max="1" step="0.001" value="0.1" required><output id="input-step-applicability" class="field-help">Compatibility value for existing packages.</output></label>
-    </div>
+    ${inputDeviceMarkup(DEFAULT_SETTINGS.input.preset)}
+    <p class="field-help">Response control sets movement and hold behavior. The operating-system repeat is ignored.</p>
+    <label class="field input-legacy-step"><span>Legacy input step size</span><input id="input-step-size" type="number" min="0.001" max="1" step="0.001" value="0.1" required><output id="input-step-applicability" class="field-help">Compatibility value for existing packages.</output></label>
     <details class="inner-disclosure">
       <summary>Custom bindings</summary>
       <div class="disclosure-content">
@@ -77,6 +75,19 @@ export function feedbackInputMarkup() {
             <p id="input-test-status" class="status-text" role="status" aria-live="polite">Focus this test and use the selected device.</p>
             <p>Valence <span id="input-test-x">+0.000</span> · Arousal <span id="input-test-y">+0.000</span></p>
             <button id="input-test-reset" type="button">Reset test to neutral</button>
+          </div>
+          <div class="stick-settings" id="stick-settings" role="group" aria-labelledby="stick-title" hidden>
+            <strong id="stick-title">Stick calibration</strong>
+            <div class="stick-fields">
+              <label>Radial deadzone (%) <input id="stick-deadzone" type="number" min="0" max="50" step="any" inputmode="decimal" aria-describedby="stick-status"></label>
+              <label><input id="stick-square" type="checkbox"> Map to square</label>
+            </div>
+            <p id="stick-status" class="field-help" role="status" aria-live="polite"></p>
+            <div class="stick-actions">
+              <button id="stick-start" type="button"><span data-fit-text data-fit-text-preferred="inherit" data-fit-text-lines="2">Calibrate stick</span></button>
+              <button id="stick-apply" type="button" hidden>Apply calibration</button>
+              <button id="stick-cancel" type="button" hidden>Cancel</button>
+            </div>
           </div>
         </div>
       </div>

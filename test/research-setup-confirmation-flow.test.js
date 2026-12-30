@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createPlannerContributionRegistry } from "../experiment-planner/web/src/research/planner-contributions.js";
-import { createSetupConfirmationFlow, REQUIRED_SETUP_CONFIRMATIONS } from "../experiment-planner/web/src/research/setup-confirmation-flow.js";
+import { unlockedSetupSections, createSetupConfirmationFlow, REQUIRED_SETUP_CONFIRMATIONS } from "../experiment-planner/web/src/research/setup-confirmation-flow.js";
 
 function fixture() {
   const registry = createPlannerContributionRegistry();
@@ -102,4 +102,27 @@ test("pending confirmation blocks duplicate clicks, detects a stale receipt, and
   finish();
   assert.deepEqual(await second, { status: "disposed" });
   assert.equal(notifications, beforeDestroy);
+});
+
+test("Ledger unlocks one visible section at a time and stops at the first expired confirmation", async () => {
+  const { flow, registry, values, inputSettings } = fixture();
+  const order = ["workspace", "stimuli", "layout", "input", "feedback", "review"];
+  const unlocked = () => unlockedSetupSections(flow.read());
+  assert.deepEqual(unlocked(), ["workspace"]);
+  for (const [index, section] of order.slice(0, -1).entries()) {
+    await flow.confirm(section);
+    assert.deepEqual(unlocked(), order.slice(0, index + 2));
+  }
+  inputSettings.preset = "wasd";
+  assert.deepEqual(unlocked(), order.slice(0, 4));
+  assert.equal(flow.read().find(({ id }) => id === "layout").confirmed, true);
+  await flow.confirm("input");
+  assert.deepEqual(unlocked(), order);
+  values.P1.revision++;
+  values.P1.contribution.value = "edited";
+  registry.changed("P1");
+  assert.deepEqual(unlocked(), ["workspace"]);
+  values.P1.pending = true;
+  assert.equal((await flow.confirm("workspace")).status, "error");
+  assert.deepEqual(unlocked(), ["workspace"]);
 });

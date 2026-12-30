@@ -137,6 +137,7 @@ async function createFixture({ partial = false } = {}) {
     placement: { kind: "beforeSession", poolId: null },
   };
   const rawSettings = structuredClone(createDefaultResearchSettings());
+  rawSettings.experiment.samplingFrequencyHz = 130; // Match the historical sample records.
   rawSettings.version = 2;
   rawSettings.experiment.id = "experiment-1";
   rawSettings.experiment.participantCount = 1;

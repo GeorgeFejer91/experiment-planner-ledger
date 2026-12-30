@@ -11,10 +11,19 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use uuid::Uuid;
 
+mod trackpad;
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum PointerDevice {
+    Mouse,
+    Trackpad,
+}
+
 const INPUT_TEST_RECEIPT_TTL: Duration = Duration::from_secs(15 * 60);
 const INPUT_SERVICE_SCHEMA: &str = "affect-research-native-input";
 const CONTINUOUS_TEST_THRESHOLD: f64 = 0.72;
-const GAMEPAD_DEADZONE: f64 = 0.12;
+const LEGACY_GAMEPAD_DEADZONE: f64 = 0.12;
 type RunInputSink = Arc<dyn Fn(NativeInputUpdate) + Send + Sync>;
 type RunnerAbortSink = Arc<dyn Fn() + Send + Sync>;
 type NativeEventToken = (DigitalInputTokenV1, bool, bool, Option<(f64, f64)>);
@@ -185,6 +194,7 @@ pub struct NativeInputStatus {
     pub schema: &'static str,
     pub version: u32,
     pub phase: NativeInputPhase,
+    pub pointer_device: Option<PointerDevice>,
     pub device_epoch: u64,
     pub binding_sha256: Option<String>,
     pub tested_directions: Vec<DirectionV1>,
@@ -192,6 +202,8 @@ pub struct NativeInputStatus {
     pub receipt: Option<InputTestReceipt>,
     pub capture: Option<NativeCaptureResult>,
     pub capture_error: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub raw_stick: Option<[f64; 2]>,
     pub last_input: Option<NativeInputObservation>,
     pub run_ready: bool,
 }
@@ -249,11 +261,16 @@ struct InputServiceState {
     capture_error: Option<String>,
     regions: HashMap<InputRegionPurpose, PhysicalRegion>,
     window_origin: Option<(f64, f64)>,
+    screen_height: f64,
+    relative_mouse: RelativeMouse,
     held: HashSet<String>,
     accepted_mouse_holds: HashSet<String>,
     pointer_drag_active: bool,
+    pointer_device: Option<PointerDevice>,
+    trackpad: Option<trackpad::Listener>,
     active_gamepad: Option<u32>,
     gamepad_axes: [f64; 4],
+    raw_stick: Option<[f64; 2]>,
     last_input: Option<NativeInputObservation>,
     input_sequence: u64,
     last_ordered_observed_at: Option<Instant>,
@@ -280,11 +297,16 @@ impl Default for InputServiceState {
             capture_error: None,
             regions: HashMap::new(),
             window_origin: None,
+            screen_height: 0.,
+            relative_mouse: RelativeMouse::default(),
             held: HashSet::new(),
             accepted_mouse_holds: HashSet::new(),
             pointer_drag_active: false,
+            pointer_device: None,
+            trackpad: None,
             active_gamepad: None,
             gamepad_axes: [0.0; 4],
+            raw_stick: None,
             last_input: None,
             input_sequence: 0,
             last_ordered_observed_at: None,
@@ -306,7 +328,7 @@ impl ResearchInputService {
         let callback_state = Arc::clone(&state);
         let callback_gate = Arc::clone(&dispatch_gate);
         let hook = Hook::new();
-        hook.run_async(move |event: &Event| process_event(&callback_state, &callback_gate, event))
+        hook.grab_async(move |event: &Event| filter_input(&callback_state, &callback_gate, event))
             .map_err(|_| {
                 CommandError::new(
                     "native_input_unavailable",
@@ -315,9 +337,18 @@ impl ResearchInputService {
             })?;
         let gamepad_state = Arc::clone(&state);
         let gamepad_gate = Arc::clone(&dispatch_gate);
-        let gamepad = GamepadBackend::start(Arc::new(move |event| {
-            process_gamepad_event(&gamepad_state, &gamepad_gate, event);
-        }))
+        let binding_state = Arc::clone(&state);
+        let gamepad = GamepadBackend::start(
+            Arc::new(move |event| {
+                process_gamepad_event(&gamepad_state, &gamepad_gate, event);
+            }),
+            Box::new(move || {
+                lock(&binding_state)
+                    .binding
+                    .as_ref()
+                    .is_some_and(|binding| binding.stick_calibration.is_some())
+            }),
+        )
         .ok();
         {
             let mut service_state = lock(&state);
@@ -482,6 +513,17 @@ impl ResearchInputService {
         }
     }
 
+    pub fn set_mouse_screen_height(&self, height: u32) {
+        lock(&self.state).screen_height = f64::from(height);
+    }
+
+    pub fn preparing_relative_mouse(&self) -> bool {
+        let state = lock(&self.state);
+        state.phase == NativeInputPhase::RunPrepared
+            && relative_percent(&state).is_some()
+            && state.window_focused
+    }
+
     pub fn set_region(
         &self,
         request: NativeInputRegionRequest,
@@ -588,6 +630,9 @@ impl ResearchInputService {
         {
             let mut state = lock(&self.state);
             state.window_focused = focused;
+            if !focused {
+                state.relative_mouse.skip_next = true;
+            }
             if !focused
                 && matches!(
                     state.phase,
@@ -607,6 +652,9 @@ impl ResearchInputService {
                 clear_held(&mut state);
                 state.device_epoch = state.device_epoch.saturating_add(1);
                 state.phase = NativeInputPhase::Idle;
+                state.trackpad = None;
+                state.pointer_device = None;
+                state.last_input = None;
                 state.binding = None;
                 state.binding_sha256 = None;
                 state.capture_direction = None;
@@ -621,25 +669,44 @@ impl ResearchInputService {
         }
     }
 
+    #[cfg(test)]
     pub fn begin_test(&self, binding: InputBindingV1) -> ResearchResult<NativeInputStatus> {
+        self.begin_device_test(binding, None)
+    }
+
+    pub fn begin_device_test(
+        &self,
+        binding: InputBindingV1,
+        device: Option<PointerDevice>,
+    ) -> ResearchResult<NativeInputStatus> {
         let (binding, binding_sha256) = self.normalize_supported_binding(binding)?;
+        let pointer_device = if binding.preset == InputPresetV1::PointerGrid {
+            Some(device.unwrap_or(PointerDevice::Mouse))
+        } else if device.is_some() {
+            return Err(CommandError::invalid_contract(
+                "Select a pointer device only for a pointer grid.",
+            ));
+        } else {
+            None
+        };
         let uses_gamepad = binding_uses_gamepad(&binding);
+        // Opening the driver can block. Recheck focus and the region after the handshake.
+        let listener = if pointer_device == Some(PointerDevice::Trackpad) {
+            validate_test_setup(&lock(&self.state), &binding)?;
+            Some(trackpad::Listener::open(&self.state, &self.dispatch_gate)?)
+        } else {
+            None
+        };
         let _dispatch = lock(&self.dispatch_gate);
         let mut state = lock(&self.state);
-        if matches!(
-            state.phase,
-            NativeInputPhase::Running | NativeInputPhase::RunPrepared
-        ) {
-            return Err(CommandError::run_active());
-        }
-        if binding_requires_region(&binding)
-            && !state.regions.contains_key(&InputRegionPurpose::SetupTest)
-        {
-            return Err(CommandError::new(
-                "native_input_region_required",
-                "Register the visible Setup input-test region before testing mouse or wheel input.",
-            ));
-        }
+        validate_test_setup(&state, &binding)?;
+        state.trackpad = listener;
+        state.pointer_device = pointer_device;
+        state.relative_mouse = RelativeMouse {
+            skip_next: true,
+            ..Default::default()
+        };
+        state.last_input = None;
         state.phase = NativeInputPhase::Testing;
         state.binding = Some(binding);
         state.binding_sha256 = Some(binding_sha256);
@@ -683,6 +750,8 @@ impl ResearchInputService {
             ));
         }
         state.phase = NativeInputPhase::Capturing;
+        state.trackpad = None;
+        state.pointer_device = None;
         state.binding = Some(binding);
         state.binding_sha256 = Some(binding_sha256);
         state.capture_direction = Some(direction);
@@ -702,6 +771,11 @@ impl ResearchInputService {
             NativeInputPhase::Running | NativeInputPhase::RunPrepared
         ) {
             state.phase = NativeInputPhase::Idle;
+            if state.pointer_device.take().is_some() {
+                state.trackpad = None;
+                state.last_input = None;
+                invalidate_test(&mut state);
+            }
             state.capture_direction = None;
             state.capture_error = None;
             state.active_gamepad = None;
@@ -785,6 +859,7 @@ impl ResearchInputService {
         state.capture_error = None;
         state.gamepad_axes = [0.0; 4];
         state.last_ordered_observed_at = None;
+        state.relative_mouse = RelativeMouse::default();
         state.last_input = None;
         clear_held(&mut state);
         Ok(authority_id)
@@ -797,6 +872,7 @@ impl ResearchInputService {
             let mut state = lock(&self.state);
             validate_run_ready(&state, authority_id, accepting)?;
             if accepting {
+                state.relative_mouse.skip_next = true;
                 state.phase = NativeInputPhase::Running;
                 sink_and_input = None;
             } else {
@@ -839,6 +915,8 @@ impl ResearchInputService {
             let _dispatch = lock(&self.dispatch_gate);
             let mut state = lock(&self.state);
             state.phase = NativeInputPhase::Idle;
+            state.trackpad = None;
+            state.pointer_device = None;
             state.run_authority_id = None;
             state.run_sink = None;
             state.runner_abort_sink = None;
@@ -1040,6 +1118,29 @@ fn all_directions() -> [DirectionV1; 4] {
     ]
 }
 
+fn validate_test_setup(state: &InputServiceState, binding: &InputBindingV1) -> ResearchResult<()> {
+    if matches!(
+        state.phase,
+        NativeInputPhase::Running | NativeInputPhase::RunPrepared
+    ) {
+        return Err(CommandError::run_active());
+    }
+    if !state.window_focused {
+        return Err(CommandError::forbidden(
+            "Focus the experiment window before testing input.",
+        ));
+    }
+    if binding_requires_region(binding)
+        && !state.regions.contains_key(&InputRegionPurpose::SetupTest)
+    {
+        return Err(CommandError::new(
+            "native_input_region_required",
+            "Register the visible Setup input-test region before testing mouse or wheel input.",
+        ));
+    }
+    Ok(())
+}
+
 fn invalidate_test(state: &mut InputServiceState) {
     state.tested_directions.clear();
     state.receipt = None;
@@ -1049,6 +1150,7 @@ fn clear_held(state: &mut InputServiceState) {
     state.held.clear();
     state.accepted_mouse_holds.clear();
     state.pointer_drag_active = false;
+    state.raw_stick = None;
     state.gamepad_axes = [0.0; 4];
 }
 
@@ -1173,6 +1275,7 @@ fn status_from_state(state: &InputServiceState) -> NativeInputStatus {
         schema: INPUT_SERVICE_SCHEMA,
         version: 1,
         phase: state.phase,
+        pointer_device: state.pointer_device,
         device_epoch: state.device_epoch,
         binding_sha256: state.binding_sha256.clone(),
         tested_directions,
@@ -1180,9 +1283,88 @@ fn status_from_state(state: &InputServiceState) -> NativeInputStatus {
         receipt: state.receipt.as_ref().map(|receipt| receipt.public.clone()),
         capture: state.capture_result.clone(),
         capture_error: state.capture_error.clone(),
+        raw_stick: state.raw_stick,
         last_input: state.last_input.clone(),
         run_ready,
     }
+}
+
+#[derive(Default)]
+struct RelativeMouse {
+    x: f64,
+    y: f64,
+    skip_next: bool,
+}
+
+impl RelativeMouse {
+    fn advance(&mut self, dx: f64, dy: f64, height: f64, percent: u32) -> Option<(f64, f64)> {
+        if std::mem::take(&mut self.skip_next)
+            || !dx.is_finite()
+            || !dy.is_finite()
+            || (dx == 0. && dy == 0.)
+            || height <= 0.
+        {
+            return None;
+        }
+        let scale = 2. / (height * f64::from(percent) / 100.).round().max(1.);
+        self.x = (self.x + dx.clamp(-150., 150.) * scale).clamp(-1., 1.);
+        self.y = (self.y - dy.clamp(-150., 150.) * scale).clamp(-1., 1.);
+        Some((self.x, self.y))
+    }
+}
+
+fn relative_percent(state: &InputServiceState) -> Option<u32> {
+    if state.pointer_device != Some(PointerDevice::Mouse) {
+        return None;
+    }
+    Some(state.binding.as_ref()?.mouse_motion?.full_scale_percent)
+}
+
+// On Windows the low-level movement is proposed before the OS moves the cursor.
+// Consume only movement while this focused relative test/clip owns the pointer.
+// Keyboard, button, wheel and every other device/session always pass through.
+fn filter_input(
+    shared: &Arc<Mutex<InputServiceState>>,
+    gate: &Arc<Mutex<()>>,
+    event: &Event,
+) -> Option<Event> {
+    if matches!(
+        event.event_type,
+        EventType::MouseMoved | EventType::MouseDragged
+    ) {
+        let observed_at = Instant::now();
+        let _dispatch = lock(gate);
+        let mut state = lock(shared);
+        if let Some(percent) = relative_percent(&state) {
+            if !state.window_focused
+                || !matches!(
+                    state.phase,
+                    NativeInputPhase::Testing | NativeInputPhase::Running
+                )
+                || active_region(&state).is_none()
+            {
+                return Some(event.clone());
+            }
+            let (Some(mouse), Ok((x, y))) = (event.mouse.as_ref(), monio::mouse_position()) else {
+                return Some(event.clone());
+            };
+            let height = state.screen_height;
+            let (x, y) = state
+                .relative_mouse
+                .advance(mouse.x - x, mouse.y - y, height, percent)?;
+            let observed = ordered_observed_at(&mut state, observed_at);
+            let dispatch = record_continuous(&mut state, x, y, "pointer:relative", true, observed);
+            drop(state);
+            if let Some((sink, input)) = dispatch {
+                dispatch_input(&sink, input);
+            }
+            return None;
+        }
+        drop(state);
+        drop(_dispatch);
+    }
+    process_event(shared, gate, event);
+    Some(event.clone())
 }
 
 fn process_event(
@@ -1270,6 +1452,10 @@ fn process_runner_escape(shared: &Arc<Mutex<InputServiceState>>, event: &Event) 
     if event.event_type != EventType::KeyPressed {
         return false;
     }
+    if state.phase == NativeInputPhase::Testing && relative_percent(&state).is_some() {
+        state.phase = NativeInputPhase::Idle;
+        invalidate_test(&mut state);
+    }
     let repeated = std::mem::replace(&mut state.escape_held, true);
     let matched = state.window_focused
         && state.runner_abort_sink.is_some()
@@ -1308,6 +1494,10 @@ fn process_pointer_event(
         let absolute_pointer = state.binding.as_ref().is_some_and(|binding| {
             binding.kind == InputKindV1::Absolute && binding.preset == InputPresetV1::PointerGrid
         });
+        // The locked mouse is integrated before the absolute input path.
+        if relative_percent(&state).is_some() {
+            return true;
+        }
         if !absolute_pointer {
             return false;
         }
@@ -1322,6 +1512,24 @@ fn process_pointer_event(
         let Some(region) = active_region(&state) else {
             return true;
         };
+        if matches!(
+            state.phase,
+            NativeInputPhase::Testing | NativeInputPhase::Tested
+        ) {
+            // A touchpad also moves the OS cursor. Only its contact packets belong to that test.
+            if state.pointer_device == Some(PointerDevice::Mouse)
+                && matches!(
+                    event.event_type,
+                    EventType::MouseMoved | EventType::MouseDragged
+                )
+                && region.contains(mouse.x, mouse.y)
+            {
+                let (x, y) = region.normalize_clamped(mouse.x, mouse.y);
+                let observed_at = ordered_observed_at(&mut state, observed_at);
+                record_continuous(&mut state, x, y, "pointer:absolute", true, observed_at);
+            }
+            return true;
+        }
         let emit = match event.event_type {
             EventType::MousePressed if mouse.button == Some(Button::Left) => {
                 if !region.contains(mouse.x, mouse.y) {
@@ -1436,15 +1644,63 @@ fn process_gamepad_event(
                     observed_at,
                 );
             }
+            GamepadInputEvent::RawStick {
+                device,
+                axis,
+                values,
+            } => {
+                let Some(binding) = state.binding.as_ref() else {
+                    return;
+                };
+                let Some(axes) = binding.axes.as_ref() else {
+                    return;
+                };
+                let selected = |token: &AxisInputTokenV1| matches!(token, AxisInputTokenV1::GamepadAxis { index, .. } if *index == axis);
+                if !state.window_focused || !(selected(&axes.x) || selected(&axes.y)) {
+                    return;
+                }
+                let (Some(x), Some(y)) = (
+                    gamepad_axis_value(&values, &axes.x),
+                    gamepad_axis_value(&values, &axes.y),
+                ) else {
+                    return;
+                };
+                let Some(calibration) = binding.stick_calibration else {
+                    return;
+                };
+                if !x.is_finite() || !y.is_finite() {
+                    return;
+                }
+                if !claim_gamepad(&mut state, device, x.hypot(y) >= 0.2) {
+                    return;
+                }
+                if state.active_gamepad == Some(device)
+                    && matches!(
+                        state.phase,
+                        NativeInputPhase::Testing | NativeInputPhase::Tested
+                    )
+                {
+                    state.raw_stick = Some([x, y]);
+                }
+                let (x, y) = calibrated_point(x, y, calibration.deadzone, calibration.square);
+                let observed_at = ordered_observed_at(&mut state, observed_at);
+                sink_and_input = record_continuous(
+                    &mut state,
+                    x,
+                    y,
+                    "gamepad:analog",
+                    x != 0.0 || y != 0.0,
+                    observed_at,
+                );
+            }
             GamepadInputEvent::Axis {
                 device,
                 axis,
                 value,
             } => {
-                let accepts_analog = state
-                    .binding
-                    .as_ref()
-                    .is_some_and(|binding| binding.kind == InputKindV1::Analog);
+                let accepts_analog = state.binding.as_ref().is_some_and(|binding| {
+                    binding.kind == InputKindV1::Analog && binding.stick_calibration.is_none()
+                });
                 if !state.window_focused
                     || !accepts_analog
                     || !value.is_finite()
@@ -1460,7 +1716,7 @@ fn process_gamepad_event(
                 }) else {
                     return;
                 };
-                state.gamepad_axes[usize::from(axis)] = if value.abs() < GAMEPAD_DEADZONE {
+                state.gamepad_axes[usize::from(axis)] = if value.abs() < LEGACY_GAMEPAD_DEADZONE {
                     0.0
                 } else {
                     value.clamp(-1.0, 1.0)
@@ -1505,6 +1761,16 @@ fn claim_gamepad(state: &mut InputServiceState, device: u32, active_event: bool)
         }
         None => false,
     }
+}
+
+fn calibrated_point(x: f64, y: f64, deadzone: f64, square: bool) -> (f64, f64) {
+    let radius = x.hypot(y);
+    if radius <= deadzone {
+        return (0.0, 0.0);
+    }
+    let distance = (radius.min(1.0) - deadzone) / (1.0 - deadzone);
+    let edge = if square { x.abs().max(y.abs()) } else { radius };
+    (x / edge * distance, y / edge * distance)
 }
 
 fn gamepad_axis_value(values: &[f64; 4], token: &AxisInputTokenV1) -> Option<f64> {
@@ -1903,6 +2169,8 @@ mod tests {
 
     fn arrow_binding() -> InputBindingV1 {
         InputBindingV1 {
+            mouse_motion: None,
+            stick_calibration: None,
             schema: INPUT_BINDING_SCHEMA.to_owned(),
             version: 1,
             preset: InputPresetV1::ArrowKeys,
@@ -1926,8 +2194,10 @@ mod tests {
         }
     }
 
-    fn pointer_binding() -> InputBindingV1 {
+    pub(super) fn pointer_binding() -> InputBindingV1 {
         InputBindingV1 {
+            mouse_motion: None,
+            stick_calibration: None,
             schema: INPUT_BINDING_SCHEMA.to_owned(),
             version: 1,
             preset: InputPresetV1::PointerGrid,
@@ -1949,6 +2219,8 @@ mod tests {
 
     fn left_stick_binding() -> InputBindingV1 {
         InputBindingV1 {
+            mouse_motion: None,
+            stick_calibration: None,
             schema: INPUT_BINDING_SCHEMA.to_owned(),
             version: 1,
             preset: InputPresetV1::GamepadLeftStick,
@@ -1970,6 +2242,8 @@ mod tests {
 
     fn dpad_binding() -> InputBindingV1 {
         InputBindingV1 {
+            mouse_motion: None,
+            stick_calibration: None,
             schema: INPUT_BINDING_SCHEMA.to_owned(),
             version: 1,
             preset: InputPresetV1::GamepadDpad,
@@ -2141,6 +2415,8 @@ mod tests {
     fn mouse_input_is_rejected_outside_the_native_allow_region() {
         let service = ResearchInputService::for_tests();
         let mut binding = InputBindingV1 {
+            mouse_motion: None,
+            stick_calibration: None,
             schema: INPUT_BINDING_SCHEMA.to_owned(),
             version: 1,
             preset: InputPresetV1::Custom,
@@ -2186,6 +2462,24 @@ mod tests {
     }
 
     #[test]
+    fn relative_mouse_skips_relock_caps_jumps_and_reverses_immediately() {
+        let mut mouse = RelativeMouse {
+            skip_next: true,
+            ..Default::default()
+        };
+        assert_eq!(mouse.advance(200., -100., 1000., 60), None);
+        assert_eq!(mouse.advance(0., 0., 1000., 60), None);
+        assert_eq!(mouse.advance(500., -150., 1000., 60), Some((0.5, 0.5)));
+        for _ in 0..2 {
+            assert_eq!(mouse.advance(150., -150., 1000., 60), Some((1., 1.)));
+        }
+        assert_eq!(mouse.advance(-100., 100., 1000., 80), Some((0.75, 0.75)));
+        mouse.skip_next = true;
+        assert_eq!(mouse.advance(-100., 100., 1000., 80), None);
+        assert_eq!(mouse.advance(-100., 100., 1000., 80), Some((0.5, 0.5)));
+    }
+
+    #[test]
     fn capability_truthfully_advertises_pointer_and_gamepad_authority() {
         let capability = ResearchInputService::for_tests().capability();
         assert!(capability.native_authority_ready);
@@ -2211,7 +2505,15 @@ mod tests {
     }
 
     #[test]
-    fn pointer_requires_an_inside_press_and_only_projects_normalized_coordinates() {
+    fn pointer_device_is_only_valid_for_a_pointer_grid() {
+        let service = ResearchInputService::for_tests();
+        let result = service.begin_device_test(arrow_binding(), Some(PointerDevice::Trackpad));
+        assert_eq!(result.unwrap_err().code, "invalid_research_contract");
+        assert_eq!(service.status().phase, NativeInputPhase::Idle);
+    }
+
+    #[test]
+    fn mouse_test_accepts_only_inside_movement_and_holds_position_without_clicks() {
         let service = ResearchInputService::for_tests();
         service
             .set_region(
@@ -2227,25 +2529,20 @@ mod tests {
         process_event(
             &service.state,
             &service.dispatch_gate,
-            &Event::mouse_pressed(Button::Left, 250.0, 250.0),
+            &Event::mouse_moved(250.0, 250.0),
         );
-        process_event(
-            &service.state,
-            &service.dispatch_gate,
-            &Event::mouse_dragged(10.0, 60.0),
-        );
-        assert!(service.status().last_input.is_none());
-
         process_event(
             &service.state,
             &service.dispatch_gate,
             &Event::mouse_pressed(Button::Left, 60.0, 60.0),
         );
+        assert!(service.status().last_input.is_none());
+
         for (x, y) in [(10.0, 60.0), (110.0, 60.0), (60.0, 110.0), (60.0, 10.0)] {
             process_event(
                 &service.state,
                 &service.dispatch_gate,
-                &Event::mouse_dragged(x, y),
+                &Event::mouse_moved(x, y),
             );
         }
         let tested = service.status();
@@ -2260,8 +2557,12 @@ mod tests {
         );
         let observation = service.status().last_input.unwrap();
         assert_eq!(observation.detail, "pointer:absolute");
-        assert_eq!((observation.x, observation.y), (Some(1.0), Some(1.0)));
-        assert!(!observation.input_active);
+        assert_eq!((observation.x, observation.y), (Some(0.0), Some(1.0)));
+        assert!(observation.input_active);
+        let cancelled = service.cancel_setup();
+        assert!(cancelled.last_input.is_none());
+        assert!(cancelled.receipt.is_none());
+        assert!(cancelled.pointer_device.is_none());
     }
 
     #[test]
@@ -2280,7 +2581,7 @@ mod tests {
         process_event(
             &pointer.state,
             &pointer.dispatch_gate,
-            &Event::mouse_pressed(Button::Left, 60.0, 60.0),
+            &Event::mouse_moved(60.0, 60.0),
         );
         let pointer_sequence = pointer.status().last_input.unwrap().sequence;
         process_event(
@@ -2478,6 +2779,71 @@ mod tests {
         );
         assert_eq!(lock(&updates).len(), update_count);
         assert_eq!(lock(&service.state).active_gamepad, Some(3));
+    }
+
+    #[test]
+    fn calibrated_stick_reaches_corners_with_one_radial_deadzone() {
+        let mut data = serde_json::to_value(left_stick_binding()).unwrap();
+        data["stickCalibration"] =
+            serde_json::json!({"version":1,"method":"restP999","deadzone":0.05,"square":true});
+        let binding: InputBindingV1 = serde_json::from_value(data.clone()).unwrap();
+        let service = ResearchInputService::for_tests();
+        service.begin_test(binding.clone()).unwrap();
+        let send = |device, axis, values| {
+            process_gamepad_event(
+                &service.state,
+                &service.dispatch_gate,
+                GamepadInputEvent::RawStick {
+                    device,
+                    axis,
+                    values,
+                },
+            )
+        };
+        send(9, 2, [0., 0., 1., 1.]);
+        assert!(service.status().last_input.is_none());
+        for (x, y) in [(1., 0.), (-1., 0.), (0., 1.), (0., -1.)] {
+            send(1, 0, [x, -y, 0., 0.]);
+        }
+        let receipt = service.status().receipt.unwrap();
+        let updates = Arc::new(Mutex::new(Vec::new()));
+        let target = Arc::clone(&updates);
+        let id = service
+            .prepare_run_full(binding, &receipt.receipt_id, move |v| lock(&target).push(v))
+            .unwrap();
+        service.set_run_accepting(&id, true).unwrap();
+        send(1, 0, [0.03, 0.04, 0., 0.]);
+        send(1, 0, [0.08, -0.06, 0., 0.]);
+        send(1, 1, [-0.71, -0.71, 0., 0.]);
+        send(2, 1, [0., 1., 0., 0.]);
+        process_gamepad_event(
+            &service.state,
+            &service.dispatch_gate,
+            GamepadInputEvent::Axis {
+                device: 1,
+                axis: 0,
+                value: 0.9,
+            },
+        );
+        let points: Vec<_> = lock(&updates)
+            .iter()
+            .filter_map(|v| match v {
+                NativeInputUpdate::Continuous(p) => Some((p.x, p.y, p.input_active)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(points.len(), 3);
+        assert_eq!(points[0], (0., 0., false));
+        assert!((points[1].0 - 0.05 / 0.95).abs() < 1e-10);
+        assert!((points[1].1 - 0.0375 / 0.95).abs() < 1e-10);
+        assert_eq!(points[2], (-1., 1., true));
+        data["stickCalibration"]["deadzone"] = serde_json::json!(0.51);
+        assert!(serde_json::from_value::<InputBindingV1>(data.clone())
+            .unwrap()
+            .normalize_and_validate()
+            .is_err());
+        data["stickCalibration"] = serde_json::Value::Null;
+        assert!(serde_json::from_value::<InputBindingV1>(data).is_err());
     }
 
     #[test]
@@ -2767,7 +3133,7 @@ mod tests {
         ));
     }
 
-    fn region(purpose: InputRegionPurpose) -> NativeInputRegionRequest {
+    pub(super) fn region(purpose: InputRegionPurpose) -> NativeInputRegionRequest {
         NativeInputRegionRequest {
             purpose,
             layout_epoch: 1,

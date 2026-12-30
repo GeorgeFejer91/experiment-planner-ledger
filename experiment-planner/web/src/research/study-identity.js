@@ -4,6 +4,11 @@ export const STUDY_IDENTITY_VERSION = 1;
 const encoder = new TextEncoder();
 const STUDY_ID = /^[a-z0-9][a-z0-9_-]{0,127}$/u;
 
+export function projectSlug(id) {
+  if (typeof id !== "string" || !STUDY_ID.test(id)) throw new TypeError("Enter a valid experiment ID before adding videos or saving.");
+  return id.replaceAll("_", "-");
+}
+
 function exactObject(value, keys) {
   if (!value || typeof value !== "object" || Array.isArray(value)
     || Object.keys(value).sort().join(",") !== [...keys].sort().join(",")) {

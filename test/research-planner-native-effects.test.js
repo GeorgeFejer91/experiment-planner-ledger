@@ -14,7 +14,7 @@ test("readiness failure dispatches no import and retains no unknown write receip
       assert.equal(guard.isCurrent(), true);
       throw new Error("startup unavailable");
     }, invoke: () => assert.fail("import must not dispatch") });
-  await assert.rejects(adapter.execute(c, { type: "importVideos", grantId: crypto.randomUUID(), workspaceId: "workspace" },
+  await assert.rejects(adapter.execute(c, { type: "importVideos", grantId: crypto.randomUUID(), workspaceId: "workspace", studyId: "my_study" },
     { isCurrent: () => true, recordEffect: receipt => receipts.push(receipt) }), /startup unavailable/u);
   assert.deepEqual(receipts, []);
 });

@@ -1,6 +1,8 @@
 import { parsePlannerRecipeV5, parsePlannerRecipeV6, validatePlannerAssetManifest, validatePlannerAssetManifestV6 } from "./planner-recipe-assets.js";
 import { readPlannerRecipeJsonBytes } from "./planner-recipe-wire.js";
 import { plannerRecipeFilename } from "./planner-recipe-filename.js";
+import { plannerRecipeTransportText } from "./planner-recipe-transport.js";
+import { projectSlug } from "./study-identity.js";
 
 async function childFile(root, path, create = false) {
   let directory = root;
@@ -19,9 +21,9 @@ async function snapshot(handle, limit) {
 export async function readBrowserPlannerAssets(bytes, fileHandle, rootHandle, requireCurrent) {
   const value = readPlannerRecipeJsonBytes(bytes).value;
   const manifest = await (value.version === 6 ? validatePlannerAssetManifestV6(value) : validatePlannerAssetManifest(value)); requireCurrent();
-  if (!rootHandle || typeof rootHandle.resolve !== "function") throw new Error("Select this experiment's work folder before opening its manifest.");
+  if (!rootHandle || typeof rootHandle.resolve !== "function") throw new Error("Select this experiment's project folder before opening its manifest.");
   const path = await rootHandle.resolve(fileHandle); requireCurrent();
-  if (!path?.length) throw new Error("Select the work folder containing this experiment manifest.");
+  if (!path?.length) throw new Error("Select the project folder containing this experiment manifest.");
   let directory = rootHandle;
   for (const part of path.slice(0, -1)) { directory = await directory.getDirectoryHandle(part); requireCurrent(); }
   const assets = [];
@@ -32,15 +34,41 @@ export async function readBrowserPlannerAssets(bytes, fileHandle, rootHandle, re
   return manifest.version === 6 ? parsePlannerRecipeV6(bytes, assets) : parsePlannerRecipeV5(bytes, assets);
 }
 
-/** Save5 selects a directory because a single file grant cannot write sibling
- * assets. Native has atomic create-new publication; browser retains its known
- * weaker cross-client concurrency guarantee. */
-export function prepareBrowserPlannerAssetSave(expected, { requireCurrent, pickDirectory = globalThis.showDirectoryPicker?.bind(globalThis), receipt }) {
+async function saveProjectBundle(expected, directory, requireCurrent, receipt) {
+  const slug = projectSlug(expected.recipe.segments.P1.study.id);
+  let revision = 0;
+  for await (const [name] of directory.entries()) {
+    requireCurrent();
+    if (!name.startsWith(slug)) continue;
+    const match = /^_(\d{4}-\d{2}-\d{2})_r(\d{3,})\.json$/u.exec(name.slice(slug.length));
+    if (!match) continue;
+    const day = new Date(match[1]);
+    if (Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === match[1]) {
+      revision = Math.max(revision, Number(match[2]));
+    }
+  }
+  if (!Number.isSafeInteger(revision + 1)) throw new Error("No unused project revision is available.");
+  const fileName = `${slug}_${new Date().toISOString().slice(0, 10)}_r${String(revision + 1).padStart(3, "0")}.json`;
+  requireCurrent();
+  const handle = await directory.getFileHandle(fileName, { create: true });
+  if ((await handle.getFile()).size !== 0) throw new Error("Another writer created this project revision.");
+  requireCurrent();
+  await write(handle, plannerRecipeTransportText(expected), requireCurrent);
+  return receipt(expected, fileName);
+}
+
+/** Project grants hold a self-contained bundle. Preserve the manifest and
+ * sibling assets writer for older workspaces. Browser create is not atomic. */
+export function prepareBrowserPlannerAssetSave(expected, { requireCurrent, projectLibrary, pickDirectory = globalThis.showDirectoryPicker?.bind(globalThis), receipt }) {
   let busy = false;
   return Object.freeze({ recipeId: expected.recipe.recipeId, byteLength: new TextEncoder().encode(expected.canonicalSourceText).length, expected,
     chooseAndSave() {
       if (busy) return Promise.reject(new Error("An experiment save is already in progress."));
       requireCurrent();
+      if (projectLibrary) {
+        busy = true;
+        return saveProjectBundle(expected, projectLibrary, requireCurrent, receipt).finally(() => { busy = false; });
+      }
       if (typeof pickDirectory !== "function") return Promise.reject(new Error("This browser cannot save an experiment folder."));
       busy = true;
       let selection;

@@ -2,6 +2,8 @@ import { parsePlannerRecipeV1, parsePlannerRecipeFile, parseSupportedPlannerReci
 import { PLANNER_RECIPE_SCHEMA, readPlannerRecipeJsonBytes, exactRecipeObject } from "./planner-recipe-wire.js";
 import { plannerRecipeFilename } from "./planner-recipe-filename.js";
 import { readBrowserPlannerAssets, prepareBrowserPlannerAssetSave } from "./planner-asset-browser-files.js";
+import { PLANNER_ASSET_BUNDLE_SCHEMA } from "./planner-recipe-transport.js";
+import { projectSlug } from "./study-identity.js";
 
 const encoder = new TextEncoder();
 const TYPES = [{ description: "Experiment recipe JSON", accept: { "application/json": [".json"] } }];
@@ -26,7 +28,16 @@ async function readFileBytes(handle) {
 }
 
 export function validatePlannerRecipeSaveReceipt(receipt, expected) {
-  exactRecipeObject(receipt, ["schema", "version", "recipeId", "definitionSha256", "canonicalSourceByteSha256", "byteLength"], "Planner recipe save receipt");
+  const keys = ["schema", "version", "recipeId", "definitionSha256", "canonicalSourceByteSha256", "byteLength"];
+  if (receipt?.fileName !== undefined) {
+    const slug = projectSlug(expected.recipe.segments.P1.study.id);
+    if (typeof receipt.fileName !== "string" || !receipt.fileName.startsWith(slug)
+      || !/^_\d{4}-\d{2}-\d{2}_r\d{3,}\.json$/u.test(receipt.fileName.slice(slug.length))) {
+      throw new TypeError("Invalid project revision filename.");
+    }
+    keys.push("fileName");
+  }
+  exactRecipeObject(receipt, keys, "Planner recipe save receipt");
   if (receipt.schema !== PLANNER_RECIPE_SAVE_RECEIPT_SCHEMA || receipt.version !== 1
     || receipt.recipeId !== expected.recipe.recipeId
     || receipt.definitionSha256 !== expected.recipe.integrity.definitionSha256
@@ -46,7 +57,7 @@ export function openBrowserPlannerRecipeFile(options) {
 export function openSupportedBrowserPlannerRecipeFile(options) {
   return openBrowserRecipeFile(options, async (bytes, handle, requireCurrent) => {
     const { value } = readPlannerRecipeJsonBytes(bytes);
-    if (value.schema === PLANNER_RECIPE_SCHEMA) {
+    if (value.schema === PLANNER_RECIPE_SCHEMA || value.schema === PLANNER_ASSET_BUNDLE_SCHEMA) {
       const document = [5, 6].includes(value.version) ? await readBrowserPlannerAssets(bytes, handle, options.rootHandle, requireCurrent) : await parseSupportedPlannerRecipe(bytes);
       return Object.freeze({ kind: `planner-recipe-v${document.recipe.version}`, document });
     }
@@ -83,14 +94,15 @@ export function prepareSupportedBrowserPlannerRecipeSave(sourceText, options) {
 }
 
 async function prepareBrowserRecipeSave(sourceText, {
-  isCurrent, pickSaveFile = globalThis.showSaveFilePicker?.bind(globalThis), pickDirectory,
+  isCurrent, pickSaveFile = globalThis.showSaveFilePicker?.bind(globalThis), pickDirectory, projectLibrary,
 }, parseDocument) {
   const requireCurrent = currentGuard(isCurrent);
   requireCurrent();
   if (typeof sourceText !== "string" || sourceText.length < 1) throw new TypeError("Invalid Planner recipe save source.");
   const expected = await parseDocument(encoder.encode(sourceText)); requireCurrent();
-  if ([5, 6].includes(expected.recipe.version)) return prepareBrowserPlannerAssetSave(expected, { requireCurrent, pickDirectory,
-    receipt: observed => validatePlannerRecipeSaveReceipt({ schema: PLANNER_RECIPE_SAVE_RECEIPT_SCHEMA, version: 1,
+  if ([5, 6].includes(expected.recipe.version)) return prepareBrowserPlannerAssetSave(expected, { requireCurrent, pickDirectory, projectLibrary,
+    receipt: (observed, fileName) => validatePlannerRecipeSaveReceipt({ schema: PLANNER_RECIPE_SAVE_RECEIPT_SCHEMA, version: 1,
+      ...(fileName && { fileName }),
       recipeId: observed.recipe.recipeId, definitionSha256: observed.recipe.integrity.definitionSha256,
       canonicalSourceByteSha256: observed.canonicalSourceByteSha256, byteLength: encoder.encode(observed.canonicalSourceText).length }, expected) });
   const sourceBytes = encoder.encode(expected.canonicalSourceText);

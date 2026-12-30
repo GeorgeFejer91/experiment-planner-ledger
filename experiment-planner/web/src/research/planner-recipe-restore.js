@@ -41,7 +41,9 @@ export async function preparePlannerRecipeReopen(sourceText, { isCurrent, parseD
   let used = false;
   const contextFor = current => Object.freeze({ workspace: document.recipe.segments.P1,
     feedback: document.recipe.segments.P5, presentationTarget: document.recipe.presentationTarget, isCurrent: current });
-  const valueFor = name => structuredClone(name === "policy" ? content.policy : name === "presentationTarget"
+  // The resolved V4 content supplies questionnaire definitions, but only
+  // the authored manifest carries Master 6's acquisition window.
+  const valueFor = name => structuredClone(name === "policy" ? document.recipe.policy : name === "presentationTarget"
     ? content.presentationTarget : content.segments[name]);
   return Object.freeze({ document, isCurrent: current,
     /** Adapters call their domain's guarded content-only restore. For P3/P4,

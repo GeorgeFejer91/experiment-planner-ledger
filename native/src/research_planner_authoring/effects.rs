@@ -185,16 +185,22 @@ pub(crate) enum NativeAction {
         grant_id: Uuid,
         #[serde(rename = "workspaceId")]
         workspace_id: String,
+        #[serde(rename = "studyId", skip_serializing_if = "Option::is_none")]
+        study_id: Option<String>,
     },
     ImportVideoFolder {
         #[serde(rename = "grantId")]
         grant_id: Uuid,
         #[serde(rename = "workspaceId")]
         workspace_id: String,
+        #[serde(rename = "studyId", skip_serializing_if = "Option::is_none")]
+        study_id: Option<String>,
     },
     RescanVideoLibrary {
         #[serde(rename = "workspaceId")]
         workspace_id: String,
+        #[serde(rename = "studyId", skip_serializing_if = "Option::is_none")]
+        study_id: Option<String>,
     },
     ReadQuestionnaire {
         #[serde(rename = "grantId")]
@@ -251,10 +257,8 @@ impl NativeAction {
         }
     }
     pub(super) fn is_read(&self) -> bool {
-        matches!(
-            self,
-            Self::ReadQuestionnaire { .. } | Self::ReadRecipe { .. }
-        )
+        // A recipe may also select its enclosing project after validation.
+        matches!(self, Self::ReadQuestionnaire { .. })
     }
 }
 impl NativeRequest {
@@ -278,9 +282,25 @@ impl NativeRequest {
             !value.is_empty() && value.len() <= max && !value.chars().any(char::is_control)
         };
         let valid = match &self.action {
-            NativeAction::ImportVideos { workspace_id, .. }
-            | NativeAction::ImportVideoFolder { workspace_id, .. }
-            | NativeAction::RescanVideoLibrary { workspace_id } => text(workspace_id, 128),
+            NativeAction::ImportVideos {
+                workspace_id,
+                study_id,
+                ..
+            }
+            | NativeAction::ImportVideoFolder {
+                workspace_id,
+                study_id,
+                ..
+            }
+            | NativeAction::RescanVideoLibrary {
+                workspace_id,
+                study_id,
+            } => {
+                text(workspace_id, 128)
+                    && study_id
+                        .as_deref()
+                        .is_none_or(|id| crate::research_workspace::study_slug(id).is_ok())
+            }
             NativeAction::StoreQuestionnaire {
                 workspace_id,
                 questionnaire_id,

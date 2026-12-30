@@ -11,7 +11,7 @@ export function createPlannerCore9Composition(host) {
     const effect = (action, publication) => native.execute(context.request, action, publication);
     const workspaceId = () => {
       const id = host.nativeWorkspace()?.getWorkspaceId();
-      if (!id) commandFailure("workspace_required", "Select the work directory first.", "P1");
+      if (!id) commandFailure("workspace_required", "Select the project folder first.", "P1");
       return id;
     };
     if (operation === "saveRecipe") {
@@ -46,7 +46,8 @@ export function createPlannerCore9Composition(host) {
     return { isCurrent: context.isCurrent, async dispatch(publication) {
       if (operation === "openRecipe") {
         const source = await effect({ type: "readRecipe", grantId: args.path }, publication);
-        const prepared = await host.prepareOpen(source.sourceText, { ...context, isCurrent: publication.isCurrent });
+        const workspace = source.workspace ? host.nativeWorkspace().prepareWorkspace(source.workspace, publication) : null;
+        const prepared = await host.prepareOpen(source.sourceText, { ...context, isCurrent: publication.isCurrent, workspace });
         await prepared.applyViaPublication(publication);
         publication.finish({ sourceSha256: prepared.document.canonicalSourceByteSha256, version: prepared.document.recipe.version });
         return;
@@ -66,7 +67,7 @@ export function createPlannerCore9Composition(host) {
         app = await host.prepareWorkspace(prepared.projection, publication);
       } else {
         const id = workspaceId();
-        const action = { type: operation, workspaceId: id };
+        const action = { type: operation, workspaceId: id, studyId: host.getStudyIdentity().id };
         if (operation === "importVideos") {
           if (!Array.isArray(args.paths) || args.paths.length !== 1) commandFailure("invalid_grant", "Native video selection needs one opaque grant.");
           action.grantId = args.paths[0];

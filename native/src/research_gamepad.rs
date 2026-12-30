@@ -23,6 +23,12 @@ pub enum GamepadInputEvent {
         button: u8,
         pressed: bool,
     },
+    // Paired pre-filter axes, in the same orientation as the Web Gamepad API.
+    RawStick {
+        device: u32,
+        axis: u8,
+        values: [f64; 4],
+    },
     Axis {
         device: u32,
         axis: u8,
@@ -30,6 +36,7 @@ pub enum GamepadInputEvent {
     },
 }
 
+type RawStickEnabled = Box<dyn Fn() -> bool + Send>;
 type GamepadSink = Arc<dyn Fn(GamepadInputEvent) + Send + Sync>;
 
 pub struct GamepadBackend {
@@ -39,8 +46,8 @@ pub struct GamepadBackend {
 }
 
 impl GamepadBackend {
-    pub fn start(sink: GamepadSink) -> Result<Self, ()> {
-        start_platform_backend(sink)
+    pub fn start(sink: GamepadSink, raw_enabled: RawStickEnabled) -> Result<Self, ()> {
+        start_platform_backend(sink, raw_enabled)
     }
 
     pub fn is_running(&self) -> bool {
@@ -63,7 +70,11 @@ impl Drop for GamepadBackend {
 }
 
 #[cfg(target_os = "windows")]
-fn start_platform_backend(sink: GamepadSink) -> Result<GamepadBackend, ()> {
+fn start_platform_backend(
+    sink: GamepadSink,
+    raw_enabled: RawStickEnabled,
+) -> Result<GamepadBackend, ()> {
+    use gilrs::ev::filter::{axis_dpad_to_button, deadzone, Filter, Jitter};
     use gilrs::{EventType, GilrsBuilder};
 
     let stop = Arc::new(AtomicBool::new(false));
@@ -74,7 +85,12 @@ fn start_platform_backend(sink: GamepadSink) -> Result<GamepadBackend, ()> {
     let worker = thread::Builder::new()
         .name("affect-research-gamepad".to_owned())
         .spawn(move || {
-            let Ok(mut gilrs) = GilrsBuilder::new().with_force_feedback(false).build() else {
+            let Ok(mut gilrs) = GilrsBuilder::new()
+                .with_default_filters(false)
+                .set_update_state(false)
+                .with_force_feedback(false)
+                .build()
+            else {
                 let _ = startup_sender.send(false);
                 return;
             };
@@ -83,6 +99,7 @@ fn start_platform_backend(sink: GamepadSink) -> Result<GamepadBackend, ()> {
                 worker_running.store(false, Ordering::Release);
                 return;
             }
+            let mut raw = std::collections::HashMap::<u32, [f64; 4]>::new();
             while !worker_stop.load(Ordering::Acquire) {
                 let Some(event) = gilrs.next_event_blocking(Some(Duration::from_millis(25))) else {
                     continue;
@@ -90,6 +107,44 @@ fn start_platform_backend(sink: GamepadSink) -> Result<GamepadBackend, ()> {
                 let Ok(device) = u32::try_from(usize::from(event.id)) else {
                     continue;
                 };
+                match event.event {
+                    EventType::AxisChanged(axis, value, _) if value.is_finite() => {
+                        if let Some((axis, invert)) = standard_axis(axis) {
+                            // The legacy deadzone filter can enqueue synthetic zeroes.
+                            // Keep that queue out of the calibrated stick path entirely.
+                            if raw_enabled() {
+                                let values = raw.entry(device).or_default();
+                                let value = f64::from(value.clamp(-1.0, 1.0));
+                                values[usize::from(axis)] = if invert { -value } else { value };
+                                sink(GamepadInputEvent::RawStick {
+                                    device,
+                                    axis,
+                                    values: *values,
+                                });
+                                gilrs.inc();
+                                continue;
+                            }
+                            raw.remove(&device);
+                        }
+                    }
+                    EventType::Disconnected => {
+                        raw.remove(&device);
+                    }
+                    _ => {}
+                }
+                // Preserve Gilrs' default pipeline for historical bindings and buttons.
+                // Its filtered Axis events never drive a calibrated binding.
+                let Some(event) = Some(event)
+                    .filter_ev(&axis_dpad_to_button, &mut gilrs)
+                    .filter_ev(&Jitter::new(), &mut gilrs)
+                    .filter_ev(&deadzone, &mut gilrs)
+                else {
+                    continue;
+                };
+                if event.is_dropped() {
+                    continue;
+                }
+                gilrs.update(&event);
                 let projected = match event.event {
                     EventType::Connected => Some(GamepadInputEvent::Connected { device }),
                     EventType::Disconnected => Some(GamepadInputEvent::Disconnected { device }),
@@ -188,7 +243,10 @@ fn standard_axis(axis: gilrs::Axis) -> Option<(u8, bool)> {
 }
 
 #[cfg(not(target_os = "windows"))]
-fn start_platform_backend(_sink: GamepadSink) -> Result<GamepadBackend, ()> {
+fn start_platform_backend(
+    _sink: GamepadSink,
+    _raw_enabled: RawStickEnabled,
+) -> Result<GamepadBackend, ()> {
     Err(())
 }
 

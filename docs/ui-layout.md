@@ -231,11 +231,49 @@ when only one page exists, and remain usable by keyboard. Pretext fitting still
 applies only to fixed text slots such as the sheet title and summary; ordinary
 research text stays at the readability floor and moves between pages instead.
 
+## Sequential Ledger navigation
+
+The six side tabs follow the order in `SETUP_SECTIONS`. Start in Workspace &
+Libraries. Enable each tab only when all preceding layers have current
+confirmations. Use the same rule for clicks, keyboard navigation and links.
+Disabled tabs are gray with a lock. Confirmed tabs have a checkmark.
+
+Keep Back, the step count and the primary action in the sheet footer outside
+the paginated content. Previous and Next move between pages within one layer.
+**Confirm & Continue** validates the whole layer and opens the next one.
+Errors leave the layer open. Revisiting a confirmed layer shows **Continue**.
+Editing a confirmed layer locks later tabs until earlier confirmations are
+current again. Preserve drafts and the existing dependency checks.
+
+Review & Export owns languages, questionnaires, optional WebXR and the final
+save. A reopened recipe can still be copied unchanged from Workspace &
+Libraries before media access is granted. Navigation never alters recipe data.
+
 ## Visual Feedback Settings and Preview
 
 The Input Controls sheet follows Screen & Layout. Its Input tab holds device
-selection, custom bindings, and the live test. Its Response tab holds movement,
-grid, and hold settings. Confirm layer accepts the current input and response
+selection, custom bindings, and the live test. The four illustrated device
+buttons are Keyboard, Mouse, Trackpad, and Gamepad. Keyboard offers Arrow keys,
+WASD, and IJKL. Use Custom bindings to assign keypad keys. Older keypad
+presets reopen under Keyboard with their saved keys intact. A custom binding
+shows its own status with no device pressed. Gamepad offers D-pad, Left stick,
+and Right stick. Switching devices selects the first control in the group.
+Selecting an active device keeps its current control.
+
+Mouse defaults to Movement. Move inside the test grid without clicking.
+Stopping holds the last position. Buttons and wheel remains available.
+Trackpad tests physical finger contact on a supported Windows Synaptics pad.
+The centered square spans the pad's height. The side margins hold valence
+at either limit while arousal continues to follow vertical movement.
+Lifting the finger clears the rating. Dashes indicate no rating, including
+before the first movement or contact. The browser cannot test pad contact.
+
+Movement and Trackpad share the existing `pointerGrid` binding. The physical
+device selection applies to the live test. Reopening a pointer recipe starts
+with Mouse. Select the physical device again in the player's session settings.
+
+The Response tab holds movement,
+grid, and hold settings. Confirm & Continue accepts the current input and response
 settings and opens Visual Feedback, which has Appearance and Advanced settings
 tabs. Selecting or reopening Affect Grid keeps Appearance active and disables
 Advanced settings. Switching back to Flubber re-enables it. Appearance
@@ -257,7 +295,7 @@ labels and help text.
 The selected tab, current page, and disclosure state are transient.
 
 The separate Visual Feedback Preview displays the current draft. Valid settings
-edits and the affect map update it immediately. Confirm settings accepts the
+edits and the affect map update it immediately. Confirm & Continue accepts the
 feedback contribution and advances the Ledger to Review & Export. The saved
 feedback contribution contains both layers' settings.
 

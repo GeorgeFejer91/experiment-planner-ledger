@@ -1,5 +1,5 @@
 // Focus-scoped presentation adapter only. Never emits acquisition/test receipts.
-import { capturedDigitalAction } from "./input-controller.js";
+import { capturedDigitalAction, stickPoint } from "./input-controller.js";
 import { snapPreviewCoordinate } from "./preview-tiles.js";
 
 const arrows = Object.freeze({ ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" });
@@ -74,11 +74,7 @@ export function createPreviewInteraction({ map, stage, simulator, getBinding, is
       previousButtons.clear(); previousPad = identity;
     }
     if (pad && binding.kind === "analog") {
-      const axis = token => {
-        const value = clamp(Number(pad.axes?.[token.index]));
-        return Math.abs(value) < .12 ? 0 : token.invert ? -value : value;
-      };
-      const next = { x: axis(binding.axes.x), y: axis(binding.axes.y) };
+      const next = stickPoint(binding, pad.axes);
       const state = simulator.snapshot();
       if (state.mode === "stepwise") {
         next.x = snapPreviewCoordinate(next.x, state.tileCount);

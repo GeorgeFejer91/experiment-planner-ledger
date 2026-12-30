@@ -6423,6 +6423,8 @@ mod tests {
     fn continuous_input_uses_physical_anchor_and_exposes_coalescing() {
         let mut fixture = PersistenceFixture::new("continuous-input-anchor");
         fixture.settings.input = InputBindingV1 {
+            mouse_motion: None,
+            stick_calibration: None,
             schema: INPUT_BINDING_SCHEMA.to_owned(),
             version: 1,
             preset: InputPresetV1::GamepadLeftStick,
@@ -8126,7 +8128,7 @@ mod tests {
         let workspace = Arc::new(WorkspaceService::new(base.join("app-data")).unwrap());
         let selected = base.join("workspace");
         fs::create_dir(&selected).unwrap();
-        let workspace_status = workspace.select(selected.clone()).unwrap();
+        let workspace_status = workspace.select_legacy(selected.clone()).unwrap();
         fs::write(selected.join("stimuli").join("video-a.mp4"), b"video").unwrap();
         let scan = workspace
             .rescan(workspace_status.workspace_id.as_deref().unwrap())
@@ -8305,7 +8307,7 @@ mod tests {
         let workspace = Arc::new(WorkspaceService::new(base.join("app-data")).unwrap());
         let selected = base.join("workspace");
         fs::create_dir(&selected).unwrap();
-        let workspace_status = workspace.select(selected.clone()).unwrap();
+        let workspace_status = workspace.select_legacy(selected.clone()).unwrap();
         let workspace_id = workspace_status.workspace_id.clone().unwrap();
         fs::write(selected.join("stimuli").join("video-a.mp4"), b"video").unwrap();
         let scan = workspace.rescan(&workspace_id).unwrap();
@@ -8489,7 +8491,7 @@ mod tests {
         let workspace = Arc::new(WorkspaceService::new(base.join("app-data")).unwrap());
         let selected = base.join("workspace");
         fs::create_dir(&selected).unwrap();
-        let workspace_status = workspace.select(selected.clone()).unwrap();
+        let workspace_status = workspace.select_legacy(selected.clone()).unwrap();
         let workspace_id = workspace_status.workspace_id.unwrap();
         fs::write(selected.join("stimuli").join("video-a.mp4"), b"video").unwrap();
         let scan = workspace.rescan(&workspace_id).unwrap();

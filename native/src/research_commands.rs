@@ -19,10 +19,9 @@ use crate::research_native_media::PlaybackMode;
 use crate::research_native_media::{NativeMediaCapability, NativeMediaService};
 #[cfg(test)]
 use crate::research_participant::TransientParticipant;
-use crate::research_planner_recipe::SavedPlannerRecipeReceipt;
 use crate::research_planner_recipe_file::{
     planner_recipe_filename, read_supported_planner_recipe_path,
-    write_selected_supported_planner_recipe,
+    write_new_supported_planner_recipe, write_selected_supported_planner_recipe,
 };
 use crate::research_planner_recipe_supported::parse_supported_planner_recipe_bytes;
 #[cfg(test)]
@@ -273,7 +272,11 @@ mod catalogue_export_tests {
             let service = WorkspaceService::new(base.join("app-data")).unwrap();
             let root = base.join("workspace");
             fs::create_dir(&root).unwrap();
-            let id = service.select(root.clone()).unwrap().workspace_id.unwrap();
+            let id = service
+                .select_legacy(root.clone())
+                .unwrap()
+                .workspace_id
+                .unwrap();
             let video = root.join("assets/stimuli/session_a/clip.mp4");
             fs::create_dir_all(video.parent().unwrap()).unwrap();
             fs::write(&video, b"synthetic catalogue export media").unwrap();
@@ -544,6 +547,22 @@ pub fn research_input_set_region(
     authorize(&window)?;
     let origin = window.inner_position().map_err(CommandError::io)?;
     let size = window.inner_size().map_err(CommandError::io)?;
+    if let Some(monitor) = window.current_monitor().map_err(CommandError::io)? {
+        input.set_mouse_screen_height(monitor.size().height);
+    } else {
+        input.set_mouse_screen_height(size.height);
+    }
+    if region.purpose == crate::research_input::InputRegionPurpose::RunFeedback
+        && input.preparing_relative_mouse()
+        && window.is_focused().map_err(CommandError::io)?
+    {
+        window
+            .set_cursor_position(tauri::PhysicalPosition::new(
+                size.width / 2,
+                size.height / 2,
+            ))
+            .map_err(CommandError::io)?;
+    }
     input.set_region(
         region,
         f64::from(origin.x),
@@ -554,10 +573,11 @@ pub fn research_input_set_region(
 }
 
 #[tauri::command]
-pub fn research_input_begin_test(
+pub async fn research_input_begin_test(
     window: WebviewWindow,
     input: State<'_, Arc<ResearchInputService>>,
     binding: InputBindingV1,
+    pointer_device: Option<crate::research_input::PointerDevice>,
 ) -> ResearchResult<NativeInputStatus> {
     authorize(&window)?;
     // Reconcile startup/WebView focus before granting a test. The native
@@ -569,7 +589,10 @@ pub fn research_input_begin_test(
             "Focus the experiment window before testing input.",
         ));
     }
-    input.begin_test(binding)
+    let input = Arc::clone(&input);
+    tauri::async_runtime::spawn_blocking(move || input.begin_device_test(binding, pointer_device))
+        .await
+        .map_err(CommandError::io)?
 }
 
 #[tauri::command]
@@ -775,8 +798,7 @@ pub async fn research_save_experiment_package(
     Ok(Some(SavedExperimentPackageReceipt::from_loaded(&receipt)?))
 }
 
-/// Shared read-only intake for both companion programs. No workspace permission
-/// or runtime is created by selecting a recipe.
+/// A verified Input/Library recipe selects its enclosing project in Planner.
 #[tauri::command]
 pub async fn research_load_planner_recipe(
     window: WebviewWindow,
@@ -789,8 +811,9 @@ pub async fn research_load_planner_recipe(
     let planner_directory = if remember_candidate {
         None
     } else {
-        Some(workspace.selected_root()?)
+        Some(workspace.recipe_directory(None)?.0)
     };
+    let workspace = Arc::clone(&workspace);
     tauri::async_runtime::spawn_blocking(move || {
         let mut dialog = app
             .dialog()
@@ -810,6 +833,8 @@ pub async fn research_load_planner_recipe(
             app.state::<crate::research_runner_recent::RunnerRecentExperiment>()
                 .selected(&path, &document)?;
             attach_runner_project(&app, &mut document)?;
+        } else if let Some(status) = workspace.select_recipe_project(&path)? {
+            document["workspace"] = serde_json::to_value(status).map_err(CommandError::io)?;
         }
         Ok(Some(document))
     })
@@ -900,16 +925,29 @@ pub async fn research_save_planner_recipe(
     app: AppHandle,
     role: State<'_, crate::research_desktop::DesktopRole>,
     workspace: State<'_, Arc<WorkspaceService>>,
+    workspace_id: Option<String>,
     source_text: String,
-) -> ResearchResult<Option<SavedPlannerRecipeReceipt>> {
+) -> ResearchResult<Option<serde_json::Value>> {
     authorize(&window)?;
     if *role != crate::research_desktop::DesktopRole::Planner {
         return Err(CommandError::forbidden(
             "Recipe authoring is available in Experiment Planner.",
         ));
     }
-    let save_directory = workspace.selected_root()?;
+    let workspace = Arc::clone(&workspace);
     tauri::async_runtime::spawn_blocking(move || {
+        let (save_directory, project_input) =
+            workspace.recipe_directory(workspace_id.as_deref())?;
+        if project_input {
+            if workspace_id.is_none() {
+                return Err(CommandError::workspace_required());
+            }
+            let saved = write_new_supported_planner_recipe(&save_directory, &source_text)
+                .map_err(|error| error.into_command_error())?;
+            let mut receipt = serde_json::to_value(saved.receipt).map_err(CommandError::io)?;
+            receipt["fileName"] = saved.basename.into();
+            return Ok(Some(receipt));
+        }
         let document = parse_supported_planner_recipe_bytes(source_text.as_bytes())?;
         let Some(selection) = app
             .dialog()
@@ -927,9 +965,10 @@ pub async fn research_save_planner_recipe(
         let path = selection
             .into_path()
             .map_err(|_| CommandError::forbidden("Select a local recipe destination."))?;
+        let receipt = write_selected_supported_planner_recipe(&path, &source_text)
+            .map_err(|error| error.into_command_error())?;
         Ok(Some(
-            write_selected_supported_planner_recipe(&path, &source_text)
-                .map_err(|error| error.into_command_error())?,
+            serde_json::to_value(receipt).map_err(CommandError::io)?,
         ))
     })
     .await
@@ -1115,9 +1154,15 @@ pub async fn research_rescan_stimuli(
     window: WebviewWindow,
     workspace: State<'_, Arc<WorkspaceService>>,
     workspace_id: String,
+    study_id: Option<String>,
 ) -> ResearchResult<RescanResult> {
     authorize(&window)?;
-    workspace.rescan_planner_videos(&workspace_id)
+    let workspace = Arc::clone(&workspace);
+    tauri::async_runtime::spawn_blocking(move || {
+        workspace.rescan_originals(&workspace_id, study_id.as_deref())
+    })
+    .await
+    .map_err(CommandError::io)?
 }
 
 #[tauri::command]
@@ -1143,6 +1188,7 @@ pub async fn research_import_stimuli(
     workspace: State<'_, Arc<WorkspaceService>>,
     workspace_id: String,
     selection_kind: ImportSelectionKind,
+    study_id: Option<String>,
 ) -> ResearchResult<Option<RescanResult>> {
     authorize(&window)?;
     let selections = match selection_kind {
@@ -1171,7 +1217,14 @@ pub async fn research_import_stimuli(
             })
         })
         .collect::<ResearchResult<Vec<_>>>()?;
-    Ok(Some(workspace.import_paths(&workspace_id, paths)?))
+    let workspace = Arc::clone(&workspace);
+    tauri::async_runtime::spawn_blocking(move || {
+        workspace
+            .import_paths(&workspace_id, paths, study_id.as_deref())
+            .map(Some)
+    })
+    .await
+    .map_err(CommandError::io)?
 }
 
 #[tauri::command]

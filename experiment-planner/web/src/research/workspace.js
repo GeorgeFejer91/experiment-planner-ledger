@@ -44,6 +44,7 @@ import {
   validateResearchRunManifestV4,
 } from "./protocol-records.js";
 import { videoAnnotationIdFromRelativePathV1 } from "./video-catalogue-contribution.js";
+import { projectSlug } from "./study-identity.js";
 
 export const RESEARCH_STORAGE_NAMESPACE = "affect-research/v1";
 export const RESEARCH_WORKSPACE_IDENTITY_FILE = "workspace.identity.json";
@@ -470,6 +471,18 @@ async function getNestedDirectory(parent, segments, { create = false } = {}) {
   let current = parent;
   for (const segment of segments) current = await getChildDirectory(current, segment, { create });
   return current;
+}
+
+async function hasDirectory(root, ...parts) {
+  try { await getNestedDirectory(root, parts); return true; }
+  catch (error) { if (error?.name === "NotFoundError") return false; throw error; }
+}
+
+async function usesProjectInput(root) {
+  if (await hasDirectory(root, "Input", "Videos") || await hasDirectory(root, "Input", "Library")) return true;
+  if (await hasDirectory(root, "assets")) return false;
+  for (const name of RESEARCH_WORKSPACE_DIRECTORIES) if (!await hasDirectory(root, name)) return true;
+  return false;
 }
 
 async function fileExists(directory, name) {
@@ -1676,6 +1689,8 @@ export class BrowserResearchWorkspace {
     this.directories = new Map();
     this.packageStimuliDirectory = null;
     this.questionnaireAssetsDirectory = null;
+    this.projectInput = false;
+    this.projectLibrary = null;
     this.workspaceId = null;
   }
 
@@ -1691,12 +1706,24 @@ export class BrowserResearchWorkspace {
     }
     const handle = await windowObject.showDirectoryPicker(pickerOptions);
     const workspace = new BrowserResearchWorkspace(handle);
-    await workspace.initialize({ requestPermission: true });
+    await workspace.initialize({ requestPermission: true, plannerProject: true });
     return workspace;
   }
 
-  async initialize({ requestPermission = false } = {}) {
+  async initialize({ requestPermission = false, plannerProject = false } = {}) {
     await ensurePermission(this.rootHandle, "readwrite", { request: requestPermission });
+    if (plannerProject && await usesProjectInput(this.rootHandle)) {
+      const input = await getChildDirectory(this.rootHandle, "Input", { create: true });
+      const videos = await getChildDirectory(input, "Videos", { create: true });
+      this.originals = await getChildDirectory(videos, "Originals", { create: true });
+      this.packageStimuliDirectory = await getChildDirectory(videos, "Converted", { create: true });
+      this.projectLibrary = await getChildDirectory(input, "Library", { create: true });
+      this.directories.set("stimuli", this.packageStimuliDirectory);
+      this.directories.set("outputs", await getChildDirectory(this.rootHandle, "Output", { create: true }));
+      this.workspaceId = newWorkspaceId(this.cryptoObject);
+      this.projectInput = true;
+      return this;
+    }
     for (const name of RESEARCH_WORKSPACE_DIRECTORIES) {
       this.directories.set(name, await getChildDirectory(this.rootHandle, name, { create: true }));
     }
@@ -1711,6 +1738,12 @@ export class BrowserResearchWorkspace {
     return ensurePermission(this.rootHandle, "readwrite", { request: true });
   }
 
+  async #privateDirectory(name) {
+    const root = await globalThis.navigator?.storage?.getDirectory?.();
+    if (!root) fail("private-storage", "This browser cannot store private authoring files. Use the desktop Planner.");
+    return getNestedDirectory(root, ["affect-research", name], { create: true });
+  }
+
   async rescanVideos() {
     await ensurePermission(this.rootHandle, "read", { request: false });
     const stimuli = this.#directory("stimuli");
@@ -1720,29 +1753,40 @@ export class BrowserResearchWorkspace {
     return Object.freeze(videos);
   }
 
-  async rescanPackageVideos() {
+  async rescanPackageVideos({ declared = null } = {}) {
     await ensurePermission(this.rootHandle, "read", { request: false });
     if (!this.packageStimuliDirectory) {
       fail("package-assets-unavailable", "The fixed assets/stimuli package folder is unavailable.");
     }
     const videos = [];
-    for await (const video of walkVideos(this.packageStimuliDirectory)) videos.push(video);
+    for await (const video of walkVideos(this.packageStimuliDirectory)) {
+      if (this.projectInput && declared && !declared.has(`stimuli/${video.relativePath}`)) continue;
+      if (this.projectInput && (video.relativePath !== video.name || !/\.mp4$/iu.test(video.name))) {
+        fail("project-video", "Keep only flat MP4 playback copies in Input/Videos/Converted.");
+      }
+      videos.push(video);
+    }
     videos.sort((left, right) => left.relativePath.localeCompare(right.relativePath, "en"));
     return Object.freeze(videos);
   }
 
   async videoLibrary({ confirm = false } = {}) {
     await ensurePermission(this.rootHandle, confirm ? "readwrite" : "read", { request: false });
-    const assets = await getChildDirectory(this.rootHandle, "assets", { create: false });
-    const videos = await getChildDirectory(assets, "stimuli", { create: false });
+    const assets = this.projectInput ? null : await getChildDirectory(this.rootHandle, "assets", { create: false });
+    const videos = this.projectInput ? await getNestedDirectory(this.rootHandle, ["Input", "Videos", "Converted"])
+      : await getChildDirectory(assets, "stimuli", { create: false });
     if (!this.packageStimuliDirectory || (typeof videos.isSameEntry === "function" && !(await videos.isSameEntry(this.packageStimuliDirectory)))) fail("library-changed", "The selected video folder changed. Select the workspace again.");
     const entries = [];
     for await (const entry of walkPackageFiles(videos)) {
-      if (!isLibraryVideoName(entry.name)) fail("library-nonvideo", "The video folder must contain only supported complete videos. Keep authoring documents beside assets/stimuli/.");
+      if (!isLibraryVideoName(entry.name)) fail("library-nonvideo", "Keep only supported complete videos in the video library.");
       entries.push({ relativePath: `assets/stimuli/${entry.relativePath}`, sha256: await sha256Blob(entry.file, this.cryptoObject), byteLength: entry.byteLength });
     }
     const library = await createVideoLibrary(entries);
     if (new TextEncoder().encode(canonicalJson(library)).length > 5 * 1024 * 1024) fail("library-size", "Video library annotation exceeds 5 MiB.");
+    if (this.projectInput) {
+      if (confirm) this.confirmedLibrary = library.integritySha256;
+      return { library, design: this.savedDesign?.librarySha256 === library.integritySha256 ? this.savedDesign : null, designError: null };
+    }
     if (confirm) {
       const source = `${canonicalJson(library)}\n`;
       await replaceFile(assets, VIDEO_LIBRARY_FILE, source);
@@ -1765,6 +1809,11 @@ export class BrowserResearchWorkspace {
   async saveStimulusOrder(document) {
     await ensurePermission(this.rootHandle, "readwrite", { request: false });
     const receipt = await this.videoLibrary();
+    if (this.projectInput) {
+      if (this.confirmedLibrary !== receipt.library.integritySha256) fail("library-changed", "Confirm the current video library again.");
+      this.savedDesign = await validateStoredVariantDocument(document, receipt.library);
+      return { ...receipt, design: this.savedDesign };
+    }
     const assets = await getChildDirectory(this.rootHandle, "assets", { create: false });
     const file = await (await assets.getFileHandle(VIDEO_LIBRARY_FILE)).getFile();
     if (file.size > 5 * 1024 * 1024) fail("library-size", "Video annotation exceeds 5 MiB.");
@@ -1779,7 +1828,11 @@ export class BrowserResearchWorkspace {
     return { library, design, designError: null };
   }
 
-  async importLibraryVideoFiles(files) {
+  async importLibraryVideoFiles(files, options) {
+    if (this.projectInput) {
+      await this.importVideoFiles(files, options);
+      return this.videoLibrary();
+    }
     await ensurePermission(this.rootHandle, "readwrite", { request: false });
     const assets = await getChildDirectory(this.rootHandle, "assets", { create: false });
     const stimuli = await getChildDirectory(assets, "stimuli", { create: false });
@@ -2032,8 +2085,71 @@ export class BrowserResearchWorkspace {
     });
   }
 
-  async importVideoFiles(files) {
+  // The browser can preserve a decodable MP4. Only desktop can transcode.
+  async #importProjectVideos(files, { studyId, probe = probeVideoFile } = {}) {
+    const slug = projectSlug(studyId);
+    const suffix = new RegExp(`_${slug}_(\\d{3,})\\.mp4$`, "iu");
+    const converted = [...await this.rescanPackageVideos()];
+    let sequence = 0;
+    for (const entry of converted) {
+      const match = suffix.exec(entry.name);
+      if (match) sequence = Math.max(sequence, Number(match[1]));
+    }
+    const paths = [];
+    const sources = new Map();
+    for (const file of files) {
+      if (!(file instanceof Blob) || !/\.mp4$/iu.test(file.name)) {
+        fail("project-conversion", "Browser import requires playable MP4 files. Use the desktop Planner for conversion.");
+      }
+      const source = normalizeWorkspaceRelativePath(file.webkitRelativePath || file.name, "import path");
+      const name = source.split("/").at(-1);
+      videoAnnotationIdFromRelativePathV1(`stimuli/${name}`);
+      const hash = await sha256Blob(file, this.cryptoObject);
+      const key = `${hash}/${name}`;
+      if (sources.has(key)) {
+        paths.push(sources.get(key));
+        continue;
+      }
+      const same = async handle => {
+        const existing = await handle.getFile();
+        return existing.size === file.size && await sha256Blob(existing, this.cryptoObject) === hash;
+      };
+      const exists = await fileExists(this.originals, name);
+      if (exists && !await same(await this.originals.getFileHandle(name))) {
+        fail("project-original-conflict", `Originals already contains a different file named ${name}. Rename the incoming file before importing it.`);
+      }
+      const prefix = `${name.slice(0, -4)}_${slug}_`;
+      let path;
+      for (const entry of converted) {
+        if (entry.name.startsWith(prefix) && suffix.test(entry.name) && await same(entry.fileHandle)) {
+          path = entry.name;
+          break;
+        }
+      }
+      if (!path) {
+        if (!Number.isSafeInteger(++sequence)) fail("project-video-number", "No unused playback copy number is available.");
+        path = assertSafeWorkspaceSegment(`${prefix}${String(sequence).padStart(3, "0")}.mp4`, "playback copy name");
+        videoAnnotationIdFromRelativePathV1(`stimuli/${path}`);
+        await probe(file);
+      }
+      if (!exists) {
+        const original = await writeNewFile(this.originals, name, file);
+        if (!await same(original)) fail("project-original", "The saved original differs from the selected video.");
+      }
+      if (!converted.some(entry => entry.name === path)) {
+        const fileHandle = await writeNewFile(this.packageStimuliDirectory, path, file);
+        if (!await same(fileHandle)) fail("project-copy", "The saved MP4 differs from the selected video.");
+        converted.push({ name: path, fileHandle });
+      }
+      sources.set(key, path);
+      paths.push(path);
+    }
+    return Object.freeze(paths);
+  }
+
+  async importVideoFiles(files, options) {
     await ensurePermission(this.rootHandle, "readwrite", { request: false });
+    if (this.projectInput) return this.#importProjectVideos(files, options);
     if (!this.packageStimuliDirectory) {
       fail("package-assets-unavailable", "The fixed assets/stimuli package folder is unavailable.");
     }
@@ -2078,6 +2194,7 @@ export class BrowserResearchWorkspace {
     }
     const bytes = questionnaireSourceBytes(source);
     await ensurePermission(this.rootHandle, "readwrite", { request: false });
+    if (this.projectInput) this.questionnaireAssetsDirectory ??= await this.#privateDirectory("questionnaires");
     if (!this.workspaceId || !this.questionnaireAssetsDirectory) {
       fail("not-initialized", "Initialize the workspace before storing questionnaire assets.");
     }
@@ -2150,7 +2267,7 @@ export class BrowserResearchWorkspace {
         : validateResearchSettingsV1(settings);
     const experimentId = assertSafeWorkspaceSegment(normalized.experiment.id, "experiment ID");
     const name = `${experimentId}.settings.json`;
-    const directory = this.#directory("settings");
+    const directory = this.projectInput ? await this.#privateDirectory("settings") : this.#directory("settings");
     if ((normalized.version === 2 || normalized.version === 3)
       && normalized.questionnaires.definitions.length > 0) {
       const questionnaireDirectory = await directory.getDirectoryHandle("questionnaires", { create: true });

@@ -155,7 +155,8 @@ test("all input presets and complete custom digital tokens use the unchanged inp
   for (const preset of INPUT_PRESET_IDS) {
     const binding = createInputBindingPreset(preset, fixture().input.stepSize);
     (await state.adapter.stage([operation("inputPreset", { preset })], guard())).commit();
-    assert.deepEqual(state.adapter.read().values["P5.input"], binding);
+    assert.deepEqual(state.adapter.read().values["P5.input"], preset === "pointerGrid"
+      ? { ...binding, mouseMotion: {version: 1, fullScalePercent: 60} } : binding);
     assert.equal(state.adapter.read().values["P5.input.stepSize"], binding.stepSize);
   }
   const input = { ...createInputBindingPreset("arrowKeys", fixture().input.stepSize), preset: "custom", directions: {

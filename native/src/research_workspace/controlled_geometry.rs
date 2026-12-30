@@ -37,7 +37,11 @@ mod tests {
         let service = WorkspaceService::new(base.join("app-data")).unwrap();
         let root = base.join("workspace");
         fs::create_dir_all(&root).unwrap();
-        let workspace_id = service.select(root.clone()).unwrap().workspace_id.unwrap();
+        let workspace_id = service
+            .select_legacy(root.clone())
+            .unwrap()
+            .workspace_id
+            .unwrap();
         fs::write(
             root.join("assets/stimuli/controlled.mp4"),
             b"controlled-video",
@@ -188,7 +192,11 @@ mod tests {
         let service = WorkspaceService::new(base.join("app-data")).unwrap();
         let root = base.join("workspace");
         fs::create_dir_all(&root).unwrap();
-        let workspace_id = service.select(root.clone()).unwrap().workspace_id.unwrap();
+        let workspace_id = service
+            .select_legacy(root.clone())
+            .unwrap()
+            .workspace_id
+            .unwrap();
         let path = root.join("assets/stimuli/clip.mp4");
         fs::write(&path, b"controlled-proof-test-video").unwrap();
         let scan = service.rescan_planner_videos(&workspace_id).unwrap();
@@ -446,8 +454,9 @@ impl WorkspaceService {
         let workspace = selected_ref(&guard, workspace_id)?;
         let libraries = validate_selected_workspace(workspace)?;
         let current = scan_planner_videos(&libraries.package_assets)?;
-        if catalogue.entries.len() != workspace.scanned.len()
-            || catalogue.entries.len() != current.len()
+        if libraries.project.is_none()
+            && (catalogue.entries.len() != workspace.scanned.len()
+                || catalogue.entries.len() != current.len())
         {
             return Err(CommandError::forbidden(
                 "The current Runner video library does not match the saved catalogue.",

@@ -1292,7 +1292,7 @@ export class NativeResearchRuntimeBridge {
     });
     this.#listen(this.root, RESEARCH_UI_EVENTS.rescanWorkspaceRequest, (event) => {
       event.preventDefault();
-      this.#queue(() => this.#rescanWorkspace());
+      this.#queue(() => this.#rescanWorkspace({ importOriginals: true }));
     });
     this.#listen(this.root, RESEARCH_UI_EVENTS.importVideosRequest, (event) => {
       event.preventDefault();
@@ -1317,14 +1317,19 @@ export class NativeResearchRuntimeBridge {
     });
     this.#listen(this.root, PLANNER_LOAD_REQUEST, event => {
       event.preventDefault();
-      // Selecting authored JSON never rescans or authorizes its media folders.
-      this.#queue(() => completePlannerFileRequest(event.detail, () => this.invoke("research_load_planner_recipe")));
+      this.#queue(() => completePlannerFileRequest(event.detail, async () => {
+        const selected = await this.invoke("research_load_planner_recipe");
+        // Only native may grant the enclosing project. P1 verifies media separately.
+        if (selected?.workspace) await this.#adoptWorkspace(selected.workspace);
+        return selected;
+      }));
     });
     this.#listen(this.root, PLANNER_SAVE_REQUEST, event => {
       event.preventDefault();
       this.#queue(() => completePlannerFileRequest(event.detail, () => {
         if (!this.plannerOnly || typeof event.detail?.sourceText !== "string") throw new TypeError("Save a complete recipe from Experiment Planner.");
-        return this.invoke("research_save_planner_recipe", { sourceText: event.detail.sourceText });
+        return this.invoke("research_save_planner_recipe", { sourceText: event.detail.sourceText,
+          ...(this.workspace?.projectInput && { workspaceId: this.workspace.workspaceId }) });
       }));
     });
     this.#listen(this.root, RESEARCH_UI_EVENTS.saveExperimentPackageRequest, (event) => {
@@ -1429,6 +1434,13 @@ export class NativeResearchRuntimeBridge {
       this.inputCapturePending = false;
       this.#queue(() => this.invoke("research_input_cancel_setup"));
     });
+    this.#listen(this.root, "focusout", (event) => {
+      // A click on blank space has no following focusin. Close the contact reader here too.
+      if (event.target === this.root.querySelector?.(".input-test-grid")
+        && this.root.researchUi?.pointerDevice && !this.run && !this.packageProtocol?.active) {
+        this.#queue(() => this.invoke("research_input_cancel_setup"));
+      }
+    });
     this.#listen(this.root, "focusin", (event) => {
       if (this.run || this.packageProtocol?.active || this.root.researchUi?.openSection !== "input") return;
       const target = event.target instanceof Element ? event.target : null;
@@ -1459,12 +1471,10 @@ export class NativeResearchRuntimeBridge {
 
   #applyInputCapability(binding = this.root.researchUi?.inputBinding) {
     const availability = nativeInputPresetAvailability(this.nativeInputCapability);
-    const select = this.root.querySelector?.("#input-preset");
-    for (const option of select?.querySelectorAll?.("option") ?? []) {
-      if (option.value === "custom") continue;
-      const available = availability[option.value] === true;
-      option.disabled = !available;
-      option.title = available ? "" : "No safe native Tauri backend is available for this preset.";
+    for (const button of this.root.querySelectorAll?.("[data-input-preset]") ?? []) {
+      const available = availability[button.dataset.inputPreset] === true;
+      button.disabled = !available;
+      button.title = available ? "" : "No safe native Tauri backend is available for this preset.";
     }
     const presetReady = nativeInputBindingSupported(binding, this.nativeInputCapability);
     this.#dispatch(RESEARCH_UI_EVENTS.capabilityStatus, {
@@ -1485,7 +1495,7 @@ export class NativeResearchRuntimeBridge {
     return this.invoke("research_input_set_region", { region });
   }
 
-  async #beginNativeInputTest(binding = this.root.researchUi?.inputBinding, captureGeneration = this.inputCaptureGeneration) {
+  async #beginNativeInputTest(binding = this.root.researchUi?.inputTestBinding ?? this.root.researchUi?.inputBinding, captureGeneration = this.inputCaptureGeneration) {
     if (captureGeneration !== this.inputCaptureGeneration) return;
     if (!this.#applyInputCapability(binding)) {
       await this.invoke("research_input_cancel_setup");
@@ -1500,7 +1510,14 @@ export class NativeResearchRuntimeBridge {
     }
     await this.#setNativeInputRegion(".input-test-grid", "setupTest");
     if (captureGeneration !== this.inputCaptureGeneration) return;
-    const status = await this.invoke("research_input_begin_test", { binding });
+    const pointerDevice = binding.preset === "pointerGrid" ? this.root.researchUi?.pointerDevice ?? "mouse" : null;
+    let status;
+    try {
+      status = await this.invoke("research_input_begin_test", { binding, pointerDevice });
+    } catch (error) {
+      if (!pointerDevice) throw error;
+      status = { pointerDevice, captureError: messageOf(error) };
+    }
     if (captureGeneration === this.inputCaptureGeneration) this.root.researchUi?.applyNativeInputStatus?.(status);
   }
 
@@ -1722,7 +1739,8 @@ export class NativeResearchRuntimeBridge {
   async #chooseWorkspace() {
     const workspace = await this.invoke("research_choose_workspace");
     if (!workspace?.selected) return;
-    await this.#adoptWorkspace(workspace, { rescan: true });
+    await this.#adoptWorkspace(workspace);
+    await this.#rescanWorkspace({ importOriginals: true });
   }
 
   async #openWorkspaceLocation(location) {
@@ -1759,6 +1777,7 @@ export class NativeResearchRuntimeBridge {
       label: workspace.displayName ?? "Windows Research workspace",
       directoryPermission: true,
       workspaceId: workspace.workspaceId,
+      projectInput: workspace.projectInput === true,
     };
     return Object.freeze({
       isCurrent: current,
@@ -1773,11 +1792,12 @@ export class NativeResearchRuntimeBridge {
     });
   }
 
-  async #rescanWorkspace({ isCurrent = () => true, prepareProjection } = {}) {
+  async #rescanWorkspace({ isCurrent = () => true, prepareProjection, importOriginals = false } = {}) {
     this.#requireWorkspace();
     await this.ensureMediaReady({ isCurrent });
     const current = this.#catalogueCurrent();
-    const result = await this.invoke("research_rescan_stimuli", { workspaceId: this.workspace.workspaceId });
+    const result = await this.invoke("research_rescan_stimuli", { workspaceId: this.workspace.workspaceId,
+      ...(importOriginals && this.workspace.projectInput && { studyId: this.root.researchUi.getStudyIdentity().id }) });
     if (!current() || !isCurrent()) throw new Error("The workspace or catalogue changed during the native scan.");
     await this.#catalogue(result, { isCurrent, prepareProjection });
   }
@@ -1790,6 +1810,7 @@ export class NativeResearchRuntimeBridge {
     const result = await this.invoke("research_import_stimuli", {
       workspaceId,
       selectionKind,
+      ...(this.workspace.projectInput && { studyId: this.root.researchUi.getStudyIdentity().id }),
     });
     if (workspaceId !== this.workspace?.workspaceId) throw new Error("The workspace changed during video import.");
     if (!current()) throw new Error("The workspace or catalogue changed during video import.");

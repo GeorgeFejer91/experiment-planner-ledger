@@ -156,7 +156,7 @@ export function createLedgerPageLayout(root) {
       refresh();
       return;
     }
-    const openSection = root.querySelector(".ledger-page .setup-accordion-panel:not([hidden])")?.closest(".ledger-page");
+    const openSection = root.querySelector(".ledger-page .setup-accordion-panel:not([hidden], [inert])")?.closest(".ledger-page");
     if (openSection instanceof view.HTMLElement) renderPage(openSection);
     textFitter.refresh();
   }
@@ -178,6 +178,8 @@ export function createLedgerPageLayout(root) {
   const pane = root.querySelector(".setup-pane");
   const resizeObserver = new view.ResizeObserver(refresh);
   if (pane) resizeObserver.observe(pane);
+  // Text scaling and footer messages can resize the available page without resizing the window.
+  for (const flow of root.querySelectorAll("[data-ledger-page-flow]")) resizeObserver.observe(flow);
   const mutationObserver = new view.MutationObserver(refresh);
   mutationObserver.observe(root, {
     subtree: true,

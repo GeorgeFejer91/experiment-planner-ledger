@@ -9,6 +9,16 @@ const CONFIRMABLE_SECTIONS = Object.keys(SETUP_CONFIRMATION_SEGMENTS);
 export const REQUIRED_SETUP_CONFIRMATIONS = Object.freeze(CONFIRMABLE_SECTIONS.filter((id) => id !== "xr"));
 const complete = (status) => status === "accepted" || status === "excluded";
 
+// Only the side tabs are steps. Languages and optional XR are handled inside Review.
+export function unlockedSetupSections(confirmations) {
+  const unlocked = [];
+  for (const { id } of SETUP_SECTIONS) {
+    unlocked.push(id);
+    if (!confirmations.some(entry => entry.id === id && entry.confirmed)) break;
+  }
+  return unlocked;
+}
+
 export function createSetupConfirmationFlow({ acceptContribution, readAcceptance, readInputSettings, onChange = () => {} }) {
   let pendingSectionId = null;
   let disposed = false;

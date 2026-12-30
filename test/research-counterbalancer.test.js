@@ -128,6 +128,7 @@ test("balanced-v1 seed controls only deterministic hash tie-breaks", async () =>
 
 test("balanced-v1 has a byte-stable cross-runtime golden fixture", async () => {
   const settings = settingsFor([4], [2], 3);
+  settings.experiment.samplingFrequencyHz = 130;
   settings.visual.grid.cursorSize = 14;
   const plan = await resolveAssignmentPlan(settings);
   assert.equal(plan.settingsSha256, "4a73900c017ef2a049a9e18709c34b19d4b8a8d723ac4be4c5ef8bb299fb3f12");

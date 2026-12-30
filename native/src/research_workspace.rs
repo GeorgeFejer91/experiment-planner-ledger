@@ -25,9 +25,11 @@ use unicode_normalization::UnicodeNormalization;
 use uuid::Uuid;
 
 mod controlled_geometry;
+mod project_input;
 mod stimulus_authoring;
 mod video_location;
 pub(crate) use controlled_geometry::RunnerVideoBindingV3;
+pub(crate) use project_input::study_slug;
 
 const MAX_SCAN_DEPTH: usize = 16;
 const MAX_SCAN_FILES: usize = 10_000;
@@ -48,6 +50,8 @@ pub struct WorkspaceStatus {
     pub namespace: &'static str,
     pub stimuli_count: usize,
     pub libraries_ready: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub project_input: bool,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
@@ -327,6 +331,7 @@ struct SelectedWorkspace {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct WorkspaceLibraries {
+    project: Option<project_input::ProjectInput>,
     stimuli: PathBuf,
     settings: PathBuf,
     outputs: PathBuf,
@@ -358,6 +363,7 @@ enum WorkspaceOpenTarget {
 
 #[derive(Debug)]
 pub struct WorkspaceService {
+    namespace: PathBuf,
     selected: Mutex<Option<SelectedWorkspace>>,
 }
 
@@ -437,6 +443,7 @@ impl WorkspaceService {
         let namespace = app_data_dir.join("affect-research").join("v1");
         fs::create_dir_all(&namespace).map_err(CommandError::io)?;
         Ok(Self {
+            namespace: namespace.canonicalize().map_err(CommandError::io)?,
             selected: Mutex::new(None),
         })
     }
@@ -482,6 +489,7 @@ impl WorkspaceService {
                     namespace: RESEARCH_NAMESPACE,
                     stimuli_count: workspace.scanned.len(),
                     libraries_ready,
+                    project_input: workspace.libraries.project.is_some(),
                 }
             }
             None => WorkspaceStatus {
@@ -491,10 +499,12 @@ impl WorkspaceService {
                 namespace: RESEARCH_NAMESPACE,
                 stimuli_count: 0,
                 libraries_ready: false,
+                project_input: false,
             },
         }
     }
 
+    #[cfg(test)]
     pub(crate) fn selected_root(&self) -> ResearchResult<PathBuf> {
         let guard = self.lock_selected();
         let workspace = guard
@@ -502,6 +512,12 @@ impl WorkspaceService {
             .ok_or_else(CommandError::workspace_required)?;
         validate_selected_workspace(workspace)?;
         Ok(workspace.root.clone())
+    }
+
+    #[cfg(test)]
+    pub(crate) fn select_legacy(&self, path: PathBuf) -> ResearchResult<WorkspaceStatus> {
+        fs::create_dir_all(path.join("assets")).map_err(CommandError::io)?;
+        self.select(path)
     }
 
     pub fn select(&self, path: PathBuf) -> ResearchResult<WorkspaceStatus> {
@@ -513,7 +529,11 @@ impl WorkspaceService {
                 "The selected workspace must be a directory.",
             ));
         }
-        let libraries = ensure_workspace_libraries(&root)?;
+        let libraries = if project_input::legacy_layout(&root)? {
+            ensure_workspace_libraries(&root)?
+        } else {
+            project_input::initialize(&root, &self.namespace)?
+        };
         let root_identity =
             directory_identity(&fs::symlink_metadata(&root).map_err(CommandError::io)?);
         let display_name = root
@@ -563,9 +583,16 @@ impl WorkspaceService {
                 WorkspaceOpenTarget::OpenDirectory(workspace.root.clone())
             }
             WorkspaceLocation::VideoLibrary => {
-                WorkspaceOpenTarget::OpenDirectory(libraries.package_assets)
+                WorkspaceOpenTarget::OpenDirectory(if libraries.project.is_some() {
+                    libraries.stimuli
+                } else {
+                    libraries.package_assets
+                })
             }
             WorkspaceLocation::ExperimentPackage => {
+                if let Some(project) = libraries.project {
+                    return Ok(WorkspaceOpenTarget::OpenDirectory(project.library));
+                }
                 let package = workspace.root.join(EXPERIMENT_PACKAGE_FILE_NAME);
                 match fs::symlink_metadata(&package) {
                     Ok(metadata) if metadata.is_file() && !metadata.file_type().is_symlink() => {
@@ -613,11 +640,15 @@ impl WorkspaceService {
         workspace_id: &str,
         requests: Vec<HtmlVideoAssetRequest>,
     ) -> ResearchResult<HtmlVideoAssetPreparationReceipt> {
-        let (selected_workspace_id, package_assets) = {
+        let (selected_workspace_id, package_assets, project_input) = {
             let guard = self.lock_selected();
             let workspace = selected_ref(&guard, workspace_id)?;
             let libraries = validate_selected_workspace(workspace)?;
-            (workspace.id.clone(), libraries.package_assets.clone())
+            (
+                workspace.id.clone(),
+                libraries.package_assets,
+                libraries.project.is_some(),
+            )
         };
         let mut prepared = Vec::with_capacity(requests.len());
         for request in requests {
@@ -633,7 +664,8 @@ impl WorkspaceService {
                     )));
                 }
             }
-            let preparation = prepare_one_html_video_asset(&package_assets, &original)?;
+            let preparation =
+                prepare_one_html_video_asset(&package_assets, &original, project_input)?;
             prepared.push(HtmlVideoPreparedStimulus {
                 stimulus_id: request.stimulus_id,
                 title: request.title,
@@ -714,8 +746,11 @@ impl WorkspaceService {
         let workspace = selected_ref(&guard, workspace_id)?;
         let libraries = validate_selected_workspace(workspace)?;
         let current = scan_planner_videos(&libraries.package_assets)?;
-        if catalogue.entries.len() != workspace.scanned.len()
-            || catalogue.entries.len() != current.len()
+        // Earlier project revisions may select a subset of Converted. Every
+        // declared path still needs its exact current hash and decode proof.
+        if libraries.project.is_none()
+            && (catalogue.entries.len() != workspace.scanned.len()
+                || catalogue.entries.len() != current.len())
         {
             return Err(CommandError::forbidden(
                 "The current Planner video library does not match the accepted catalogue.",
@@ -801,8 +836,9 @@ impl WorkspaceService {
         let workspace = selected_ref(&guard, workspace_id)?;
         let libraries = validate_selected_workspace(workspace)?;
         let current = scan_planner_videos(&libraries.package_assets)?;
-        if catalogue.entries.len() != workspace.scanned.len()
-            || catalogue.entries.len() != current.len()
+        if libraries.project.is_none()
+            && (catalogue.entries.len() != workspace.scanned.len()
+                || catalogue.entries.len() != current.len())
         {
             return Err(CommandError::forbidden(
                 "The current Runner video library does not match the saved catalogue.",
@@ -937,16 +973,16 @@ impl WorkspaceService {
         let bytes = canonical_json(&settings, &[])?;
         let mut guard = self.lock_selected();
         let workspace = selected_mut(&mut guard, workspace_id)?;
-        validate_selected_workspace(workspace)?;
+        let settings_directory = validate_selected_workspace(workspace)?.settings;
         if !questionnaire_tables.is_empty() {
-            let questionnaire_directory = workspace.root.join("settings").join("questionnaires");
+            let questionnaire_directory = settings_directory.join("questionnaires");
             ensure_owned_directory(&questionnaire_directory)?;
             for (file_name, table) in questionnaire_tables {
                 write_create_new_or_verify(&questionnaire_directory.join(file_name), &table)?;
             }
         }
         let file_name = format!("{}.settings.json", settings.experiment_id());
-        let target = workspace.root.join("settings").join(&file_name);
+        let target = settings_directory.join(&file_name);
         write_replacing(&target, &bytes)?;
         Ok(SavedSettingsReceipt {
             workspace_id: workspace.id.clone(),
@@ -994,8 +1030,7 @@ impl WorkspaceService {
             ));
         }
         let file_name = format!("{source_sha256}.{extension}");
-        self.with_workspace(workspace_id, |root, _| {
-            let libraries = validate_workspace_libraries(root)?;
+        self.with_libraries(workspace_id, |libraries| {
             let family =
                 ensure_exact_child_directory(&libraries.questionnaire_assets, &safe_family)?;
             let language = ensure_exact_child_directory(&family, &safe_language)?;
@@ -1038,12 +1073,11 @@ impl WorkspaceService {
                 "Estimated storage must fit the exact JSON integer range.",
             ));
         }
-        self.with_workspace(workspace_id, |root, _| {
-            let available_bytes = fs2::available_space(root)
+        self.with_libraries(workspace_id, |libraries| {
+            let available_bytes = fs2::available_space(&libraries.outputs)
                 .map_err(CommandError::io)?
                 .min(crate::research_contracts::MAX_SAFE_INTEGER);
-            let libraries = validate_workspace_libraries(root)?;
-            let write_ready = probe_storage_paths(&libraries).is_ok();
+            let write_ready = probe_storage_paths(libraries).is_ok();
             Ok(StorageReadiness {
                 available_bytes,
                 required_bytes,
@@ -1057,11 +1091,9 @@ impl WorkspaceService {
         &self,
         workspace_id: &str,
         selections: Vec<PathBuf>,
+        study_id: Option<&str>,
     ) -> ResearchResult<RescanResult> {
-        let destination = self.with_workspace(workspace_id, |root, _| {
-            let libraries = validate_workspace_libraries(root)?;
-            Ok(libraries.package_assets)
-        })?;
+        let libraries = self.with_libraries(workspace_id, |libraries| Ok(libraries.clone()))?;
         let mut sources = collect_import_videos(selections)?;
         sources.sort_by(|left, right| {
             left.relative_path
@@ -1069,8 +1101,15 @@ impl WorkspaceService {
                 .then_with(|| left.source.cmp(&right.source))
         });
         sources.dedup();
-        for source in sources {
-            import_planner_video(&source, &destination)?;
+        if libraries.project.is_some() {
+            let study_id = study_id.ok_or_else(|| {
+                CommandError::invalid_contract("Enter a study ID before importing videos.")
+            })?;
+            project_input::import(&libraries, sources, study_id)?;
+        } else {
+            for source in sources {
+                import_planner_video(&source, &libraries.package_assets)?;
+            }
         }
         self.rescan_planner_videos(workspace_id)
     }
@@ -1454,11 +1493,11 @@ impl WorkspaceService {
                 "The assignment export exceeds ten million rows.",
             ));
         }
-        self.with_workspace(workspace_id, |root, _| {
+        self.with_libraries(workspace_id, |libraries| {
             let file_name = format!("{}.assignment-plan.csv", settings.experiment.id);
-            let target = root.join("settings").join(&file_name);
-            let staging = root
-                .join("settings")
+            let target = libraries.settings.join(&file_name);
+            let staging = libraries
+                .settings
                 .join(format!(".{}.staging", Uuid::new_v4()));
             let mut writer = std::io::BufWriter::new(create_new(&staging)?);
             writer
@@ -1531,6 +1570,16 @@ impl WorkspaceService {
         let workspace = selected_ref(&guard, workspace_id)?;
         validate_selected_workspace(workspace)?;
         action(&workspace.root, &workspace.scanned)
+    }
+
+    fn with_libraries<T>(
+        &self,
+        workspace_id: &str,
+        action: impl FnOnce(&WorkspaceLibraries) -> ResearchResult<T>,
+    ) -> ResearchResult<T> {
+        let guard = self.lock_selected();
+        let workspace = selected_ref(&guard, workspace_id)?;
+        action(&validate_selected_workspace(workspace)?)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1747,7 +1796,11 @@ fn validate_selected_workspace(
             "The selected workspace changed after it was selected.",
         ));
     }
-    let observed = validate_workspace_libraries(&canonical_root)?;
+    let observed = if let Some(project) = &workspace.libraries.project {
+        project_input::validate(&canonical_root, &project.cache)?
+    } else {
+        validate_workspace_libraries(&canonical_root)?
+    };
     if observed != workspace.libraries {
         return Err(CommandError::forbidden(
             "A required workspace library changed after the workspace was selected.",
@@ -1767,6 +1820,7 @@ fn validate_workspace_libraries(root: &Path) -> ResearchResult<WorkspaceLibrarie
     let (questionnaire_assets, questionnaire_assets_identity) =
         validate_exact_child_directory(&assets, "questionnaires")?;
     Ok(WorkspaceLibraries {
+        project: None,
         stimuli: paths[0].0.clone(),
         settings: paths[1].0.clone(),
         outputs: paths[2].0.clone(),
@@ -2240,6 +2294,7 @@ fn resolve_planner_video_asset(
 fn prepare_one_html_video_asset(
     package_assets_root: &Path,
     source: &ResolvedPlannerVideoAsset,
+    project_input: bool,
 ) -> ResearchResult<PreparedHtmlVideoAsset> {
     let source_probe = ffprobe_video(&source.path)?;
     if html_video_ready(&source.path, &source_probe) {
@@ -2248,6 +2303,9 @@ fn prepare_one_html_video_asset(
             action: "alreadyReady",
             reason_code: "already-html-video-ready",
         });
+    }
+    if project_input {
+        return Err(CommandError::forbidden("A Converted video is no longer HTML-compatible. Rescan Originals to prepare a new copy."));
     }
     let stem = source
         .path
@@ -2737,9 +2795,10 @@ fn collect_import_videos(selections: Vec<PathBuf>) -> ResearchResult<Vec<Importe
     for selection in selections {
         let selected_metadata = fs::symlink_metadata(&selection)
             .map_err(|_| CommandError::forbidden("An imported selection is unavailable."))?;
-        if selected_metadata.file_type().is_symlink() {
+        stimulus_authoring::ordinary(&selection)?;
+        if !selected_metadata.is_dir() && !selected_metadata.is_file() {
             return Err(CommandError::forbidden(
-                "An imported selection cannot be a link or junction.",
+                "Select an ordinary file or folder.",
             ));
         }
         let canonical = selection
@@ -2773,11 +2832,7 @@ fn collect_import_videos(selections: Vec<PathBuf>) -> ResearchResult<Vec<Importe
             let entry = entry.map_err(CommandError::io)?;
             let path = entry.path();
             let metadata = fs::symlink_metadata(&path).map_err(CommandError::io)?;
-            if metadata.file_type().is_symlink() {
-                return Err(CommandError::forbidden(
-                    "An imported folder cannot contain links or junctions.",
-                ));
-            }
+            stimulus_authoring::ordinary(&path)?;
             let name = entry.file_name();
             let relative_path = portable_import_relative_path(&Path::new(&prefix).join(name))?;
             if metadata.is_dir() {
@@ -3202,7 +3257,7 @@ mod tests {
         let service = WorkspaceService::new(base.join("app-data")).unwrap();
         let workspace = base.join("chosen");
         fs::create_dir(&workspace).unwrap();
-        let status = service.select(workspace.clone()).unwrap();
+        let status = service.select_legacy(workspace.clone()).unwrap();
         assert!(status.selected);
         assert!(status.libraries_ready);
         for library in ["stimuli", "settings", "outputs", "recovery"] {
@@ -3220,7 +3275,7 @@ mod tests {
         let workspace = base.join("chosen");
         fs::create_dir(&workspace).unwrap();
         let workspace_id = service
-            .select(workspace.clone())
+            .select_legacy(workspace.clone())
             .unwrap()
             .workspace_id
             .unwrap();
@@ -3265,7 +3320,7 @@ mod tests {
         let workspace = base.join("chosen");
         fs::create_dir(&workspace).unwrap();
         let workspace_id = service
-            .select(workspace.clone())
+            .select_legacy(workspace.clone())
             .unwrap()
             .workspace_id
             .unwrap();
@@ -3359,7 +3414,7 @@ mod tests {
         let workspace = base.join("chosen");
         fs::create_dir(&workspace).unwrap();
         let workspace_id = service
-            .select(workspace.clone())
+            .select_legacy(workspace.clone())
             .unwrap()
             .workspace_id
             .unwrap();
@@ -3415,11 +3470,15 @@ mod tests {
         assert!(service.status().libraries_ready);
         assert!(app_data.join("affect-research").join("v1").is_dir());
         assert!(!downloads.join("affect-research").exists());
-        for library in ["stimuli", "settings", "outputs", "recovery"] {
+        assert_eq!(fs::read_dir(&workspace).unwrap().count(), 2);
+        for library in [
+            "Input/Videos/Originals",
+            "Input/Videos/Converted",
+            "Input/Library",
+            "Output",
+        ] {
             assert!(workspace.join(library).is_dir());
         }
-        assert!(workspace.join("assets").join("stimuli").is_dir());
-        assert!(workspace.join("assets").join("questionnaires").is_dir());
 
         let reopened =
             WorkspaceService::with_downloads_workspace(app_data, downloads.clone()).unwrap();
@@ -3499,6 +3558,7 @@ mod tests {
         let environment = prepare_suite_environment(&root, "runner").unwrap();
         let workspace = root.join("workspace");
         let canonical_workspace = workspace.canonicalize().unwrap();
+        fs::create_dir(workspace.join("assets")).unwrap();
 
         let service = WorkspaceService::with_suite_environment(&environment).unwrap();
         assert_eq!(service.selected_root().unwrap(), canonical_workspace);
@@ -3544,7 +3604,7 @@ mod tests {
         )
         .unwrap();
         let workspace_id = service
-            .select(workspace.clone())
+            .select_legacy(workspace.clone())
             .unwrap()
             .workspace_id
             .unwrap();
@@ -3553,6 +3613,7 @@ mod tests {
             .import_paths(
                 &workspace_id,
                 vec![session_underscore.clone(), session_dash.clone()],
+                None,
             )
             .unwrap();
         assert_eq!(result.stimuli.len(), 2);
@@ -3601,20 +3662,39 @@ mod tests {
 
     #[test]
     fn planner_catalogue_validation_rechecks_current_file_duration_and_geometry() {
+        check_catalogue_validation(false);
+    }
+
+    #[test]
+    fn project_input_earlier_revision_validates_only_declared_files() {
+        check_catalogue_validation(true);
+    }
+
+    fn check_catalogue_validation(project: bool) {
         let base = temporary_directory("planner-catalogue-authority");
         let service = WorkspaceService::new(base.join("app-data")).unwrap();
         let workspace = base.join("chosen");
         fs::create_dir_all(&workspace).unwrap();
-        let workspace_id = service
-            .select(workspace.clone())
-            .unwrap()
-            .workspace_id
-            .unwrap();
-        let video = workspace
-            .join("assets")
-            .join("stimuli")
-            .join("session_a")
-            .join("clip.mp4");
+        let (workspace_id, videos) = if project {
+            (
+                service
+                    .select(workspace.clone())
+                    .unwrap()
+                    .workspace_id
+                    .unwrap(),
+                workspace.join("Input").join("Videos").join("Converted"),
+            )
+        } else {
+            (
+                service
+                    .select_legacy(workspace.clone())
+                    .unwrap()
+                    .workspace_id
+                    .unwrap(),
+                workspace.join("assets").join("stimuli"),
+            )
+        };
+        let video = videos.join("session_a").join("clip.mp4");
         fs::create_dir_all(video.parent().unwrap()).unwrap();
         fs::write(&video, b"planner-video-bytes").unwrap();
         let scan = service.rescan_planner_videos(&workspace_id).unwrap();
@@ -3738,14 +3818,14 @@ mod tests {
             .validate_runner_video_catalogue(&workspace_id, &wrong_geometry)
             .is_err());
 
-        let extra = workspace
-            .join("assets")
-            .join("stimuli")
-            .join("new-after-attestation.mp4");
+        let extra = videos.join("new-after-attestation.mp4");
         fs::write(&extra, b"new-video-outside-the-accepted-catalogue").unwrap();
-        assert!(service
-            .validate_planner_video_catalogue(&workspace_id, &catalogue)
-            .is_err());
+        assert_eq!(
+            service
+                .validate_planner_video_catalogue(&workspace_id, &catalogue)
+                .is_ok(),
+            project
+        );
         fs::remove_file(&extra).unwrap();
         assert!(service
             .validate_planner_video_catalogue(&workspace_id, &catalogue)
@@ -3798,7 +3878,7 @@ mod tests {
         let workspace = base.join("chosen");
         fs::create_dir(&workspace).unwrap();
         let workspace_id = service
-            .select(workspace.clone())
+            .select_legacy(workspace.clone())
             .unwrap()
             .workspace_id
             .unwrap();
@@ -3862,7 +3942,7 @@ mod tests {
         let workspace = base.join("chosen");
         fs::create_dir(&workspace).unwrap();
         let workspace_id = service
-            .select(workspace.clone())
+            .select_legacy(workspace.clone())
             .unwrap()
             .workspace_id
             .unwrap();
@@ -3886,7 +3966,7 @@ mod tests {
         let workspace = base.join("chosen");
         fs::create_dir(&workspace).unwrap();
         let workspace_id = service
-            .select(workspace.clone())
+            .select_legacy(workspace.clone())
             .unwrap()
             .workspace_id
             .unwrap();
@@ -3912,7 +3992,7 @@ mod tests {
         fs::create_dir(&workspace).unwrap();
         fs::create_dir(&external).unwrap();
         let workspace_id = service
-            .select(workspace.clone())
+            .select_legacy(workspace.clone())
             .unwrap()
             .workspace_id
             .unwrap();
@@ -3943,7 +4023,7 @@ mod tests {
         let workspace = base.join("chosen");
         fs::create_dir(&workspace).unwrap();
         let workspace_id = service
-            .select(workspace.clone())
+            .select_legacy(workspace.clone())
             .unwrap()
             .workspace_id
             .unwrap();
@@ -4017,7 +4097,7 @@ mod tests {
         let workspace = base.join("chosen");
         fs::create_dir(&workspace).unwrap();
         let workspace_id = service
-            .select(workspace.clone())
+            .select_legacy(workspace.clone())
             .unwrap()
             .workspace_id
             .unwrap();
@@ -4059,7 +4139,7 @@ mod tests {
         let service = WorkspaceService::new(base.join("app-data")).unwrap();
         let workspace = base.join("chosen");
         fs::create_dir(&workspace).unwrap();
-        let status = service.select(workspace.clone()).unwrap();
+        let status = service.select_legacy(workspace.clone()).unwrap();
         let workspace_id = status.workspace_id.unwrap();
 
         fs::remove_dir(workspace.join("settings")).unwrap();
@@ -4078,7 +4158,7 @@ mod tests {
         let service = WorkspaceService::new(base.join("app-data")).unwrap();
         let workspace = base.join("chosen");
         fs::create_dir(&workspace).unwrap();
-        let status = service.select(workspace.clone()).unwrap();
+        let status = service.select_legacy(workspace.clone()).unwrap();
         let workspace_id = status.workspace_id.unwrap();
         let outputs = workspace.join("outputs");
 
@@ -4102,7 +4182,7 @@ mod tests {
         let service = WorkspaceService::new(base.join("app-data")).unwrap();
         let workspace = base.join("chosen");
         fs::create_dir(&workspace).unwrap();
-        let status = service.select(workspace.clone()).unwrap();
+        let status = service.select_legacy(workspace.clone()).unwrap();
         let workspace_id = status.workspace_id.unwrap();
         let recovery = workspace.join("recovery");
 
@@ -4126,7 +4206,7 @@ mod tests {
         fs::create_dir(&workspace).unwrap();
         fs::create_dir(&external).unwrap();
         fs::write(external.join("must-remain.txt"), b"external").unwrap();
-        let status = service.select(workspace.clone()).unwrap();
+        let status = service.select_legacy(workspace.clone()).unwrap();
         let workspace_id = status.workspace_id.unwrap();
         let outputs = workspace.join("outputs");
         fs::remove_dir(&outputs).unwrap();
@@ -4150,7 +4230,7 @@ mod tests {
         let service = WorkspaceService::new(base.join("app-data")).unwrap();
         let workspace = base.join("chosen");
         fs::create_dir(&workspace).unwrap();
-        let status = service.select(workspace.clone()).unwrap();
+        let status = service.select_legacy(workspace.clone()).unwrap();
         fs::write(workspace.join("stimuli").join("clip.mp4"), b"video").unwrap();
         fs::write(workspace.join("stimuli").join("notes.txt"), b"private").unwrap();
         let result = service
@@ -4170,7 +4250,7 @@ mod tests {
         let workspace = base.join("chosen");
         fs::create_dir(&workspace).unwrap();
         let workspace_id = service
-            .select(workspace.clone())
+            .select_legacy(workspace.clone())
             .unwrap()
             .workspace_id
             .unwrap();
@@ -4261,7 +4341,7 @@ mod tests {
         let service = WorkspaceService::new(base.join("app-data")).unwrap();
         let workspace = base.join("chosen");
         fs::create_dir(&workspace).unwrap();
-        let status = service.select(workspace.clone()).unwrap();
+        let status = service.select_legacy(workspace.clone()).unwrap();
         let readiness = service
             .storage_readiness(status.workspace_id.as_deref().unwrap(), 1)
             .unwrap();
@@ -4313,7 +4393,7 @@ mod tests {
             let service = WorkspaceService::new(base.join("app-data")).unwrap();
             let workspace = base.join("chosen");
             fs::create_dir(&workspace).unwrap();
-            let status = service.select(workspace.clone()).unwrap();
+            let status = service.select_legacy(workspace.clone()).unwrap();
             fs::write(workspace.join("stimuli").join("clip.mp4"), b"video").unwrap();
             let scan = service
                 .rescan(status.workspace_id.as_deref().unwrap())
@@ -4394,7 +4474,7 @@ mod tests {
         let service = WorkspaceService::new(base.join("app-data")).unwrap();
         let workspace = base.join("chosen");
         fs::create_dir(&workspace).unwrap();
-        let status = service.select(workspace.clone()).unwrap();
+        let status = service.select_legacy(workspace.clone()).unwrap();
         fs::write(workspace.join("stimuli").join("clip.mp4"), b"video").unwrap();
         let item = service
             .rescan(status.workspace_id.as_deref().unwrap())

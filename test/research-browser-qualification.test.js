@@ -153,6 +153,51 @@ function addTextFile(directory, name, value, type = "text/plain") {
   directory.children.set(name, new MemoryFileHandle(name, new File([value], name, { type })));
 }
 
+test("Planner project picker creates only Input and Output and imports playable MP4 copies without overwriting", async () => {
+  const root = new MemoryDirectoryHandle();
+  const pick = () => BrowserResearchWorkspace.choose({ windowObject: { isSecureContext: true, showDirectoryPicker: async () => root } });
+  const workspace = await pick();
+  assert.equal(workspace.projectInput, true);
+  assert.deepEqual([...root.children.keys()].sort(), ["Input", "Output"]);
+  const input = root.children.get("Input");
+  assert.deepEqual([...input.children.keys()].sort(), ["Library", "Videos"]);
+  const videos = input.children.get("Videos");
+  assert.deepEqual([...videos.children.keys()].sort(), ["Converted", "Originals"]);
+  const files = [new File(["first"], "a/Film.MP4"), new File(["second"], "b/Other.MP4")];
+  const options = { studyId: "my_study", probe: async () => {} };
+  const paths = await workspace.importVideoFiles(files, options);
+  assert.deepEqual(paths, ["Film_my-study_001.mp4", "Other_my-study_002.mp4"]);
+  await assert.rejects(workspace.importVideoFiles([new File(["other"], "b/Film.MP4")], options),
+    /Originals already contains a different file named Film\.MP4\. Rename the incoming file/u);
+  assert.deepEqual([...videos.children.get("Originals").children.keys()], ["Film.MP4", "Other.MP4"]);
+  assert.equal(await (await videos.children.get("Originals").children.get("Film.MP4").getFile()).text(), "first");
+  assert.deepEqual(await (await pick()).importVideoFiles(files, options), paths);
+  assert.equal(await (await workspace.openPackageStimulusFile("assets/stimuli/" + paths[0])).text(), "first");
+  assert.deepEqual((await workspace.rescanPackageVideos()).map(item => item.relativePath).sort(), [...paths].sort());
+  const firstRevision = await workspace.rescanPackageVideos({ declared: new Set(["stimuli/" + paths[0]]) });
+  assert.deepEqual(firstRevision.map(item => item.relativePath), [paths[0]]);
+  await assert.rejects(workspace.importVideoFiles([new File(["webm"], "x.webm")], options), /desktop/u);
+  await assert.rejects(workspace.importVideoFiles([new File(["broken"], "bad.mp4")],
+    { ...options, probe: async () => { throw Error("cannot decode"); } }), /cannot decode/u);
+  assert.equal(videos.children.get("Converted").children.size, 2);
+  const same = [new File(["identical"], "a/Emotion.mp4"), new File(["identical"], "b/Emotion.mp4")];
+  const copies = await workspace.importVideoFiles(same, options);
+  assert.deepEqual(copies, ["Emotion_my-study_003.mp4", "Emotion_my-study_003.mp4"]);
+  assert.deepEqual(await workspace.importVideoFiles([...same, same[0]], options), [...copies, copies[0]]);
+  assert.equal(videos.children.get("Originals").children.size, 3);
+  assert.equal(videos.children.get("Converted").children.size, 3);
+  await assert.rejects(workspace.importVideoFiles([new File(["A"], "a/X.mp4"), new File(["B"], "b/X.mp4")], options),
+    /different file named X\.mp4/u);
+  assert.equal(await (await videos.children.get("Originals").children.get("X.mp4").getFile()).text(), "A");
+  assert.equal(videos.children.get("Originals").children.has("X (2).mp4"), false);
+  assert.equal(input.children.get("Library").children.size, 0);
+  const old = new MemoryDirectoryHandle();
+  await old.getDirectoryHandle("assets", { create: true });
+  const legacy = await BrowserResearchWorkspace.choose({ windowObject: { isSecureContext: true, showDirectoryPicker: async () => old } });
+  assert.equal(legacy.projectInput, false);
+  assert.equal(old.children.has("Input"), false);
+});
+
 test("workspace manifest reconstruction accepts only strict manifests bound to their curated directories", async () => {
   const root = new MemoryDirectoryHandle();
   const workspace = new BrowserResearchWorkspace(root);

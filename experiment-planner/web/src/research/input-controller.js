@@ -1,3 +1,4 @@
+import { relativeMousePoint } from "./relative-mouse.js";
 import {
   createInputBindingPreset,
   validateInputBindingV1,
@@ -73,22 +74,47 @@ export function withCustomDigitalAction(binding, direction, action) {
   });
 }
 
+// Historical bindings retain their per-axis cutoff. A calibrated binding uses
+// the distance from neutral once, before projecting onto the chosen boundary.
+export function stickPoint(binding, axes, legacyDeadzone = 0.12) {
+  const axis = token => {
+    const value = Number(axes?.[token.index]);
+    return Number.isFinite(value) ? clamp(token.invert ? -value : value) : 0;
+  };
+  const x = axis(binding.axes.x), y = axis(binding.axes.y);
+  const calibration = binding.stickCalibration;
+  if (!calibration) {
+    return { x: Math.abs(x) < legacyDeadzone ? 0 : x, y: Math.abs(y) < legacyDeadzone ? 0 : y };
+  }
+  const { deadzone, square } = calibration;
+  const radius = Math.hypot(x, y);
+  if (radius <= deadzone) return { x: 0, y: 0 };
+  const distance = (Math.min(radius, 1) - deadzone) / (1 - deadzone);
+  const edge = square ? Math.max(Math.abs(x), Math.abs(y)) : radius;
+  return { x: (x / edge) * distance || 0, y: (y / edge) * distance || 0 };
+}
+
 export class ResearchInputController {
   constructor({
     binding = createInputBindingPreset(),
     onState = () => {},
     onInputEdge = () => {},
     advanceDigital = () => null,
+    onStickSample = null,
+    getPointerDevice = () => "mouse",
     now = () => performance.now(),
     getGamepads = () => navigator.getGamepads?.() ?? [],
     requestFrame = (callback) => requestAnimationFrame(callback),
     cancelFrame = (id) => cancelAnimationFrame(id),
     deadzone = 0.12,
   } = {}) {
+    this.skipRelativeMove = true;
     this.binding = validateInputBindingV1(binding);
     this.onState = onState;
     this.onInputEdge = onInputEdge;
     this.advanceDigital = advanceDigital;
+    this.onStickSample = onStickSample;
+    this.getPointerDevice = getPointerDevice;
     this.now = now;
     this.getGamepads = getGamepads;
     this.requestFrame = requestFrame;
@@ -116,6 +142,7 @@ export class ResearchInputController {
   }
 
   setBinding(binding) {
+    this.skipRelativeMove = true;
     this.binding = validateInputBindingV1(binding);
     this.activeActions.clear();
     this.gamepadButtons.clear();
@@ -209,14 +236,28 @@ export class ResearchInputController {
   }
 
   handlePointer(event, bounds = event?.currentTarget?.getBoundingClientRect?.()) {
-    if (this.binding.kind !== "absolute" || this.binding.preset !== "pointerGrid") return false;
+    if (this.binding.mouseMotion) {
+      const doc = this.element?.ownerDocument ?? this.element?.document;
+      if (event.type !== "pointermove" || event.pointerType !== "mouse" || !doc?.pointerLockElement
+        || (this.element !== doc.pointerLockElement && this.element !== doc.defaultView)) return false;
+      if (this.skipRelativeMove) { this.skipRelativeMove = false; return false; }
+      const { movementX: dx, movementY: dy } = event;
+      if (!Number.isFinite(dx) || !Number.isFinite(dy) || (!dx && !dy)) return false;
+      const height = doc.defaultView.screen.height;
+      Object.assign(this.state, relativeMousePoint(this.state, dx, dy, height, this.binding.mouseMotion.fullScalePercent));
+      this.#emitState(true, "pointer:relative");
+      return true;
+    }
+    if (this.binding.kind !== "absolute" || this.binding.preset !== "pointerGrid" || this.getPointerDevice() === "trackpad") return false;
+    if (event.pointerType === "mouse" && event.type !== "pointermove") return false;
     if (["pointerup", "pointercancel", "lostpointercapture"].includes(event?.type)) {
       event.preventDefault?.();
       this.#emitState(false, "pointer:absolute");
       return true;
     }
     if (!bounds || bounds.width <= 0 || bounds.height <= 0) return false;
-    if (event.type === "pointermove" && event.buttons === 0) return false;
+    if (event.type === "pointermove" && (event.clientX < bounds.left || event.clientX > bounds.left + bounds.width
+      || event.clientY < bounds.top || event.clientY > bounds.top + bounds.height)) return false;
     if (event.type === "pointerdown" && Number.isInteger(event.pointerId)) {
       event.currentTarget?.setPointerCapture?.(event.pointerId);
     }
@@ -233,15 +274,11 @@ export class ResearchInputController {
     const pads = [...(this.getGamepads() ?? [])].filter(Boolean);
     if (this.binding.kind === "analog") {
       const pad = pads[0];
+      this.onStickSample?.(pad);
       if (pad) {
-        const xToken = this.binding.axes.x;
-        const yToken = this.binding.axes.y;
-        const rawX = Number(pad.axes?.[xToken.index] ?? 0);
-        const rawY = Number(pad.axes?.[yToken.index] ?? 0);
-        const x = Math.abs(rawX) < this.deadzone ? 0 : (xToken.invert ? -rawX : rawX);
-        const y = Math.abs(rawY) < this.deadzone ? 0 : (yToken.invert ? -rawY : rawY);
-        this.state.x = clamp(x);
-        this.state.y = clamp(y);
+        const { x, y } = stickPoint(this.binding, pad.axes, this.deadzone);
+        this.state.x = x;
+        this.state.y = y;
         this.#emitState(x !== 0 || y !== 0, `gamepad:${pad.index}:analog`);
       }
     } else if (this.binding.preset === "gamepadDpad") {

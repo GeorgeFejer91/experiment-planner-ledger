@@ -1,8 +1,8 @@
 import { commandFailure, exactCommandKeys, validateCommandJson } from "./planner-authoring-contract.js";
 
 const FIELDS = Object.freeze({
-  selectWorkspace: ["grantId"], importVideos: ["grantId", "workspaceId"],
-  importVideoFolder: ["grantId", "workspaceId"], rescanVideoLibrary: ["workspaceId"],
+  selectWorkspace: ["grantId"], importVideos: ["grantId", "workspaceId", "studyId"],
+  importVideoFolder: ["grantId", "workspaceId", "studyId"], rescanVideoLibrary: ["workspaceId", "studyId"],
   readQuestionnaire: ["grantId"], storeQuestionnaire: ["workspaceId", "questionnaireId", "familyId", "languageTag", "format", "sourceSha256", "bytesHex"],
   writeRecipe: ["grantId", "sourceText"], readRecipe: ["grantId"],
 });

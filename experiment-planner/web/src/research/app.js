@@ -1,3 +1,4 @@
+import { connectStickCalibration } from "./stick-calibration.js";
 import { preparePlannerSurface } from "./planner-surface.js";
 import { canonicalJson, canonicalSha256, sha256Hex } from "./canonical.js";
 import { FORM_DEFINITION_SCHEMA } from "./form-definition.js";
@@ -39,6 +40,7 @@ import {
   evaluateFlubberMappings,
 } from "./mappings.js";
 import { ResearchInputController, withCustomDigitalAction } from "./input-controller.js";
+import { syncInputDevices } from "./input-device-picker.js";
 import { createFeedbackContributionSource, validateFeedbackContributionV1 } from "./feedback-contribution.js";
 import { GRID_COLOR_FIELD, GRID_CURSOR_SIZE_SLIDER_MAX, REPEAT_DELAY_SLIDER_MAX_MS, repeatDelaySliderAttributes } from "./feedback-controls-view.js";
 import { validateFeedbackContribution, validateVersionedFeedbackContribution, validateFeedbackResponseV2, createFeedbackAuthoringSettingsV2,
@@ -107,7 +109,7 @@ import { createPlannerAuthoringP6 } from "./planner-authoring-p6.js";
 import { createPlannerPolicyCommandOwner } from "./planner-authoring-p7.js";
 import { renderPlannerContributionIssues } from "./planner-issue-view.js";
 import { createPlannerContributionRegistry, installPlannerContributions, PLANNER_SEGMENT_SECTIONS } from "./planner-contributions.js";
-import { createSetupConfirmationFlow, REQUIRED_SETUP_CONFIRMATIONS } from "./setup-confirmation-flow.js";
+import { createSetupConfirmationFlow, REQUIRED_SETUP_CONFIRMATIONS, unlockedSetupSections } from "./setup-confirmation-flow.js";
 import {
   applyLegacySettingsV1ToResearchSettingsV3,
   QUESTIONNAIRE_HOOKS_V2_ALGORITHM_VERSION,
@@ -127,7 +129,7 @@ import {
   verifySameRealmPackageReproductionV1,
 } from "./experiment-package.js";
 import { externalExperimentPlanToCsv } from "./tabular.js";
-import { createStudyIdentityV1, validateStudyIdentityV1 } from "./study-identity.js";
+import { createStudyIdentityV1, projectSlug, validateStudyIdentityV1 } from "./study-identity.js";
 import {
   browserDisplayGeometry,
   createSupportedVideoCatalogueProducer as createVideoCatalogueProducer,
@@ -308,6 +310,12 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     .filter(({ axisLabel }) => typeof axisLabel === "string")
     .map(({ id, axisLabel }) => [id, axisLabel]));
   let inputBinding = structuredClone(DEFAULT_SETTINGS.input);
+  // The players select a physical device per session for the shared pointer grid.
+  let pointerDevice = "mouse";
+  let relativeMouse = true;
+  let mouseTravel = 60;
+  const stickSettings = new Map();
+  let stickControls;
   let inputController = null;
   const feedbackContribution = createFeedbackContributionSource(feedbackFromUi, {
     validate: validateFeedbackContribution, resolveEnvelope: resolveFeedbackEnvelope,
@@ -324,6 +332,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   let participantTileWindowStart = 0;
   let dispositionContextKey = "";
   let workspace = null;
+  let projectInput = false;
   let experimentDocument = null;
   let experimentPackageDocument = null;
   let editablePackageDefaults = null;
@@ -380,6 +389,12 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       const recipe = experimentPackageDocument;
       if (segment === "P1" && pendingWorkspaceRestore) {
         await verifyRestoredWorkspaceVideos({ isCurrent: () => current() && recipe === experimentPackageDocument });
+      }
+      if (segment === "P1" && getWorkspaceContributionSnapshot().pending) {
+        getStudyIdentity();
+        throw new Error(capabilities.directoryPermission
+          ? "Add a video and wait for the library check to finish."
+          : "Select a project folder and add a video to continue.");
       }
       if (segment === "P3") await stimulusOrderEditor.prepareContribution({ isCurrent: current });
       if (segment === "P4") await layoutDraftEditor.prepareContribution({ isCurrent: current });
@@ -447,9 +462,18 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       policy: (value, context) => restorePlannerRecipePolicy(value, { isCurrent: context.isCurrent }),
       presentationTarget: (value, context) => restorePlannerPresentationTarget(value, { isCurrent: context.isCurrent }),
     },
-    write: (document, options) => surface === "tauri"
-      ? requestPlannerFile(root, PLANNER_SAVE_REQUEST, { sourceText: plannerRecipeTransportText(document) })
-      : packageSaveDialog.request(plannerRecipeTransportText(document), options),
+    async write(document, options) {
+      const sourceText = plannerRecipeTransportText(document);
+      if (surface === "tauri") return requestPlannerFile(root, PLANNER_SAVE_REQUEST, { sourceText });
+      if (workspace?.projectInput && [5, 6].includes(document.recipe.version)) {
+        const selected = workspace;
+        const prepared = await prepareSupportedBrowserPlannerRecipeSave(sourceText, {
+          projectLibrary: selected.projectLibrary, isCurrent: () => selected === workspace && options.isCurrent(),
+        });
+        return prepared.chooseAndSave();
+      }
+      return packageSaveDialog.request(sourceText, options);
+    },
     onChange: () => renderPackageReceipt(),
   });
   let browserPackageRoot = null;
@@ -497,6 +521,16 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     stopLiveInputResponse();
     inputTestPassed = false;
     nativeInputReceiptId = null;
+    renderInputReading(false);
+    const status = query("#input-test-status");
+    if (status) {
+      status.dataset.state = "";
+      status.textContent = inputBinding.preset !== "pointerGrid" ? "Focus this test and use the selected device."
+        : pointerDevice === "mouse" && inputBinding.mouseMotion ? "Click the test grid to lock the mouse. Press Esc to release."
+        : pointerDevice === "mouse" ? "Move inside the grid without clicking."
+        : surface === "tauri" ? "Focus the grid and slide one finger to all four edges."
+        : "Testing finger contact requires the Windows app and a Synaptics trackpad.";
+    }
     if (surface === "tauri" && notify) {
       root.dispatchEvent(new CustomEvent(RESEARCH_UI_EVENTS.inputBindingChanged, {
         bubbles: true,
@@ -814,13 +848,24 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
 
   function renderSetupReviewState() {
     const confirmations = setupConfirmationFlow.read();
+    const unlocked = unlockedSetupSections(confirmations);
+    for (const { id } of SETUP_SECTIONS) {
+      const trigger = query(`#setup-trigger-${id}`);
+      trigger.disabled = !unlocked.includes(id);
+    }
+    if (!unlocked.includes(openSection)) {
+      query("#review-questionnaires[open]")?.close();
+      openSetupSection(unlocked.at(-1), { focus: true });
+    }
     const save = packageExport.snapshot();
     reviewedSetupSections.clear();
     for (const id of [...confirmations.map(({ id }) => id), "review"]) {
       const state = confirmations.find((entry) => entry.id === id);
       const reviewed = id === "review" ? save.phase === "saved" && !packageIsStale : Boolean(state?.confirmed);
       if (reviewed && id !== "xr") reviewedSetupSections.add(id);
-      const label = id === "review" ? reviewed ? "Saved" : "Not saved"
+      const locked = SETUP_SECTIONS.some(section => section.id === id) && !unlocked.includes(id);
+      const label = locked ? `Locked until ${SETUP_SECTIONS[unlocked.length - 1].label} is confirmed`
+        : id === "review" ? reviewed ? "Saved" : "Not saved"
         : state?.busy ? "Confirming…" : state?.status === "excluded" ? "Confirmed · not enabled"
           : reviewed ? "Confirmed" : state?.status === "stale" ? "Changed · review again" : "Not confirmed";
       const section = query(`[data-setup-section="${id}"]`);
@@ -829,7 +874,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       const confirmation = query(`[data-section-confirmation-status="${id}"]`);
       const button = query(`[data-confirm-section="${id}"]`);
       if (section instanceof HTMLElement) section.dataset.reviewed = String(reviewed);
-      if (checkmark instanceof HTMLElement) checkmark.hidden = !reviewed;
+      if (checkmark instanceof HTMLElement) checkmark.hidden = locked || !reviewed;
       if (reviewLabel instanceof HTMLElement) reviewLabel.textContent = label;
       if (confirmation instanceof HTMLElement) {
         confirmation.textContent = state?.error ?? (id === "review"
@@ -839,11 +884,13 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
         confirmation.classList.toggle("sr-only", !state?.error && state?.status !== "stale");
       }
       if (button instanceof HTMLButtonElement) {
-        button.disabled = reviewed || confirmations.some(({ busy }) => busy);
+        const nested = id === "questionnaires" || id === "xr";
+        button.disabled = (nested ? reviewed || !unlocked.includes("review") : locked)
+          || confirmations.some(({ busy }) => busy);
         button.dataset.reviewState = reviewed ? "reviewed" : state?.busy ? "confirming" : "pending";
-        const text = state?.busy ? "Confirming…" : reviewed ? "Confirmed"
-          : id === "feedback" ? "Confirm settings" : id === "xr" ? "Confirm WebXR layout"
-            : id === "questionnaires" ? "Confirm languages and questionnaires" : "Confirm layer";
+        const text = state?.busy ? "Confirming…" : reviewed ? (nested ? "Confirmed" : "Continue")
+          : id === "xr" ? "Confirm WebXR layout"
+            : id === "questionnaires" ? "Confirm languages and questionnaires" : "Confirm & Continue";
         if (button.textContent !== text) button.textContent = text;
         button.setAttribute("aria-busy", String(Boolean(state?.busy)));
       }
@@ -858,7 +905,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   }
 
   function openSetupSection(sectionId, { focus = false } = {}) {
-    if (sectionId === null) return;
+    if (!unlockedSetupSections(setupConfirmationFlow.read()).includes(sectionId)) return;
     setupNavigationRevision += 1;
     openSection = nextOpenSetupSection(openSection, sectionId);
     const pane = query("#setup-sections");
@@ -900,9 +947,28 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   }
 
   async function confirmSetupSection(sectionId) {
+    const owner = sectionId === "questionnaires" || sectionId === "xr" ? "review" : sectionId;
+    if (openSection !== owner || !unlockedSetupSections(setupConfirmationFlow.read()).includes(owner)) return;
     const navigationRevision = setupNavigationRevision;
     const transition = await setupConfirmationFlow.confirm(sectionId);
-    if (transition.status === "error") { announce(transition.message); return; }
+    if (transition.status === "unchanged" && owner !== "review" && setupNavigationRevision === navigationRevision) {
+      const index = SETUP_SECTIONS.findIndex(({ id }) => id === owner);
+      openSetupSection(SETUP_SECTIONS[index + 1].id, { focus: true });
+      return;
+    }
+    if (transition.status === "error") {
+      if (setupNavigationRevision === navigationRevision && owner !== "review") {
+        const invalid = query(`#setup-panel-${owner} :is(input, select, textarea):is(:invalid, [aria-invalid="true"]):enabled`);
+        if (invalid) {
+          for (let node = invalid.parentElement; node; node = node.parentElement) {
+            if (node instanceof HTMLDetailsElement) node.open = true;
+          }
+          ledgerPageLayout.reveal(invalid);
+        }
+      }
+      announce(transition.message);
+      return;
+    }
     if (transition.status !== "confirmed") return;
     if (sectionId === "questionnaires") {
       query("#review-questionnaires").close();
@@ -1229,7 +1295,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       if (output) output.textContent = format(numberValue(id));
     }
     const sampling = query("#preview-sampling-rate");
-    if (sampling) sampling.textContent = `${Math.round(numberValue("sampling-frequency", 130))} Hz`;
+    if (sampling) sampling.textContent = `${Math.round(numberValue("sampling-frequency", DEFAULT_SETTINGS.experiment.samplingFrequencyHz))} Hz`;
   }
 
   function renderPreviewDesignControls() {
@@ -1407,6 +1473,17 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   }
 
   function renderBindings() {
+    // A preview runs on every input event, before change commits the new
+    // mode or travel. Only write these fields when syncing the binding.
+    const relative = Boolean(inputBinding.mouseMotion);
+    query("#mouse-mode").value = relative ? "relative" : "absolute";
+    query("#mouse-travel-label").hidden = !relative;
+    query("#mouse-travel").disabled = !relative;
+    query("#mouse-travel").value = String(mouseTravel);
+    query("#mouse-motion-help").textContent = relative
+      ? "Less travel increases sensitivity. Press Esc to release the mouse."
+      : "Move inside the grid without clicking. Stop to hold.";
+    stickControls?.reset();
     const directionTokens = inputBinding.kind === "digital"
       ? inputBinding.directions
       : {
@@ -1427,17 +1504,21 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
 
   function renderInputPreset() {
     const preset = selectedPreset();
+    syncInputDevices(root, preset.contractId, pointerDevice);
     const step = query("#input-step-size");
     const applicability = query("#input-step-applicability");
     if (step instanceof HTMLInputElement) step.disabled = !preset.digital || feedbackSettingsVersion > 1;
     if (applicability) applicability.textContent = preset.digital
       ? feedbackSettingsVersion > 1 ? "Legacy compatibility value. Saved response settings determine current movement." : "Applies to digital edge-triggered presses."
-      : "N/A for this continuous / absolute input.";
+      : inputBinding.mouseMotion ? "Travel controls relative mouse sensitivity." : "N/A for this continuous / absolute input.";
+    const label = preset.contractId === "pointerGrid"
+      ? (pointerDevice === "trackpad" ? "Trackpad contact" : "Mouse movement")
+      : preset.label;
     const previewInput = query("#preview-input-source");
-    if (previewInput) previewInput.textContent = preset.label;
+    if (previewInput) previewInput.textContent = label;
     const summary = query('[data-section-summary="feedback"]');
-    if (summary) summary.textContent = feedbackSettingsVersion > 1 ? `${preset.label} · ${responsePreviewMode} response`
-      : preset.digital ? `${preset.label} · step ${numberValue("input-step-size", 0.1)}` : `${preset.label} · Step Size N/A`;
+    if (summary) summary.textContent = feedbackSettingsVersion > 1 ? `${label} · ${responsePreviewMode} response`
+      : preset.digital ? `${label} · step ${numberValue("input-step-size", 0.1)}` : `${label} · Step Size N/A`;
   }
 
   function resetBindingsToPreset() {
@@ -1447,6 +1528,12 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       selected.contractId,
       selected.digital ? Math.max(0.001, Math.min(1, numberValue("input-step-size", 0.1))) : 0.1,
     ));
+    if (selected.contractId === "pointerGrid" && pointerDevice === "mouse" && relativeMouse) {
+      inputBinding.mouseMotion = { version: 1, fullScalePercent: mouseTravel };
+    }
+    if (inputBinding.kind === "analog") {
+      if (stickSettings.has(inputBinding.preset)) inputBinding = structuredClone(stickSettings.get(inputBinding.preset));
+    }
     resetInputTest();
     inputController?.setBinding(inputBinding);
     renderBindings();
@@ -1817,6 +1904,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     const restored = restorePlannerPolicyControls(root, policy, options);
     if (restored === false) return false;
     outputFormatsTouched = true;
+    refreshRangeOutputs();
     syncOutputFormatValidation();
     packageExport.invalidate();
     schedulePlanRefresh();
@@ -1832,6 +1920,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       afterCommit() {
         if (!committed || !guard()) throw new Error("Policy projection is no longer current.");
         if (projected) return; projected = true;
+        refreshRangeOutputs();
         syncOutputFormatValidation(); packageExport.invalidate(); schedulePlanRefresh();
       },
     });
@@ -1883,7 +1972,12 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     for (const id of ["visual-transparency", "flubber-outline-thickness", "grid-line-thickness", "grid-outline-thickness", "grid-cursor-size"]) {
       query(`#${id}`).step = "any";
     }
+    stickSettings.clear();
     inputBinding = structuredClone(normalized.input);
+    relativeMouse = inputBinding.preset !== "pointerGrid" || Boolean(inputBinding.mouseMotion);
+    mouseTravel = inputBinding.mouseMotion?.fullScalePercent ?? 60;
+    pointerDevice = "mouse";
+    if (inputBinding.kind === "analog") stickSettings.set(inputBinding.preset, inputBinding);
     setInputValue("input-preset", UI_PRESET_IDS[inputBinding.preset] ?? "custom");
     if (inputBinding.kind === "digital") setInputValue("input-step-size", inputBinding.stepSize);
     setChecked("visual-grid-visible", normalized.visual.gridEnabled);
@@ -2721,7 +2815,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
 
   async function storeQuestionnaireSource(bytes, definition, authoringReceipt) {
     if (!capabilities.directoryPermission) {
-      throw new Error("Select the parent work directory before adding questionnaire assets.");
+      throw new Error("Select the project folder before adding questionnaire assets.");
     }
     const familyId = familyIdForDefinition(definition);
     const format = {
@@ -2741,7 +2835,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   }
 
   async function storeQuestionnairePayload(payload) {
-    if (!capabilities.directoryPermission) throw new Error("Select the parent work directory before adding questionnaire assets.");
+    if (!capabilities.directoryPermission) throw new Error("Select the project folder before adding questionnaire assets.");
     if (surface === "browser") {
       if (!workspace || typeof workspace.saveQuestionnaireAsset !== "function") {
         throw new Error("The browser questionnaire asset store is not available.");
@@ -2909,9 +3003,9 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       if (capabilities.directoryPermission) {
         const saved = await questionnaireEditor.saveAuthoringQuestionnaire(loaded.questionnaireId, guard);
         if (!saved.sourceReceipt) throw new Error("The local questionnaire loaded, but its work-folder source copy was not acknowledged.");
-        status.textContent = `${asset.title} loaded and copied into this work folder. Review the table and confirm Section 2 when finished.`;
+        status.textContent = `${asset.title} loaded. Review the table and confirm Section 2 to include it in the project JSON.`;
       } else {
-        status.textContent = `${asset.title} loaded as a draft. Select a work directory, then save its table before confirming Section 2.`;
+        status.textContent = `${asset.title} loaded as a draft. Select a project folder, then save its table before confirming Section 2.`;
       }
       questionnaireImportStatus(status.textContent);
     } catch (error) {
@@ -2935,7 +3029,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       await refreshLocalQuestionnairePresets();
       const installed = localPresetChoices.find(choice => choice.id === asset.id && choice.ready);
       if (!installed) throw new Error("The installation was not verified. Reopen the preset picker to check its current state.");
-      status.textContent = "German TAS is installed locally and reusable in new work folders. Add its German version above to include it in this experiment.";
+      status.textContent = "German TAS is installed locally and reusable in new project folders. Add its German version above to include it in this experiment.";
     } catch (error) {
       if (!researchUiDisposed) status.textContent = `${error.message} No experiment table was replaced. Reopen this picker to check the local installation.`;
     }
@@ -3054,7 +3148,13 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     renderPreflight();
     const experimentId = value("experiment-id", "<experiment-id>") || "<experiment-id>";
     const path = query("#review-output-path");
-    if (path) path.textContent = `outputs/${experimentId}/${selectedParticipant}/<session-stem>/`;
+    if (path && (projectInput || !authoringWorkspaceKey)) {
+      let slug = "<project>";
+      try { slug = projectSlug(experimentId); } catch { /* Leave a placeholder while the ID is being edited. */ }
+      const digits = /^P(\d+)$/u.exec(selectedParticipant)?.[1];
+      const participant = digits ? digits.replace(/^0+(?=\d)/u, "").padStart(2, "0") : "<participant>";
+      path.textContent = `Output/${slug}/sub-${participant}/beh/`;
+    } else if (path) path.textContent = `outputs/${experimentId}/${selectedParticipant}/<session-stem>/`;
     const hash = query("#settings-hash");
     if (hash) hash.textContent = protocolSettingsHash ?? planError ?? "Pending validated settings";
     const storage = query("#storage-estimate");
@@ -3544,28 +3644,14 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       browserPackageRoot = null;
       packageAssetClosureSha256 = null;
       capabilities.directoryPermission = true;
-      const output = query("#workspace-root");
-      if (output) {
-        output.textContent = workspace.rootHandle.name;
-        output.dataset.state = "ready";
-      }
-      const status = query("#workspace-status");
-      if (status) {
-        status.dataset.state = "ready";
-        status.textContent = "Work directory ready. Project locations are available.";
-      }
-      for (const id of ["workspace-rescan", "settings-save", "stimulus-add-workspace", "video-import", "video-folder-import"]) {
-        const button = query(`#${id}`);
-        if (button instanceof HTMLButtonElement) button.disabled = false;
-      }
       capabilities.manifestReady = false;
       manifestReadinessMessage = "Output manifests are being scanned for the selected workspace.";
       root.dispatchEvent(new CustomEvent(RESEARCH_UI_EVENTS.workspaceReady, {
         bubbles: true,
         detail: Object.freeze({ surface: "browser", label: workspace.rootHandle.name, directoryPermission: true }),
       }));
-      announce(`Workspace ${workspace.rootHandle.name} selected.`);
-      refreshProjection();
+      announce(`Project folder ${workspace.rootHandle.name} selected.`);
+      if (workspace.projectInput && !pendingWorkspaceRestore) await requestWorkspaceRescan();
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       announce(error instanceof Error ? error.message : String(error));
@@ -3598,7 +3684,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       button.title = canOpen
         ? button.getAttribute("aria-label") ?? "Open in File Explorer"
         : surface === "tauri"
-          ? "Set the work directory before opening it"
+          ? "Set the project folder before opening it"
           : "Available in the Windows desktop app";
     });
   }
@@ -3632,7 +3718,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     if (mode !== "setup") throw new Error("Open Setting Up the Experiment to edit the video design.");
     if (surface === "tauri") return requestStimulusAuthoring(root, operation, payload);
     const selected = workspace;
-    if (!selected) throw new Error("Set the work directory in Segment 1 first.");
+    if (!selected) throw new Error("Set the project folder in Segment 1 first.");
     let receipt;
     if (operation === "confirm-library" || operation === "scan-library") {
       receipt = await selected.videoLibrary({ confirm: operation === "confirm-library" });
@@ -3719,8 +3805,9 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
         announce("Fixed package asset rescan complete.");
         return;
       }
-      if (status) status.textContent = "Scanning fixed assets/stimuli/ video library recursively…";
-      const catalogue = await workspace.rescanPackageVideos();
+      const locationLabel = workspace.projectInput ? "Input/Videos/Converted" : "assets/stimuli";
+      if (status) status.textContent = `Scanning ${locationLabel}…`;
+      const catalogue = await workspace.rescanPackageVideos({ declared: restoredProjectVideos() });
       const seenLocations = new Set();
       for (const entry of catalogue) {
         const location = `stimuli/${entry.relativePath}`;
@@ -3741,7 +3828,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       schedulePlanRefresh();
       if (status) {
         status.dataset.state = "ready";
-        status.textContent = `Rescan complete. ${catalogue.length} complete video file${catalogue.length === 1 ? "" : "s"} found under assets/stimuli/.`;
+        status.textContent = `Rescan complete. ${catalogue.length} complete video file${catalogue.length === 1 ? "" : "s"} found in ${locationLabel}.`;
       }
       announce("Workspace rescan complete.");
     } catch (error) {
@@ -3953,9 +4040,14 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     return workspaceContributionProducer.getSnapshot();
   }
 
+  function restoredProjectVideos() {
+    if (!projectInput || !pendingWorkspaceRestore) return null;
+    return new Set(pendingWorkspaceRestore.contribution.videoCatalogue.entries.map(entry => entry.sourceRelativePath));
+  }
+
   async function verifyRestoredWorkspaceVideos({ isCurrent }) {
     if (!capabilities.directoryPermission) {
-      throw new Error("Select the work directory containing the recipe’s videos, then confirm this layer.");
+      throw new Error("Select the project folder containing the recipe’s videos, then confirm this layer.");
     }
     const restore = pendingWorkspaceRestore;
     const current = () => isCurrent() && pendingWorkspaceRestore === restore
@@ -3966,10 +4058,10 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       return;
     }
     const selected = workspace;
-    if (!selected) throw new Error("Select the work directory containing the recipe’s videos, then confirm this layer.");
+    if (!selected) throw new Error("Select the project folder containing the recipe’s videos, then confirm this layer.");
     const next = [];
-    for (const entry of await selected.rescanPackageVideos()) {
-      if (!current() || workspace !== selected) throw new Error("The work directory changed during video verification.");
+    for (const entry of await selected.rescanPackageVideos({ declared: restoredProjectVideos() })) {
+      if (!current() || workspace !== selected) throw new Error("The project folder changed during video verification.");
       const location = `stimuli/${entry.relativePath}`;
       const declaration = stimuli.find(stimulus => stimulus.location === location);
       const stimulus = { ...declaration, source: "workspace", location, file: await entry.fileHandle.getFile() };
@@ -4256,8 +4348,8 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       editing: plannerFileWorkflow?.canCopy() ? "This file is open for editing. Save an unchanged copy, or review changed sections before saving a new snapshot."
         : packageIsStale ? "The current design has changes to save." : "Confirm every section and the preview, then save the final JSON.",
       compiling: "Validating the current design…",
-      saving: "Waiting for the file writer. Finish or cancel the save dialog.",
-      saved: "Recipe saved. The writer confirmed its exact bytes and hash.",
+      saving: "Saving and verifying the recipe…",
+      saved: state.saved?.receipt?.fileName ? `Saved to Input/Library/${state.saved.receipt.fileName}` : "Recipe saved and verified.",
       cancelled: "Save cancelled. The design is still editable; try again when ready.",
       changed: "The design changed during export. Newer edits remain here; save them again.",
       error: "Save was not confirmed. The design remains available to retry.",
@@ -4266,6 +4358,9 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       output.textContent = messages[state.phase];
       output.dataset.state = state.phase === "saved" && !packageIsStale ? "ready" : "warning";
     }
+    const copy = query("#package-copy");
+    copy.hidden = !plannerFileWorkflow?.canCopy();
+    copy.disabled = copy.hidden || state.busy || Boolean(plannerFileWorkflow?.opening);
     for (const id of ["package-generate", "package-edit", "package-load"]) {
       const button = query(`#${id}`);
       if (!button) continue;
@@ -4608,14 +4703,13 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
 
   function requestExperimentPackageLoad() {
     if (researchUiDisposed || packageExport.snapshot().busy || mode !== "setup") return;
-    // Call the picker directly from the Open action. A selected recipe file
-    // carries no authorization for its declared media or local root.
+    // Browser file selection grants no access to the enclosing project.
     void plannerFileWorkflow.open(options => surface === "tauri"
       ? requestPlannerFile(root, PLANNER_LOAD_REQUEST)
       : openSupportedBrowserPlannerRecipeFile({ ...options, rootHandle: workspace?.rootHandle }), { openLegacy: applyExperimentPackageReceipt })
       .then(result => {
         if (result === null) announce("Open cancelled. The current design is preserved.");
-        else if (result && experimentPackageDocument?.recipe) announce("Recipe opened for editing. Confirm Workspace & Libraries to verify its videos in the selected work directory. Select the directory first if needed. You can save an unchanged copy without granting media access.");
+        else if (result && experimentPackageDocument?.recipe) announce("Recipe opened for editing. Select its project folder if needed, then confirm Workspace & Libraries to verify the videos.");
       }).catch(error => announce(`Recipe open failed: ${error instanceof Error ? error.message : String(error)}`));
   }
 
@@ -4637,14 +4731,14 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     return plannerFileWorkflow.save({ prepareCapture: prepareDesktopXrExclusion });
   }
 
-  async function generateExperimentPackage({ reexport = false } = {}) {
+  async function generateExperimentPackage({ reexport = false, unchangedCopy = false } = {}) {
     if (!plannerFileWorkflow.canCopy() && setupConfirmationFlow.inputStatus() !== "accepted") {
       announce(INPUT_CONFIRMATION_REQUIRED);
       return;
     }
     if (!languageEditorLocked || experimentPackageDocument?.recipe) {
       try {
-        const preparation = await prepareHtmlVideoAssetsForPlannerSave();
+        const preparation = unchangedCopy ? null : await prepareHtmlVideoAssetsForPlannerSave();
         if (preparation?.checkedCount > 0) {
           const changed = preparation.convertedCount + preparation.reusedCount;
           announce(changed
@@ -4652,7 +4746,9 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
             : `${preparation.checkedCount} video file${preparation.checkedCount === 1 ? "" : "s"} already matched the HTML player contract.`);
         }
         const result = await savePlannerRecipe();
-        if (result.status === "saved") announce("Final recipe saved. Every section and the current preview were confirmed; the writer acknowledged the exact bytes.");
+        if (result.status === "saved") announce(result.saved.receipt.fileName
+          ? `Project saved to Input/Library/${result.saved.receipt.fileName}.`
+          : "Final recipe saved and verified.");
         else if (result.status === "cancelled") announce("Save cancelled. Your design is still available.");
         else if (result.status !== "busy") announce("The design changed during saving. Newer edits remain here and are not marked saved.");
       } catch (error) {
@@ -4881,34 +4977,48 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   }
 
   async function ingestBrowserFiles(fileList) {
+    const selected = workspace;
+    const report = (message, state = "error") => {
+      if (workspace !== selected) return;
+      const status = query("#workspace-status");
+      if (status) { status.dataset.state = state; status.textContent = message; }
+      announce(message);
+    };
     const files = [...(fileList ?? [])].filter((file) => isSupportedVideoName(file.name));
     if (!files.length) {
-      announce("No supported complete-video files were selected.");
+      report(selected?.projectInput ? "Select playable MP4 files or use the desktop Planner for conversion."
+        : "No supported complete-video files were selected.");
       return;
     }
     if (!workspace) {
-      announce("Select a workspace before importing complete videos.");
+      report("Set the project folder before importing complete videos.");
       return;
     }
     try {
-      const importedPaths = await workspace.importVideoFiles(files);
+      report("Checking the selected videos…", "neutral");
+      const importedPaths = await selected.importVideoFiles(files, { studyId: getStudyIdentity().id });
+      if (workspace !== selected) throw new Error("The project folder changed during import.");
       for (let index = 0; index < files.length; index += 1) {
         const relativePath = `stimuli/${importedPaths[index]}`;
+        const file = await selected.openPackageStimulusFile(`assets/${relativePath}`);
+        if (workspace !== selected) throw new Error("The project folder changed during import.");
         let stimulus = stimuli.find(({ source, location }) => (
           source === "workspace" && location === relativePath
         ));
-        if (stimulus) stimulus.file = files[index];
+        if (stimulus) stimulus.file = file;
         else stimulus = addStimulus({
           title: videoAnnotationIdFromRelativePathV1(relativePath),
           source: "workspace",
           location: relativePath,
-          file: files[index],
+          file,
         });
         if (stimulus) await verifyLocalFile(stimulus, { relativePath });
+        if (stimulus?.verification !== "verified") throw new Error(stimulus?.error ?? "A video could not be verified. Review the library.");
       }
-      announce(`${files.length} complete video file${files.length === 1 ? "" : "s"} imported and verified.`);
+      const count = new Set(importedPaths).size;
+      report(`${count} complete video file${count === 1 ? "" : "s"} imported and verified.`, "ready");
     } catch (error) {
-      announce(error instanceof Error ? error.message : String(error));
+      report(error instanceof Error ? error.message : String(error));
     }
   }
 
@@ -4924,20 +5034,26 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     updateInputPoint(inputPoint.x, inputPoint.y);
   }
 
-  function updateInputPoint(x, y, receipt, { fromInput = false, inputActive = false, source = null } = {}) {
-    inputPoint = { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)) };
-    const simulatorOwnsDesignProjection = mode === "setup" && previewResponseSimulator !== null;
-    if (simulatorOwnsDesignProjection) previewResponseSimulator.setPoint(inputPoint);
-    if (fromInput && surface !== "tauri") inputTestPassed = true;
+  function renderInputReading(inputActive) {
+    const missing = inputBinding.preset === "pointerGrid" && !inputActive;
     const grid = query(".input-test-grid");
     if (grid instanceof HTMLElement) {
+      grid.querySelector(".input-test-cursor").hidden = missing;
       grid.style.setProperty("--input-left", `${((inputPoint.x + 1) / 2) * 100}%`);
       grid.style.setProperty("--input-top", `${((1 - inputPoint.y) / 2) * 100}%`);
     }
     const xOutput = query("#input-test-x");
     const yOutput = query("#input-test-y");
-    if (xOutput) xOutput.textContent = `${inputPoint.x >= 0 ? "+" : ""}${inputPoint.x.toFixed(3)}`;
-    if (yOutput) yOutput.textContent = `${inputPoint.y >= 0 ? "+" : ""}${inputPoint.y.toFixed(3)}`;
+    if (xOutput) xOutput.textContent = missing ? "—" : `${inputPoint.x >= 0 ? "+" : ""}${inputPoint.x.toFixed(3)}`;
+    if (yOutput) yOutput.textContent = missing ? "—" : `${inputPoint.y >= 0 ? "+" : ""}${inputPoint.y.toFixed(3)}`;
+  }
+
+  function updateInputPoint(x, y, receipt, { fromInput = false, inputActive = false, source = null } = {}) {
+    inputPoint = { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)) };
+    const simulatorOwnsDesignProjection = mode === "setup" && previewResponseSimulator !== null;
+    if (simulatorOwnsDesignProjection) previewResponseSimulator.setPoint(inputPoint);
+    if (fromInput && surface !== "tauri") inputTestPassed = true;
+    renderInputReading(inputActive);
     const status = query("#input-test-status");
     if (status && receipt) {
       status.textContent = receipt;
@@ -4958,10 +5074,34 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
 
   function applyNativeInputStatus(status) {
     if (surface !== "tauri" || !status) return;
+    if (mode === "setup" && inputBinding.preset === "pointerGrid") {
+      if (status.pointerDevice !== pointerDevice || document.activeElement !== inputTestGrid) return;
+      inputTestGrid.dataset.locked = String(Boolean(inputBinding.mouseMotion) && status.phase === "testing");
+      if (status.captureError) {
+        const output = query("#input-test-status");
+        if (output.textContent === status.captureError) return;
+        resetInputTest({ notify: false });
+        output.textContent = status.captureError;
+        output.dataset.state = "error";
+        return;
+      }
+    } else if (status.pointerDevice) return;
     if (nativeCaptureDirection && query("#binding-capture-dialog")?.open && status.captureError) {
       const receipt = query("#binding-capture-receipt");
       receipt.textContent = status.captureError;
       receipt.dataset.state = "error";
+    }
+    stickControls?.native(status);
+    if (mode === "setup" && stickControls?.webViewOnly) {
+      // A WebView measurement never supplies a native test receipt.
+      nativeInputReceiptId = null;
+      inputTestPassed = false;
+      const output = query("#input-test-status");
+      if (output) {
+        output.textContent = "WebView input only. Runner needs an XInput controller.";
+        output.dataset.state = "warning";
+      }
+      return;
     }
     const observation = status.lastInput;
     if (mode === "setup" && Number.isInteger(observation?.sequence)
@@ -4999,7 +5139,9 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
         output.textContent = `Native test passed for device epoch ${status.receipt.deviceEpoch}.`;
         output.dataset.state = "ready";
       } else if (Array.isArray(status.remainingDirections)) {
-        output.textContent = status.remainingDirections.length
+        output.textContent = inputBinding.mouseMotion && status.phase === "testing"
+          ? `Move ${status.remainingDirections.join(", ")}. Esc releases the mouse.`
+          : status.remainingDirections.length
           ? `Native test: exercise ${status.remainingDirections.join(", ")}.`
           : "Run a fresh native input test.";
         output.dataset.state = "warning";
@@ -5337,21 +5479,44 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
 
   const inputTestGrid = query(".input-test-grid");
   const liveInputLifetime = new AbortController();
+  stickControls = connectStickCalibration({
+    desktop: surface === "tauri",
+    root, grid: inputTestGrid, getBinding: () => inputBinding, signal: liveInputLifetime.signal,
+    refresh: () => ledgerPageLayout.refresh(),
+    commit(stickCalibration) {
+      inputBinding = structuredClone(validateInputBindingV1({ ...inputBinding, stickCalibration }));
+      stickSettings.set(inputBinding.preset, inputBinding);
+      resetInputTest();
+      inputController.setBinding(inputBinding);
+      inputController.resetNeutral("stick-calibration");
+      renderBindings();
+      refreshProjection();
+      schedulePlanRefresh();
+    },
+  });
   inputController = new ResearchInputController({
     binding: inputBinding,
+    getPointerDevice: () => pointerDevice,
+    onStickSample: stickControls.browser,
     advanceDigital(_direction, point) {
       return usesAuthoredInputTest() ? point : null;
     },
     onState(snapshot) {
       if (usesAuthoredInputTest()) return;
+      // Keep the live dot on the same feed as the calibration.
+      if (surface === "tauri" && snapshot.inputKind === "analog"
+        && document.activeElement === inputTestGrid && snapshot.source?.startsWith("gamepad:")
+        && (stickControls.nativeActive || (!stickControls.measuring && !inputBinding.stickCalibration))) return;
       if (Math.abs(snapshot.x - inputPoint.x) < 0.0005
         && Math.abs(snapshot.y - inputPoint.y) < 0.0005
         && snapshot.inputActive === lastInputActive) return;
       lastInputActive = snapshot.inputActive;
       const fromInput = snapshot.inputActive === true;
-      const receipt = snapshot.source
-        ? `${snapshot.inputKind} input received from ${snapshot.source}.`
-        : null;
+      const receipt = snapshot.source === "pointer:relative"
+        ? "Relative mouse active. Press Esc to release."
+        : snapshot.source && !stickControls.webViewOnly && (snapshot.inputKind !== "absolute" || fromInput)
+          ? `${snapshot.inputKind} input received from ${snapshot.source}.`
+          : null;
       updateInputPoint(snapshot.x, snapshot.y, receipt, {
         fromInput,
         inputActive: snapshot.inputActive,
@@ -5386,8 +5551,39 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   });
   if (inputTestGrid instanceof HTMLElement) {
     inputController.attach(inputTestGrid);
-    inputTestGrid.addEventListener("blur", stopLiveInputResponse, { signal: liveInputLifetime.signal });
-    window.addEventListener("blur", stopLiveInputResponse, { signal: liveInputLifetime.signal });
+    const signal = liveInputLifetime.signal;
+    inputTestGrid.addEventListener("keydown", event => {
+      if (!inputBinding.mouseMotion) return;
+      if (event.key === "Escape") inputTestGrid.blur();
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        inputTestGrid.click();
+      }
+    }, { signal });
+    inputTestGrid.addEventListener("click", async () => {
+      if (!inputBinding.mouseMotion || surface === "tauri") return;
+      try {
+        await inputTestGrid.requestPointerLock();
+      } catch {
+        announce("Mouse lock unavailable. Click the grid again or choose Absolute.");
+      }
+    }, { signal });
+    document.addEventListener("pointerlockchange", () => {
+      if (document.pointerLockElement === inputTestGrid) {
+        inputController.skipRelativeMove = true;
+        query("#input-test-status").textContent = "Move the mouse to rate. Press Esc to release.";
+      } else if (inputBinding.mouseMotion && surface !== "tauri") {
+        query("#input-test-status").textContent = "Click the test grid to lock the mouse.";
+      }
+    }, { signal });
+    const stopInputTest = () => {
+      delete inputTestGrid.dataset.locked;
+      if (document.pointerLockElement === inputTestGrid) document.exitPointerLock();
+      if (inputBinding.preset === "pointerGrid" && surface === "tauri") resetInputTest({ notify: false });
+      else stopLiveInputResponse();
+    };
+    inputTestGrid.addEventListener("blur", stopInputTest, { signal: liveInputLifetime.signal });
+    window.addEventListener("blur", stopInputTest, { signal: liveInputLifetime.signal });
   }
 
   const previewControlSurface = query(".preview-control-surface");
@@ -5743,6 +5939,11 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       void confirmSetupSection(target.dataset.confirmSection);
       return;
     }
+    if (target.hasAttribute("data-ledger-back")) {
+      const index = SETUP_SECTIONS.findIndex(({ id }) => id === openSection);
+      if (index > 0) openSetupSection(SETUP_SECTIONS[index - 1].id, { focus: true });
+      return;
+    }
     if (target.dataset.openSection) openSetupSection(target.dataset.openSection);
     if (target.id === "workspace-choose") selectWorkspace();
     if (target.dataset.openWorkspaceLocation) openWorkspaceLocation(target.dataset.openWorkspaceLocation);
@@ -5766,7 +5967,10 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
         destination.scrollIntoView({ block: "nearest" });
       }
     }
-    if (target.id === "package-generate") void generateExperimentPackage({ reexport: languageEditorLocked });
+    if ((target.id === "package-generate" && openSection === "review")
+      || (target.id === "package-copy" && plannerFileWorkflow.canCopy())) {
+      void generateExperimentPackage({ reexport: languageEditorLocked, unchangedCopy: target.id === "package-copy" });
+    }
     if (target.id === "package-edit") void editExperimentPackage();
     if (target.id === "review-questionnaires-open") query("#review-questionnaires").showModal();
     if (target.id === "review-questionnaires-close") query("#review-questionnaires").close();
@@ -5814,11 +6018,22 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     }
     if (target.id === "questionnaire-prebuilt-close") closeDialog("questionnaire-prebuilt-dialog");
     if (target.dataset.questionnairePrebuiltAsset) void addPrebuiltQuestionnaire(target.dataset.questionnairePrebuiltAsset);
+    if (target.dataset.inputPreset) {
+      if (target.getAttribute("aria-pressed") === "true") return;
+      pointerDevice = target.dataset.inputDevice === "trackpad" ? "trackpad" : "mouse";
+      const preset = query("#input-preset");
+      preset.value = target.dataset.inputPreset;
+      preset.dispatchEvent(new Event("change", { bubbles: true }));
+      return;
+    }
     if (target.dataset.bindingDirection || target.dataset.bindingCaptureTarget) {
       openBindingMenu(target.dataset.bindingDirection ?? target.dataset.bindingCaptureTarget);
     }
     if (target.id === "binding-capture-stop") stopCapture();
-    if (target.id === "binding-reset") resetBindingsToPreset();
+    if (target.id === "binding-reset") {
+      stickSettings.delete(inputBinding.preset);
+      resetBindingsToPreset();
+    }
     if (target.id === "binding-capture-cancel") {
       cancelBindingCapture();
       closeDialog("binding-capture-dialog");
@@ -6005,7 +6220,17 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       outputFormatsTouched = true;
       syncOutputFormatValidation();
     }
-    if (target instanceof HTMLSelectElement && target.id === "input-preset") {
+    if (target.id === "mouse-mode" || target.id === "mouse-travel") {
+      relativeMouse = query("#mouse-mode").value === "relative";
+      const field = query("#mouse-travel");
+      if (!field.value || !field.validity.valid) {
+        field.value = String(mouseTravel);
+        announce("Use a whole percentage from 10 to 200. Previous travel retained.");
+      } else mouseTravel = field.valueAsNumber;
+      resetBindingsToPreset();
+      inputController.resetNeutral("mouse-motion-change");
+    }
+    if (target instanceof HTMLInputElement && target.id === "input-preset") {
       resetBindingsToPreset();
       inputController.resetNeutral("preset-change");
     }
@@ -6213,6 +6438,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
   function catalogueRecords(detail) {
       const nextStimuli = structuredClone(stimuli);
       const entries = Array.isArray(detail?.items) ? detail.items : [];
+      const declared = restoredProjectVideos();
       const historicalAnnotationsByPath = new Map();
       if (pendingWorkspaceRestore?.contribution.version === 1) {
         for (const saved of pendingWorkspaceRestore.contribution.videoCatalogue.entries) {
@@ -6226,6 +6452,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       }
       for (const entry of entries) {
         const item = validateStimulusV1(entry.stimulus ?? entry);
+        if (declared && item.source.kind === "workspaceFile" && !declared.has(item.source.relativePath)) continue;
         const existing = nextStimuli.find(({ id }) => id === item.stimulusId);
         const poolId = null;
         const title = item.source.kind === "workspaceFile"
@@ -6413,11 +6640,12 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     const workspaceKey = surface === "tauri" ? event.detail?.workspaceId : workspace;
     if (workspaceKey !== authoringWorkspaceKey) {
       authoringWorkspaceKey = workspaceKey;
-      stimulusOrderEditor.reset();
+      if (!pendingWorkspaceRestore) stimulusOrderEditor.reset();
       renderSetupReviewState();
     }
     root.dataset.nativeWorkspaceReady = "true";
     const directoryPermission = event.detail?.directoryPermission !== false;
+    projectInput = surface === "tauri" ? detail?.projectInput === true : workspace?.projectInput;
     capabilities.directoryPermission = directoryPermission;
     const output = query("#workspace-root");
     if (output) {
@@ -6428,13 +6656,17 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     if (status) {
       status.dataset.state = directoryPermission ? "ready" : "error";
       status.textContent = directoryPermission
-        ? "Work directory ready. Project locations are available."
-        : "Work directory access is unavailable. Restore access or select it again.";
+        ? projectInput ? "Project ready. Save creates a new JSON revision in Input/Library." : "Legacy project folder ready."
+        : "Project folder access is unavailable. Restore access or select it again.";
     }
     for (const id of ["workspace-rescan", "settings-save", "stimulus-add-workspace", "video-import", "video-folder-import"]) {
       const button = query(`#${id}`);
-      if (button instanceof HTMLButtonElement) button.disabled = false;
+      if (button instanceof HTMLButtonElement) button.disabled = !directoryPermission;
     }
+    const help = query("#video-drop-help");
+    if (help) help.textContent = !projectInput ? "Folders are scanned recursively. Only complete videos are imported."
+      : surface === "tauri" ? "Input/Videos keeps Originals and Converted MP4 copies. Use Rescan library after adding files to Originals."
+      : "Import playable MP4 files here. Use desktop Planner to convert other formats. Rescan library reads Input/Videos/Converted.";
     refreshWorkspaceLocationButtons();
     refreshProjection();
   }
@@ -6444,11 +6676,13 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     void acceptVideoLibrary(event.detail).catch((error) => announce(error.message));
   });
 
-  root.querySelectorAll("[data-open-section]").forEach((button) => button.addEventListener("keydown", (event) => {
-    const index = SETUP_SECTIONS.findIndex(({ id }) => id === button.dataset.openSection);
+  root.querySelectorAll(".ledger-tab").forEach((button) => button.addEventListener("keydown", (event) => {
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
-    const requested = event.key === "Home" ? 0 : event.key === "End" ? SETUP_SECTIONS.length - 1 : (index + (event.key === "ArrowDown" ? 1 : -1) + SETUP_SECTIONS.length) % SETUP_SECTIONS.length;
-    openSetupSection(SETUP_SECTIONS[requested].id, { focus: true });
+    const unlocked = unlockedSetupSections(setupConfirmationFlow.read());
+    const index = unlocked.indexOf(button.dataset.openSection);
+    const requested = event.key === "Home" ? 0 : event.key === "End" ? unlocked.length - 1
+      : (index + (event.key === "ArrowDown" ? 1 : -1) + unlocked.length) % unlocked.length;
+    openSetupSection(unlocked[requested], { focus: true });
     event.preventDefault();
   }));
 
@@ -6507,7 +6741,14 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
       previewAxisLabels, previewCornerLabels, restoredTransparency }),
     commitModel(model) {
       feedbackSettingsVersion = model.feedbackSettingsVersion;
+      stickSettings.clear();
       inputBinding = model.inputBinding;
+      if (inputBinding.preset === "pointerGrid") {
+        relativeMouse = Boolean(inputBinding.mouseMotion);
+        mouseTravel = inputBinding.mouseMotion?.fullScalePercent ?? 60;
+        if (relativeMouse) pointerDevice = "mouse";
+      }
+      if (inputBinding.kind === "analog") stickSettings.set(inputBinding.preset, inputBinding);
       feedbackPreviewMode = model.feedbackPreviewMode;
       previewFlubberReleased = false;
       previewReleasedPosition = { x: 0.5, y: 0.5 };
@@ -6571,7 +6812,7 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     }, afterCommit() { prepared.afterCommit(); renderPools(); refreshProjection(); schedulePlanRefresh(); } };
   }
   const prepareCore9 = createPlannerCore9Composition({
-    nativeEffects: () => plannerNativeEffects, nativeWorkspace: () => plannerNativeWorkspace,
+    nativeEffects: () => plannerNativeEffects, nativeWorkspace: () => plannerNativeWorkspace, getStudyIdentity,
     async prepareWorkspace(detail, { isCurrent, signal }) {
       const before = authoringWorkspaceKey, oldCatalogue = videoCatalogueProducer.getSnapshot();
       const reset = before !== detail.workspaceId ? stimulusOrderEditor.prepareReset({ isCurrent, signal }) : null;
@@ -6650,9 +6891,12 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     },
     prepareOpen(sourceText, context) {
       return plannerFileWorkflow.prepareOpen(sourceText, { ...context, parseDocument: parseSupportedPlannerRecipe, prepareOwners: {
-        begin() { setupConfirmationFlow.resetInput(); experimentPackageDocument = null; editablePackageDefaults = null; browserPackageRoot = null;
+        begin() { context.workspace?.commit(); setupConfirmationFlow.resetInput(); experimentPackageDocument = null; editablePackageDefaults = null; browserPackageRoot = null;
           packageAssetClosureSha256 = null; packageReproductionReceipt = null; packageIsStale = true; languageEditorLocked = false; },
-        afterBegin: clearParticipantLanguageSelection,
+        afterBegin() {
+          clearParticipantLanguageSelection();
+          if (context.workspace) projectWorkspaceReady(context.workspace.projection);
+        },
         P1: (value, guard) => prepareWorkspaceRestoration(value, guard),
         P2: (value, guard) => prepareQuestionnaireRestoration(value, { ...guard, signal: context.signal }),
         P5: (value, guard) => prepareFeedbackRestoration(value, guard),
@@ -6879,6 +7123,14 @@ function bindResearchInteractions(root, { surface, showFlubber }) {
     get storageEstimate() { return estimateResearchStorageUse(settingsSnapshot, plan); },
     get inputController() { return inputController; },
     get inputBinding() { return structuredClone(inputBinding); },
+    get pointerDevice() { return inputBinding.preset === "pointerGrid" ? pointerDevice : null; },
+    get inputTestBinding() {
+      if (!stickControls.measuring) return structuredClone(inputBinding);
+      // A temporary raw test also lets a historical binding be calibrated
+      // without changing the saved study or authorizing its execution.
+      return validateInputBindingV1({ ...inputBinding,
+        stickCalibration: { version: 1, method: "manual", deadzone: 0, square: false } });
+    },
     get nativeInputReceiptId() { return nativeInputReceiptId; },
     validateFeedbackContribution,
     initializeFeedbackAuthoringV2,

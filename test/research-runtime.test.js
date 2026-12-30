@@ -751,6 +751,31 @@ test("custom capture rejects global conflicts and accepts keyboard, mouse, wheel
   assert.deepEqual(capturedDigitalAction({ type: "gamepadbutton", button: 9 }), { kind: "gamepadButton", button: 9 });
 });
 
+test("mouse movement inside the grid sets a rating without a click and retains it on release", () => {
+  const controller = new ResearchInputController({ binding: createInputBindingPreset("pointerGrid") });
+  const bounds = { left: 10, top: 10, width: 100, height: 100 };
+  const move = { type: "pointermove", pointerType: "mouse", buttons: 0, clientX: 85, clientY: 35 };
+  assert.equal(controller.handlePointer(move, bounds), true);
+  for (const event of [{ ...move, clientX: 115 }, { ...move, type: "pointerup" }, { ...move, type: "pointerdown" }]) {
+    assert.equal(controller.handlePointer(event, bounds), false);
+  }
+  assert.deepEqual([controller.state.x, controller.state.y, controller.state.inputActive], [0.5, 0.5, true]);
+  const pad = new ResearchInputController({
+    binding: createInputBindingPreset("pointerGrid"), getPointerDevice: () => "trackpad",
+  });
+  assert.equal(pad.handlePointer(move, bounds), false);
+  assert.equal(pad.state.inputActive, false);
+});
+
+test("custom keyboard controls accept all four keypad directions", () => {
+  let binding = createInputBindingPreset("arrowKeys");
+  for (const [direction, key] of Object.entries(createInputBindingPreset("numpad").directions)) {
+    binding = withCustomDigitalAction(binding, direction, capturedDigitalAction({ type: "keydown", code: key.code }));
+  }
+  assert.equal(binding.preset, "custom");
+  assert.deepEqual(binding.directions, createInputBindingPreset("numpad").directions);
+});
+
 test("pointer and analog presets are absolute and expose no digital Step Size", () => {
   const pointer = createInputBindingPreset("pointerGrid");
   assert.equal(pointer.stepSize, null);
@@ -783,6 +808,12 @@ test("pointer and analog presets are absolute and expose no digital Step Size", 
     getGamepads: () => [{ index: 0, axes: [0, 0, -0.75, 0.25], buttons: [] }],
     onState: (state) => analogStates.push(state),
   });
+  gamepad.pollGamepads();
+  const radius = Math.hypot(0.75, 0.25);
+  assert.equal(analogStates.at(-1).x, -radius);
+  assert.ok(Math.abs(analogStates.at(-1).y + radius / 3) < 1e-12);
+  const { stickCalibration, ...historical } = analog;
+  gamepad.setBinding(historical);
   gamepad.pollGamepads();
   assert.equal(analogStates.at(-1).x, -0.75);
   assert.equal(analogStates.at(-1).y, -0.25);
@@ -887,6 +918,7 @@ class FakeSamplingWorker extends EventTarget {
 
 function oneVideoSettings() {
   const settings = structuredClone(createDefaultResearchSettings());
+  settings.experiment.samplingFrequencyHz = 130; // Match the simulated samples and gap durations.
   settings.experiment.participantCount = 1;
   settings.output.tsv = true;
   settings.stimuli.items = [{
@@ -1647,7 +1679,7 @@ test("workspace settings save uses the canonical experiment path", async () => {
   assert.ok(handle);
   const saved = JSON.parse(await (await handle.getFile()).text());
   assert.equal(saved.schema, "affect-research-settings");
-  assert.equal(saved.experiment.samplingFrequencyHz, 130);
+  assert.equal(saved.experiment.samplingFrequencyHz, 20);
 });
 
 test("questionnaire-aware settings save immutable content-addressed CSV definitions", async () => {

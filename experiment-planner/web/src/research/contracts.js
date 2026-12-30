@@ -293,13 +293,16 @@ export function createInputBindingPreset(preset = "arrowKeys", stepSize = 0.1) {
     stepSize: definition.kind === "digital" ? stepSize : null,
     directions: definition.kind === "digital" ? copy(definition.directions) : null,
     axes: definition.kind === "digital" ? null : copy(definition.axes),
+    ...(definition.kind === "analog" ? {
+      stickCalibration: { version: 1, method: "manual", deadzone: 0, square: true },
+    } : {}),
   });
 }
 
 export function validateInputBindingV1(value) {
   exactObject(value, "InputBindingV1", [
     "schema", "version", "preset", "kind", "stepSize", "directions", "axes",
-  ]);
+  ], ["stickCalibration", "mouseMotion"]);
   if (value.schema !== INPUT_BINDING_SCHEMA || value.version !== 1) {
     throw new TypeError("InputBindingV1 has an unsupported schema or version.");
   }
@@ -342,6 +345,28 @@ export function validateInputBindingV1(value) {
       if (left === right) throw new TypeError("Research input axes must be unique.");
     }
   }
+  if (Object.hasOwn(value, "mouseMotion")) {
+    const motion = value.mouseMotion;
+    exactObject(motion, "mouseMotion", ["version", "fullScalePercent"]);
+    if (value.preset !== "pointerGrid" || motion.version !== 1) {
+      throw new TypeError("Only pointerGrid supports mouseMotion version 1.");
+    }
+    output.mouseMotion = { version: 1,
+      fullScalePercent: integer(motion.fullScalePercent, "mouseMotion.fullScalePercent", 10, 200) };
+  }
+  if (Object.hasOwn(value, "stickCalibration")) {
+    const calibration = value.stickCalibration;
+    exactObject(calibration, "stickCalibration", ["version", "method", "deadzone", "square"]);
+    if (kind !== "analog" || calibration.version !== 1) {
+      throw new TypeError("Only analog sticks support stick calibration version 1.");
+    }
+    output.stickCalibration = {
+      version: 1,
+      method: enumeration(calibration.method, "stickCalibration.method", ["manual", "restP999"]),
+      deadzone: finiteNumber(calibration.deadzone, "stickCalibration.deadzone", 0, 0.5),
+      square: boolean(calibration.square, "stickCalibration.square"),
+    };
+  }
   if (knownPreset) {
     const expected = INPUT_PRESETS[value.preset];
     if (expected.kind !== kind) throw new TypeError("Input preset kind does not match its declared preset.");
@@ -364,7 +389,7 @@ function defaultSettingsObject() {
       id: "video-affect-study",
       title: "Video Affect Study",
       participantCount: 24,
-      samplingFrequencyHz: 130,
+      samplingFrequencyHz: 20,
       betweenVideos: { mode: "fixed", durationMs: 5_000 },
     },
     stimuli: {
@@ -1169,6 +1194,8 @@ export function importPortableSettingsV1(value) {
   }
   if (legacyJson.length > 1_000_000) throw new RangeError("Legacy settings exceed the one-megabyte import limit.");
   const settings = copy(createDefaultResearchSettings());
+  // Preserve the original portable v1 fallback when no rate was saved.
+  settings.experiment.samplingFrequencyHz = 130;
   const report = [];
   const mappedTargets = new Set();
   const mappedSources = new Set(["version"]);

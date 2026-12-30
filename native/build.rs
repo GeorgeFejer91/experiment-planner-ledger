@@ -15,6 +15,23 @@ fn main() {
     let manifest_dir = env::var("CARGO_MANIFEST_DIR").expect("Cargo must provide its manifest dir");
     let build_commit = resolve_build_commit(Path::new(&manifest_dir));
     println!("cargo:rustc-env=AFFECT_TRACKER_BUILD_COMMIT={build_commit}");
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        let out = Path::new("target").join("trackpad");
+        std::fs::create_dir_all(&out).expect("create trackpad build directory");
+        let compiler = Path::new(&env::var_os("SystemRoot").expect("Windows system directory"))
+            .join(r"Microsoft.NET\Framework64\v4.0.30319\csc.exe");
+        let status = Command::new(compiler)
+            .args([
+                "/nologo",
+                "/optimize+",
+                "/target:exe",
+                "/out:target\\trackpad\\SynContact.exe",
+                "src\\research_input\\SynContact.cs",
+            ])
+            .status()
+            .expect("Windows .NET Framework compiler for the Synaptics listener");
+        assert!(status.success(), "Synaptics listener failed to compile");
+    }
     tauri_build::build()
 }
 

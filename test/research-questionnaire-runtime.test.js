@@ -97,6 +97,7 @@ async function protocolFixture({ itemRequirements = [true, true] } = {}) {
   const definition = await questionnaireDefinition({ itemRequirements });
   const rawSettings = structuredClone(createDefaultResearchSettings());
   rawSettings.version = 2;
+  rawSettings.experiment.samplingFrequencyHz = 130; // Match the simulated worker below.
   rawSettings.experiment.participantCount = 1;
   rawSettings.output.tsv = true;
   rawSettings.stimuli.items = [{

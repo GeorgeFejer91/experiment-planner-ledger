@@ -106,7 +106,7 @@ test("every documented P1 CLI setting and operation maps to an existing Planner 
   for (const { recipePath } of catalogue.settings.filter(setting => setting.recipePath !== null)) {
     assert.ok(recipePath === "segments.P1" || recipePath.startsWith("segments.P1."), recipePath);
   }
-  assert.match(markup, /id="workspace-choose"[^>]*>Set work directory</u);
+  assert.match(markup, /id="workspace-choose"[^>]*>Set Project Folder</u);
   assert.match(markup, /id="video-import"[^>]*>Add video files</u);
   assert.match(markup, /id="video-folder-import"[^>]*>Add video folder</u);
   assert.match(markup, /id="workspace-rescan"[^>]*>Rescan library</u);

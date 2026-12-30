@@ -58,7 +58,7 @@ export const P5_AUTHORING_SETTINGS = freeze([
   definition("contribution", "json", "Validated feedback contribution", { classification: "derived", writable: false,
     description: "Complete canonical P5 contribution, or null while the current owner draft is invalid." }),
   definition("input", "json", "Controller bindings", {
-    description: "Exact InputBindingV1: schema, version, preset, kind, stepSize, directions, axes. Digital directions are unique keyboard(code), mouseButton(button), wheel(direction), or gamepadButton(button) tokens; axes=null. Absolute/analog presets use exact pointerAxis(axis,invert) or gamepadAxis(index,invert) pairs, with stepSize/directions=null. Digital edits must preserve the existing editor-owned step. Custom capture is digital only. No live capture or input-test state." }),
+    description: "Exact InputBindingV1: schema, version, preset, kind, stepSize, directions, axes. Digital directions are unique keyboard(code), mouseButton(button), wheel(direction), or gamepadButton(button) tokens; axes=null. Absolute/analog presets use exact pointerAxis(axis,invert) or gamepadAxis(index,invert) pairs, with stepSize/directions=null. For pointerGrid, optional mouseMotion {version:1, fullScalePercent:10..200 integer} enables locked relative mouse input. Omit for absolute position. Analog sticks optionally include stickCalibration {version:1, method:manual|restP999, deadzone:0..0.5, square:boolean}. Digital edits must preserve the existing editor-owned step. Custom capture is digital only. No live capture or input-test state." }),
   definition("input.stepSize", "json", "Legacy digital step", { ...compatibility,
     description: "Read-only finite number 0.001–1 for digital input; null for absolute/analog input. Preset transitions reuse the existing editor's retained step." }),
   boolean("visual.gridEnabled", "Legacy Grid visibility", compatibility),
@@ -239,6 +239,7 @@ export function createPlannerAuthoringP5({ readDraft, readDigitalStep, prepareCo
               throw new PlannerCommandError("invalid_value", "The editor's retained digital step is invalid.", "P5.input.stepSize");
             }
             draft.input = detached(createInputBindingPreset(preset, digitalStep));
+            if (preset === "pointerGrid") draft.input.mouseMotion = { version: 1, fullScalePercent: 60 };
           } else if (edit.operation === "initializeV2") {
             exact(edit.arguments, [], "V2 initialization arguments");
             if (isV2(draft)) throw new TypeError("Current feedback settings are already initialized.");

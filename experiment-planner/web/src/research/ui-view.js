@@ -38,7 +38,7 @@ export const DEFAULT_LANGUAGE_SELECTION_SOURCE = JSON.stringify(DEFAULT_LANGUAGE
 export { COLOR_FIELDS, describeInputToken } from "./feedback-controls-view.js";
 
 const SECTION_SUMMARIES = Object.freeze({
-  workspace: "Work folder, videos, project JSON",
+  workspace: "Project folder, videos, project JSON",
   stimuli: "Variants, video order, intervals",
   layout: "Video fit and feedback placement",
   input: "Input device, custom bindings, live input test, and response behavior",
@@ -271,26 +271,27 @@ function stimulusInspirationMarkup() {
     </dialog>`;
 }
 
-function workspaceSection() {
+function workspaceSection(surface) {
   return `
     <div class="workspace-location-list" aria-label="Project locations">
       <section class="workspace-location-row" data-workspace-location="workspaceRoot" aria-labelledby="workspace-location-root-title">
         <div class="workspace-location-copy">
-          <h3 id="workspace-location-root-title">Work directory</h3>
-          <output id="workspace-root" data-state="warning">No work directory set</output>
+          <h3 id="workspace-location-root-title">Project folder</h3>
+          <output id="workspace-root" data-state="warning">No project folder set</output>
           <output id="package-file-status" class="sr-only" data-state="warning">No project JSON loaded</output>
         </div>
         <div class="workspace-location-actions">
-          <button id="workspace-choose" type="button" class="primary-action">Set work directory</button>
+          <button id="workspace-choose" type="button" class="primary-action" data-fit-text>Set Project Folder</button>
           <button id="package-load" type="button">Load JSON</button>
+          <button id="package-copy" type="button" hidden>Save unchanged copy…</button>
           <button id="workspace-renew" type="button" hidden>Restore access</button>
         </div>
       </section>
     </div>
-    <div id="video-drop-zone" class="drop-zone" role="group" aria-describedby="video-drop-help" aria-label="Complete video import and drop area">
-      <p>Drop complete video files or a folder here</p>
+    <div id="video-drop-zone" class="drop-zone" role="group" aria-describedby="video-drop-help" aria-label="Complete video import">
+      <p>${surface === "tauri" ? "Import complete video files or a folder" : "Drop complete video files or a folder here"}</p>
       <div class="button-row"><button id="video-import" type="button" disabled>Add video files</button><button id="video-folder-import" type="button" disabled>Add video folder</button></div>
-      <p id="video-drop-help" class="field-help">Folders are scanned recursively. Affect Research does not create clips or change start and end times.</p>
+      <p id="video-drop-help" class="field-help">Set the experiment ID before importing. New projects keep videos in Input/Videos and JSON revisions in Input/Library.</p>
     </div>
     <details class="workspace-extra-actions"><summary>More actions</summary><div class="button-row"><button id="workspace-rescan" type="button" disabled>Rescan library</button><button id="stimulus-inspiration-open" type="button" class="inspiration-action" aria-haspopup="dialog" aria-controls="stimulus-inspiration-dialog">Stimulus inspiration</button></div></details>
     <div class="table-scroll stimulus-library" aria-label="Stimulus library">
@@ -440,7 +441,7 @@ function reviewSection() {
     <label class="field"><span>Presentation target</span><select id="planner-presentation-target" aria-describedby="planner-target-status"><option value="">Choose presentation…</option>${PLANNER_TARGETS.map(({ id, label }) => `<option value="${id}">${label}</option>`).join("")}</select></label>
     <p id="planner-target-status" class="field-help" role="status">Choose the intended presentation. XR execution requires a compatible future Runner.</p>
     <section class="package-finalization" aria-labelledby="package-finalization-title">
-      <div><h3 id="package-finalization-title">Recipe file</h3><p>Includes questionnaires and settings. Keep videos in the project library.</p></div>
+      <div><h3 id="package-finalization-title">Recipe file</h3><p>Includes questionnaires and settings. Keep the videos in the project folder.</p></div>
       <div class="button-row">
         <button id="package-edit" type="button" disabled>Edit recipe</button>
       </div>
@@ -462,14 +463,14 @@ function reviewSection() {
     </section>
     ${lslSettingsMarkup()}
     <div class="field-grid spaced-field-grid">
-      <label class="field"><span>Sampling frequency</span><div class="range-field"><input id="sampling-frequency" name="samplingFrequency" type="number" min="1" max="240" step="1" value="130" required><output for="sampling-frequency">130 Hz</output></div></label>
+      <label class="field"><span>Sampling frequency</span><div class="range-field"><input id="sampling-frequency" name="samplingFrequency" type="number" min="1" max="240" step="1" value="${DEFAULT_SETTINGS.experiment.samplingFrequencyHz}" required><output for="sampling-frequency">${DEFAULT_SETTINGS.experiment.samplingFrequencyHz} Hz</output></div></label>
       <label class="field"><span>Affect sampling window</span><select id="acquisition-window"><option value="fullAttempt" selected>Full experiment attempt</option><option value="activeVideoOnly">Active video playback only</option></select></label>
       <p class="field-help">Continuous rating is always enabled. Full experiment attempt records the Flubber/Grid outcome from committed Start through the terminal boundary; older recipes retain active-video-only sampling.</p>
     </div>
     <fieldset id="output-format-group" class="check-group spaced-check-group" aria-describedby="output-format-help output-format-error">
       <legend>Rating output formats</legend>
-      <label class="check-field"><input id="output-csv" type="checkbox" checked><span>CSV</span></label>
-      <label class="check-field"><input id="output-tsv" type="checkbox"><span>TSV</span></label>
+      <label class="check-field"><input id="output-csv" type="checkbox"><span>CSV</span></label>
+      <label class="check-field"><input id="output-tsv" type="checkbox" checked><span>TSV</span></label>
       <p id="output-format-help" class="field-help">Choose at least one. CSV and TSV contain the same records.</p>
       <p id="output-format-error" class="field-error" hidden>Select CSV, TSV, or both.</p>
     </fieldset>
@@ -480,7 +481,7 @@ function reviewSection() {
       <summary>Schedule, playback & output details</summary>
       <div class="disclosure-content field-grid">
         <div class="field-block is-wide"><span class="field-label">Package reproduction matrix</span><output id="package-reproduction-status" class="field-output" data-state="warning">Not verified</output></div>
-        <div class="field-block is-wide"><span class="field-label">Output location</span><output id="review-output-path" class="field-output path-value">outputs/&lt;experiment-id&gt;/&lt;participant-id&gt;/&lt;session-stem&gt;/</output></div>
+        <div class="field-block is-wide"><span class="field-label">Output location</span><output id="review-output-path" class="field-output path-value">Output/&lt;project&gt;/sub-&lt;participant&gt;/beh/</output></div>
         <div class="field-block"><span class="field-label">Settings hash</span><output id="settings-hash" class="field-output hash-value">Pending validated settings</output></div>
         <div class="field-block"><span class="field-label">Assignment plan hash</span><output id="review-plan-hash" class="field-output hash-value">Pending valid allocation</output></div>
         <div class="field-block"><span class="field-label">Storage capacity</span><output id="storage-estimate" class="field-output">Pending verified videos</output></div>
@@ -546,21 +547,23 @@ function sectionConfirmationMarkup(section, index) {
   const isLast = index === SETUP_SECTIONS.length - 1;
   return `
     <div class="setup-section-confirmation">
+      ${index ? '<button type="button" data-ledger-back data-fit-text data-fit-text-preferred="inherit">Back</button>' : ""}
+      <span class="ledger-step" data-fit-text data-fit-text-preferred="inherit">Step ${index + 1} of ${SETUP_SECTIONS.length}</span>
       <p id="setup-confirmation-status-${section.id}" class="sr-only" data-section-confirmation-status="${section.id}" role="status">${isLast ? "Every section, including the preview, must be confirmed before export." : "Not confirmed"}</p>
       <button
         class="setup-section-confirm-button"
         type="button"
         ${isLast ? 'id="package-generate"' : `data-confirm-section="${section.id}"`}
         data-review-state="pending"
-        ${section.id === "input" ? 'data-fit-text data-fit-text-preferred="inherit"' : ""}
+        data-fit-text data-fit-text-preferred="inherit" data-fit-text-lines="2"
         aria-describedby="setup-confirmation-status-${section.id}"
-      >${isLast ? "Save final JSON…" : section.id === "feedback" ? "Confirm settings" : "Confirm layer"}</button>
+      >${isLast ? "Save final JSON…" : "Confirm &amp; Continue"}</button>
     </div>`;
 }
 
-function ledgerPageMarkup(section, index) {
+function ledgerPageMarkup(section, index, surface) {
   const expanded = index === 0;
-  const content = SECTION_CONTENT[section.id]();
+  const content = SECTION_CONTENT[section.id](surface);
   const settingsNavigation = section.id === "feedback" ? feedbackSettingsNavigationMarkup()
     : section.id === "input" ? settingsTabsMarkup("Input and response settings", { input: "Input", response: "Response" }) : "";
   return `
@@ -572,7 +575,17 @@ function ledgerPageMarkup(section, index) {
         aria-labelledby="setup-trigger-${section.id}"
         data-motion-state="${expanded ? "open" : "closed"}"
         ${expanded ? "" : "aria-hidden=\"true\" hidden inert"}
-      ><div class="setup-accordion-panel-clip"><div class="setup-accordion-panel-inner"><header class="ledger-page-header"><h2 data-fit-text data-fit-text-preferred="1.25" data-fit-text-min="0.85">${section.label}</h2><p class="sr-only" data-section-summary="${section.id}">${SECTION_SUMMARIES[section.id]}</p>${settingsNavigation}</header><div class="ledger-page-flow" data-ledger-page-flow>${content}${sectionConfirmationMarkup(section, index)}</div><nav class="ledger-page-pagination" data-ledger-pagination aria-label="Pages within ${escapeAttribute(section.label)}"><button type="button" data-ledger-page-previous>Previous</button><output data-ledger-page-status aria-live="polite">Page 1 of 1</output><button type="button" data-ledger-page-next>Next</button></nav></div></div></div>
+      ><div class="setup-accordion-panel-clip"><div class="setup-accordion-panel-inner"><header class="ledger-page-header"><h2 data-fit-text data-fit-text-preferred="1.25" data-fit-text-min="0.85">${section.label}</h2><p class="sr-only" data-section-summary="${section.id}">${SECTION_SUMMARIES[section.id]}</p>${settingsNavigation}</header>
+        <div class="ledger-page-flow" data-ledger-page-flow>${content}</div>
+        <footer class="ledger-page-footer">
+          <nav class="ledger-page-pagination" data-ledger-pagination data-single-page="true" aria-label="Pages within ${escapeAttribute(section.label)}">
+            <button type="button" data-ledger-page-previous data-fit-text data-fit-text-preferred="inherit">Previous</button>
+            <output data-ledger-page-status aria-live="polite" data-fit-text data-fit-text-preferred="inherit">Page 1 of 1</output>
+            <button type="button" data-ledger-page-next data-fit-text data-fit-text-preferred="inherit">Next</button>
+          </nav>
+          ${sectionConfirmationMarkup(section, index)}
+        </footer>
+      </div></div></div>
     </section>`;
 }
 
@@ -584,12 +597,13 @@ function ledgerTabMarkup(section, index) {
     id="setup-trigger-${section.id}"
     aria-expanded="${expanded}"
     aria-controls="setup-panel-${section.id}"
-    data-open-section="${section.id}"
+    data-open-section="${section.id}" ${expanded ? "" : "disabled"}
     title="${section.label}: ${SECTION_SUMMARIES[section.id]}"
   >
     <span class="ledger-tab-mark" aria-hidden="true"><svg class="ledger-tab-icon" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" focusable="false"><use href="${LEDGER_TAB_ICONS_URL}#ledger-${section.id}"></use></svg></span>
     <span class="section-title sr-only">${section.label}</span>
-    <span class="section-review-status" data-section-review-status="${section.id}"><span data-section-review-check="${section.id}" aria-hidden="true" hidden>✓</span><span class="sr-only" data-section-review-label="${section.id}">${section.id === "review" ? "Not saved" : "Not confirmed"}</span></span>
+    <span class="section-review-status" data-section-review-status="${section.id}">
+      <svg class="ledger-tab-lock" aria-hidden="true" viewBox="0 0 16 16" focusable="false"><rect x="3" y="7" width="10" height="8" rx="2"/><path d="M5 7V4a3 3 0 0 1 6 0v3"/></svg><span data-section-review-check="${section.id}" aria-hidden="true" hidden>✓</span><span class="sr-only" data-section-review-label="${section.id}">${section.id === "review" ? "Not saved" : "Not confirmed"}</span></span>
   </button>`;
 }
 
@@ -605,12 +619,12 @@ function nativeLedgerWindowChromeMarkup() {
   </div>`;
 }
 
-function ledgerSetupMarkup() {
+function ledgerSetupMarkup(surface) {
   return `<form id="research-settings-form" class="setup-layout" novalidate>
     <div class="setup-pane" id="setup-sections">
       <div class="ledger-page-stack">
         <output id="setup-progress" class="sr-only" role="status">0 of ${REQUIRED_SETUP_CONFIRMATIONS.length} confirmations · ${SETUP_SECTIONS.length} ledger layers · Export locked</output>
-        ${SETUP_SECTIONS.map(ledgerPageMarkup).join("")}
+        ${SETUP_SECTIONS.map((section, index) => ledgerPageMarkup(section, index, surface)).join("")}
       </div>
       <nav class="ledger-rail" aria-label="Experiment planning layers">
         ${SETUP_SECTIONS.map(ledgerTabMarkup).join("")}
@@ -627,7 +641,7 @@ export function renderResearchUiMarkup(surface = "browser") {
       ${ledgerWindow ? '<header class="app-bar ledger-window-bar" data-tauri-drag-region="deep" aria-label="Window drag area"></header>' : ""}
       <main>
         <section class="setup-mode" data-mode-panel="setup" aria-label="Setting Up the Experiment">
-          ${ledgerSetupMarkup()}
+          ${ledgerSetupMarkup(surface)}
         </section>
         <section class="run-mode" data-mode-panel="run" aria-label="Running the Experiment" hidden>
           <header class="run-header">
