@@ -1,5 +1,8 @@
 # Agent route
 
+See [Project folders for Ledger studies](PROJECT.md#project-folders-for-ledger-studies) for the agreed input and output contract.
+
+
 **Standing forward compatibility rule.** Ledger authors the settings once.
 The same exported JSON and assets must work in **both Experiment Runner and
 VLC+**. For every change affecting a setting, default, asset or its meaning,

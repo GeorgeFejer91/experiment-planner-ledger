@@ -1,5 +1,414 @@
 # Project contract
 
+## Windows test kit on 2026-12-30
+
+- [x] Local checks on `codex/grid-zero-axes` at `1b5e78e55a35` with existing
+  edits matched the December 21 setup SHA-256 `376324384a38…89173df3`.
+  The unsigned x64 installer matched the installed app, media tools, notices
+  and helper and contained offline WebView2. All 16 rebuilt frontend files
+  matched. SurveyJS checks and 1,170 Node tests passed.
+- [x] Extracted the local kit and verified its checksums, empty Output,
+  three separate test videos and unchanged 75% mouse demo. Both readers
+  resolved the same six plans. See `.for-ai-local/installer-check-20261230/`.
+  No product edits, commit, push or publication.
+- [x] Published annotated tag [Francesca_test](https://github.com/GeorgeFejer91/experiment-planner-ledger/tree/Francesca_test) for source snapshot
+  `5118370fff44` paired with Runner `344ac388bf4a`. The tag records both
+  installer and archive checksums. Verified the remote tag object and commit.
+  [Planner checks passed](https://github.com/GeorgeFejer91/experiment-planner-ledger/actions/runs/52769925925).
+  Only the tag was pushed. Local HEAD still differs from unchanged origin/main.
+  See `.for-ai-local/installer-check-20261230/francesca/github.txt`.
+- [ ] Check installation and demo playback on a clean Windows x64 laptop.
+
+## Mouse control selection on 2026-12-21
+
+On `codex/grid-zero-axes` at `1b5e78e55a35` with pre-existing edits, a
+Chromium selection trace showed the input preview restored Relative before
+the change event could commit Absolute. The same refresh discarded typed
+Travel values. Sync the fields when rendering the binding. Ledger's browser
+regression now exercises input followed by change. It failed before the
+fix, then passed all 101 browser checks. All 1,170 Node tests passed.
+A separate trusted keyboard check selected Absolute and verified it on
+reopen. Returning to Relative restored the typed 75% travel within the edit.
+
+The Absolute selection produced master 6 library SHA-256
+`839e84051ae7dddb1f3ff3fcac5dbfbaf2ebebf4ffd2de38ecef3ae64c597088`.
+Both players agreed on all six plans for this file and the 75% file below.
+In isolated local validation, Experiment Runner (`562b08623f9f`, HTML video)
+and VLC+ (`89f608d6e2da`, libVLC) with local changes both completed the
+six-step German variant-2 and recorded absolute ratings ranging from
+−0.933 to +0.933. They reported 21 and 19 missed slots respectively.
+Synthetic input verifies control behavior only. See `.for-ai-local/relative/`
+for mode-red, mode-green, mode-abs, mode-rel, absrunner2 and vlcabs2.
+
+The locked rebuild produced an unsigned Windows x64 installer with SHA-256
+`376324384a38272fcdfa278d8707d674531b413b87040d9f4b0bf59789173df3`.
+It exited 0, preserved the Start menu shortcut and installed executable
+`38deba3c6b19514c0f21a75669c2f7da351376cf604a0b225257a570e20154fd`.
+The binary matched except for the expected three-byte NSIS marker. Pretext,
+accordion and overflow checks passed for Absolute in the browser at 320×480,
+568×360, 900×640 and 1480×960. The installed WebView passed the same
+geometry checks at 1280×860 and 125% display scaling. A guarded Windows
+click on the visible Absolute option committed the new binding. Typing
+75, switching back and reopening the absolute contribution passed in the
+isolated session. Ledger then launched normally and responded (PID 13564).
+See selector-installed-laptop.log and launch-receipt.json in the same folder.
+
+## Mouse sensitivity on 2026-12-21
+
+Local `codex/grid-zero-axes` at `1b5e78e55a35` with existing changes.
+New Mouse movement starts in Relative (locked) with 60% travel. The optional
+`pointerGrid.mouseMotion` version 1 takes integer `fullScalePercent` from
+10 to 200. Absolute omits it and retains old recipes. Trackpad uses contact.
+The browser locks on click, the Windows test acquires input while focused,
+and Escape releases it. Checked 1,170 Node tests, 30 native input tests and
+39 browser views including 320 px, 568×360, enlarged text and German copy.
+Installed the unsigned x64 Windows build locally, checked Start menu and
+binary identity and opened Ledger normally. Installer SHA-256
+`d90aa6b04da3c2a97004ee0f99a82fc72d10bfab9e12520fa25d2a5e644c3028`.
+Installed executable SHA-256
+`9f1ef0cdab385a2597334a32a62a2c94b10fd576d2f95cec6912ab8630920d3e`.
+The installed WebView passed 23 interactions and 22 geometry checks from
+900×640 to 1480×960, with absolute input, simulated contact/lift, and a
+separate focused relative motion and release check on Windows and Chrome.
+The 568×360 browser layout hides decorative device icons and keeps text.
+The checked layouts fit their panels. See the adjacent ignored logs,
+screenshots, install receipt and launch receipt in `.for-ai-local/relative/`.
+
+The same Ledger master 6 with 75% travel and library SHA-256
+`0bf460850383df2e88d23aa5c930cd14f1a04befab9c14f7a4adf765bbf83810`
+reopened and resolved identically in both players for all six language and
+variant combinations. Both Windows debug players completed German variant-2
+twice. Synthetic motion covered all directions, both extremes and center.
+The runs with Escape and Resume produced the same 15 successive positions
+as uninterrupted playback. Missed slots were reported in these local
+validation runs. No research timing or physical device qualification.
+Evidence is in Ledger's ignored `.for-ai-local/relative/` (runner2, runner3,
+vlc1 and vlc3).
+
+## Input Controls on 2026-12-21
+
+- [x] On `codex/grid-zero-axes` at `1b5e78e55a35` with existing local edits,
+  kept Keyboard, Mouse, Trackpad and Gamepad. Verified Numpad 8/2/4/6
+  capture under Custom bindings and reopening an existing keypad preset.
+  Mouse starts with Movement and holds its last in-grid position without a
+  click. Buttons and wheel remains available. Trackpad uses absolute
+  Synaptics contact in the focused Windows test grid and clears on lift.
+  Both use the existing pointer grid recipe. The player selects the device
+  per session. No recipe migration, commit or publication.
+- [x] Frozen dependencies, SurveyJS checks, browser and desktop builds,
+  all 1,167 Node tests and 31 focused native input and gamepad tests passed.
+  Synthetic sensor packets covered contact at zero, saturation, ignored
+  cursor motion, lift and focus loss. No physical finger trial.
+- [x] Reopened a synthetic Master 6 study with Library file SHA-256
+  `839e84051ae7dddb1f3ff3fcac5dbfbaf2ebebf4ffd2de38ecef3ae64c597088`.
+  Runner (`562b08623f9f`) and VLC+ (`89f608d6e2da`) with local edits
+  agreed on all three variants in English and German, rejected invalid
+  selections, missing assets, changed integrity and unknown requirements,
+  and retained legacy v4 reads. Eight native pointer tests passed per player.
+- [x] Inspected the browser controls and test grid in 39 states, including
+  320×480 through 1480×960, short landscape, breakpoint neighbors, enlarged
+  text, spacing overrides, German stress text and expanded disclosures.
+  Pretext fit, accordion bounds, visible controls and overflow passed.
+  Local logs, screenshots and measurements are in `.for-ai-local/controls/`.
+- [x] Built the locked Windows release with `pnpm desktop:installer --NoSign`.
+  Following a DNS failure during WebView2 retrieval, retried the bundle step
+  with the same installer config via `pnpm exec tauri bundle`. The x64 NSIS
+  installer SHA-256 was
+  `8455ea9956342297cc28e037b39a869dfbf03db26a9cbf242d2e3664aaf0bf5f`.
+  In-place installation of 0.4.0-alpha.1 exited 0. The Start menu target
+  `%LOCALAPPDATA%/Experiment Planner Ledger/affect-research.exe` matched
+  the release byte for byte, SHA-256
+  `aeb327ddef1c0a9207762aaed13a1585b342cbbd766601bd2c474bbe5e406a63`.
+  Installed SynContact matched the build, returned sensor calibration and
+  exited on pipe closure. With a clean PATH the installed media tools
+  probed H.264 and converted VP8 to H.264.
+- [x] Inspected 22 states each in the release WebView and the installed
+  app at 900 and 1480 wide by 640 and 960 high, plus 1280×800 and the
+  installed 1280×860 live test. All 83 browser and desktop views passed
+  the Pretext, accordion and overflow checks. Verified the evidence with
+  a separate Git index to preserve the existing staging.
+  At native 125% scaling, Windows mouse movement alone passed all four
+  directions. Trackpad ignored the same cursor motion. The contact reader
+  started on focus and stopped on blur. Simulated contact showed
+  −1.000 / +0.625 and lift hid the dot and cleared both values.
+- [x] Isolated copies of the installed Runner and the VLC+ experiment debug
+  build completed the same six-step validation study for synthetic P001,
+  variant-2 in German. Both produced plan SHA-256
+  `5c8a0a5376d094c5f21d3e83f8e2e93ecaad82aca68c1a4134461567b302c2e7`.
+  The four mouse positions and held values matched. Checked both TSV
+  exports against recorded samples including missing values. Repeated
+  after compilation at 137 Hz. Runner emitted 1,492 samples and VLC+
+  emitted 2,912. Each missed 28 slots during presentation wait and
+  questionnaires, zero during playback. These are functional checks only.
+- [x] Left the normally launched installed Planner open and responsive.
+  Windows UI Automation confirmed its visible Experiment Planner window,
+  document and setup controls in process 18008. See `launch-receipt.json`.
+
+## Language at experiment start on 2026-12-21
+
+- [x] Traced the language choice to the two players. Ledger on
+  `codex/grid-zero-axes` at `1b5e78e55a35` needs no product or format
+  change. Preserved the existing edits and staging. No commit or publication.
+- [x] Ledger saved and reopened a German-only Master 6 study with a nested
+  `both/german` path to `de`. The Library file's SHA-256 was
+  `d6978fd00905b7cee18e8ae9d5715699f9aaebb6805c737da0aaacfc0e53854c`.
+  Runner and VLC+ agreed on all three variants. Invalid paths, unsupported
+  requirements, changed integrity and missing questionnaire assets failed.
+  See [Runner verification](../../experiment-runner/for-ai/PROJECT.md)
+  and [VLC+ verification](../../vlc-plus/for-ai/PROJECT.md).
+- [x] The updated Windows Runner installation and VLC+ experiment debug
+  build completed the same six-step synthetic validation study for P001,
+  variant-2. Both used German without asking for confirmation. Both recorded
+  `de` and the same plan identity. No installed Ledger change was needed.
+
+## WebView gamepad calibration on 2026-12-18
+
+Local `codex/grid-zero-axes` at `1b5e78e55a35` with pre-existing edits.
+The original staged changes remain intact. No commit or publication.
+
+- [x] Reproduced the timeout on the previous Windows installation with a
+  WebView gamepad and empty native polls. The live dot moved before
+  calibration. On starting it, focus switched to XInput alone and the dot
+  stayed at zero. Windows reported a HID game controller and no XInput
+  slots. The earlier synthetic native test had skipped this case.
+- [x] Follow the first full push through the measurement. Prefer the
+  native sample if it arrives during the first two polls. Retain the
+  WebView feed when it alone sees the stick. Reject a disconnect without
+  switching sources or granting a native test receipt. No recipe, default,
+  execution or recording change. The same synthetic calibrated contribution
+  matched the earlier checks byte for byte.
+- [x] 1,164 Node tests, SurveyJS checks and browser and desktop builds
+  passed. The updated release and installed WebView completed the simulated
+  right stick test with a 6% recommendation. Applying it reached (+1,+1).
+  Separately exercised native-only status in the release WebView.
+- [x] Inspected the Live input test in Chrome at 320×480, 540×520, 688×630,
+  900×640, 900×960, 1480×640, 1480×960 and 1280×800. Checked timeout and
+  retry at 320×480 and 900×640. Release and installed Windows checks covered
+  both sticks, start, cancel, recommendation, apply and corner reach at
+  1480×960 and restoration at 900×640. Pretext, accordion and overflow
+  checks passed for 31 captures. See `.for-ai-local/hid/review.json`.
+- [x] Built and installed Ledger 0.4.0-alpha.1 on Windows.
+  The unsigned x64 NSIS installer exited 0. Installer SHA-256
+  `4a5241eab55e6d6a65411addb4464538dd7090990bc413318e8a8891dfc03e78`.
+  Windows registration and the Start menu target matched
+  `%LOCALAPPDATA%\Experiment Planner Ledger\affect-research.exe`. Its SHA-256 was
+  `4b61ee16148ae59760942c34cc150a61652f894fe27ae3f3ecb8941a502fada7`.
+  Release and installed binaries differed only by the expected NSIS marker.
+  The installed tools probed H.264 and converted VP8 to H.264 with a clean
+  PATH. Normal launch opened a responsive Planner window (PID 20684).
+  Detailed receipts remain under `.for-ai-local/hid/`.
+- [ ] A six-minute isolated test of the installed app was opened for the
+  physical left stick. No gamepad was visible through the Gamepad API,
+  the Windows device query no longer listed the controller and calibration
+  never started. Verify with a connected controller when available. Windows
+  recording still requires native XInput support.
+
+## Gamepad stick calibration on 2026-12-18
+
+Local checkout `codex/grid-zero-axes` at `1b5e78e55a35` with pre-existing
+edits. Corresponding local Runner `562b08623f9f` and VLC+ `89f608d6e2da`
+include compatible readers. The original staging was preserved.
+
+- [x] New left and right stick presets use square mapping and a 0% radial
+  deadzone until set. The Live input test accepts manual input or a guided
+  recommendation. Apply saves it for the selected stick. Windows uses stick
+  axes before the Gilrs filters. Legacy recipes retain their old response.
+- [x] 1,161 JavaScript checks, SurveyJS checks, browser and desktop builds
+  and 28 native input and gamepad tests passed. The native tests used an
+  isolated executable with the Windows common-controls manifest.
+- [x] Inspected the Live input test in Chrome at 320×480, 540×520, 688×630,
+  900×640, 900×960, 1480×640, 1480×960 and legacy 1280×800. Simulated 5%
+  resting drift suggested 6%. Full diagonal input reached (+1, +1).
+  Changing sticks preserved the manual and calibrated settings separately.
+- [x] Both release WebView and installed Ledger used the built assets.
+  Verified manual entry, square toggle, start, cancel, recommendation and
+  apply at 1480×960, then restoration at 900×640 and 1480×960. Initial
+  background tests were refused by native focus checks. Restoring the
+  Planner window allowed the test to run. Synthetic status samples kept the
+  prior 4% until Apply. The measured Pretext, accordion and overflow checks
+  passed across all 22 captures. See `.for-ai-local/stick/review.json`.
+- [x] Built and installed Ledger 0.4.0-alpha.1 in place on Windows.
+  The unsigned x64 NSIS installer exited 0. Installer SHA-256
+  `d711292af9c77fb10fff055c9781d6c4df6c7cfbc1126cf5e58204d80ca9d6d6`.
+  Windows registration and the Start menu target matched
+  `%LOCALAPPDATA%\Experiment Planner Ledger\affect-research.exe`. Its SHA-256 was
+  `b736c87706705d5aa7bf8cc70a114efcd5d07abe983f11371b0a16541a301782`.
+  The only change from release was the expected three-byte NSIS marker.
+  The normal launch opened a responsive Experiment Planner window
+  (PID 22292).
+  With a clean PATH, installed ffprobe identified the H.264 MP4 and bundled
+  FFmpeg converted VP8 to H.264 at unchanged dimensions. Receipts and
+  screenshots remain in the ignored `.for-ai-local/stick/` folder.
+- [x] The same synthetic Master 6 Library file (SHA-256
+  `d068210485d13b1b8e2269a941a02f9375102df790d602de9d5d2dc2e580e3fe`)
+  retained the right stick, 6% threshold and square mapping. Both JavaScript
+  readers agreed for three variants in English and German. Both native workers
+  recorded positive corner, neutral and negative corner in input events and
+  137 Hz samples during a simulated playing phase. Only synthetic data was used.
+- [x] A JavaScript sweep of 360 angles, 101 positions, six thresholds,
+  both sticks and both boundaries passed 872,640 cases in each project.
+- [ ] Physical controller drift, device-specific filtering and real input
+  timing remain unverified. No gamepad was detected for these checks.
+
+
+## Project folders for Ledger studies
+
+Use **Set Project Folder** in Ledger, Experiment Runner and VLC+ experiment mode.
+The selected root owns exactly two user-facing folders. Keep this layout from
+the first recording. Apply BIDS conventions to paths and names only. Full BIDS
+dataset validation is a separate task.
+
+```text
+Input/
+  Videos/
+    Originals/Beach.mov
+    Converted/Beach_emotional-reactivity_001.mp4
+  Library/emotional-reactivity_2026-12-15_r003.json
+Output/
+  emotional-reactivity/
+    sub-01/beh/sub-01_task-emotionalreactivity_run-01_beh.tsv
+    sourcedata/sub-01/sub-01_task-emotionalreactivity_run-01.xdf
+```
+
+- Ledger initializes both roots and the three input folders. Keep video folders
+  flat. Preserve original bytes and basename, reject conflicts, and use stable
+  suffixes from 001 for prepared MP4s. Preserve copy-first import. Existing
+  recipe-relative media identifiers resolve within Converted for this layout.
+- Use the study ID as the lowercase project slug, mapping underscores to
+  hyphens. Ledger saves one self-contained experiment JSON per revision,
+  including questionnaire definitions and library bindings. Videos stay external.
+  Use UTC YYYY-MM-DD and r001 upwards across dates. Never overwrite revisions.
+  Preserve the validated canonical inner recipe identity and asset hashes.
+- Both desktop runners consume the identical file and media. Use one Output
+  project across revisions. Use the same alphanumeric task label throughout,
+  removing slug separators. P001 maps to sub-01. Increment run-01 per participant
+  across revisions, preserving partial attempts. No revision or run subdirectories.
+  Write the behavioral TSV by default. Only create sourcedata for requested XDF.
+  Pair the files by participant, task and run. Keep source and timing semantics.
+- Preserve full internal evidence, recovery and recording receipts separately
+  under Output/.runner. Treat the entire output as private participant data.
+  Never publish it. Historical projects keep their old readers, paths and
+  settings. Do not silently relocate files. Browser delivery retains its own
+  capability limits. Standalone VLC+ and its unrelated recordings remain separate.
+
+### Project folder checks on 2026-12-17
+
+Local working trees used Ledger `1b5e78e55a35`, Runner `562b08623f9f` and
+VLC+ `89f608d6e2da`. VLC+ applies `ledger/project-layout.patch` after the
+existing patches against Runner `9fb964a93436`.
+
+The first synthetic Ledger Master 6 revision had SHA-256
+`46a210b58d7425026d4678b7b6478e0f62d1c426442dd9acf253f0a40ae8e926`.
+Its canonical recipe SHA-256 was
+`50a500aa1b13b2ac26974953d9db25f32ce4a6f18e76a4a6abce641396329da4`.
+It used 137 Hz full-attempt sampling and three video entries with two distinct
+hashes. The same bytes reopened in Ledger and both readers. Both native plan probes
+matched both JavaScript readers in English and German across all three
+variants. Checks rejected missing assets, altered integrity and unknown
+requirements.
+
+- The initial Ledger build passed 1,153 JavaScript tests, SurveyJS checks, both frontend builds
+  and Rust formatting. Chrome verified exact Master 5 and 6 re-saves,
+  restoration of full-attempt sampling at 137 Hz, a TSV-only new default,
+  collision rejection, playable MP4 import and the project controls between
+  320 and 1920 pixels. Browser imports require compatible MP4 files. Desktop
+  Ledger handles transcoding and rescans of manually added originals.
+  All ten filtered native tests passed on an isolated rerun, including the
+  packaged FFmpeg and ffprobe test with a direct MP4 and an AVI conversion.
+  The original wrapper had encountered Windows file locks while restoring
+  unrelated test executables after the selected tests passed.
+- In isolated Windows WebView sessions both native debug builds opened the
+  same single-file study and displayed `Output/study-one`. P001, variant-3,
+  both/en reached the fifth step, played the prepared MP4 and advanced to
+  the repeated occurrence at step six. Runner used HTML video (executable
+  SHA-256 prefix `bfe85f17b6f1`) and VLC+ used LibVLC (`1e552a3f9f22`).
+  This was validation playback. Native storage tests cover recording
+  separately. Physical input, timing, a full participant session, external
+  LSL devices and full BIDS validation remain outside this check.
+- Two separate native WebView sessions shared a second synthetic project
+  with LSL enabled (Library JSON SHA-256
+  `4f6cd85ac5b21ab8a43e2b6bac7e57b511a9175ee2127cb12cafa5e61708aa59`).
+  Runner armed its own streams for P001 and stopped before the experiment.
+  VLC+ suggested P002. Selecting P001 and variant-3 again allocated
+  `sub-01_task-studyone_run-02.xdf` in the same `sourcedata/sub-01`.
+  Run 01 retained its SHA-256. Both zero-sample recordings were marked
+  failed as expected, with private receipts and no spurious behavioral TSV.
+  Logs are in Runner's ignored `.for-ai-local/project-layout/handoff-*.log`.
+- **Ledger installed and verified on Windows.** The combined unsigned x64
+  NSIS installer for 0.4.0-alpha.1 exited 0. Its SHA-256 was
+  `b6de32fad109b39ffd7260033a3e7aea2a25bc5b532b7b6922848424f4996a45`.
+  The installed executable SHA-256 was
+  `83c5e7217558e353fa59b2fa3f55bb69d67c7be85a56f8895541bcabe7d63dd7`.
+  Only the expected three-byte Tauri marker (UNK to NSS) differs from
+  release `d00f043b81e9`. The uninstaller registration, Start menu target,
+  bundled FFmpeg and ffprobe hashes, clean PATH media checks, visible window
+  and enabled workspace control were verified. The regular app remained open.
+- In an isolated session of that installed executable, the native **Set
+  Project Folder** picker created only Input and Output. A rescan preserved
+  the two originals and produced a matching MP4 copy and an AVI transcode
+  with 001 and 002 suffixes. The installed **Load JSON** dialog selected the
+  correct project, and **Save unchanged copy** added only r002 in Input/Library.
+  Reopening r002 and confirming verified all three clips and enabled the next
+  step. The existing reversible annotation IDs still encode underscores as %5F.
+- Ledger's combined build passed 1,154 Node checks. Its installation receipts
+  are in the ignored `.for-ai-local/sequence/` directory, with independent
+  verification in `.for-ai-local/project-layout/installed-identity.json`.
+  The original installer `c097766133dd` was superseded. No user project was
+  migrated.
+- The original synthetic study above carried a historical controlled-renderer
+  metadata receipt. Both players could play it. Ledger could reopen and copy
+  it, but correctly declined to confirm a different metadata source when
+  rescanning. The generated FFmpeg fixture in VLC+ `ledger/correspondence.mjs`
+  now uses desktop Ledger's square-pixel, identity-orientation snapshot for
+  those generated clips. Production validation and saved studies are unchanged.
+- The installed Ledger revision r002 and its original have identical SHA-256
+  `87f302f786144e314f8da9bb9c57e75c9930d94529498c613058bc006da7e529`.
+  The canonical recipe SHA-256 is
+  `c02f080d84fb6cac5b27fc3b626b018ef38b2cb222fc43ad28d50dc4f4765ca7`.
+  Both native debug players opened r002 for P001, variant-3, both/en, played
+  step five and advanced to step six. See Runner's ignored
+  `.for-ai-local/project-layout/` for the installed picker and revision
+  checks, playback and native output logs.
+- Both players passed 12 native checks each, including a TSV header and row,
+  XDF pairing, repeat runs across revisions, modified-file checks and junction
+  rejection. For the new fixture, both native plans matched both JavaScript
+  readers for all three variants in English and German. Checks used synthetic
+  data. External LSL hardware and participant timing were outside these tests.
+
+## New study sampling frequency — 2026-12-17
+
+- [x] Set the new Ledger study default to 20 Hz. The numeric field, its
+  readout and preview use the same setting. Preserved the 1–240 Hz range,
+  explicit rates in saved recipes and the historical portable v1 import
+  fallback. Regression checks cover 1, 20, 130 and 240 Hz. Legacy test
+  studies with 130 Hz records now declare their rate independently.
+- [x] Verified the locked install, 1,155 Node tests, SurveyJS checks,
+  browser and desktop frontend builds. The browser displayed 20 Hz on
+  a fresh study, retained 130 Hz on restoration, and showed the new field
+  without overflow at 320, 900, 1100 and 1480 CSS pixels. No changes to
+  layout or copy. Local receipts are under `.for-ai-local/default20/`.
+- [x] Working trees used Ledger `1b5e78e55a35`, Runner `562b08623f9f`
+  and VLC+ `89f608d6e2da`. Saved and reopened a synthetic P001, variant-1
+  English full-attempt study with the new default. Its bundle SHA-256 was
+  `65fa07df82e1e35740000cfd8c593300dd40bdedc8d69ce19eafb258e1edaa4a`.
+  Both JS and native readers agreed on the policy and five steps. Both
+  players completed three muted clips with two intervals and pointer input.
+  At 20 Hz the installed Runner bytes recorded 495 samples with zero
+  missed slots. The VLC+ debug build recorded 639 with one missed slot
+  during compilation. Native samples, public tables and gap records agreed.
+  The first input check stopped before acquisition and passed on retry.
+  See Runner's ignored `.for-ai-local/timing-1217/`. Local validation only.
+  Classic was absent locally and unchanged. No wire format changes.
+- [x] Built the unsigned Windows x64 package `d65799484304` from the
+  working tree on `codex/grid-zero-axes` after switching to the local
+  Cargo cache. The installed 0.4.0-alpha.1 executable `9e65515efbfc`
+  matched the build except for the expected NSIS marker. Verified the
+  shortcut, bundled probe and video conversion. After allowing the initial
+  workspace scan to finish, the release WebView and installed app both
+  showed 20 Hz on a new study and restored 130 Hz at 1480 × 960 with
+  no field overflow. Launched the normal installed app and verified a
+  responding window. Local changes only. No commit or publication.
+
 ## Purpose and product boundary
 
 Experiment Planner Ledger helps researchers author local video-affect studies. Its sibling is
@@ -1452,3 +1861,69 @@ Direct local execution took about 10 minutes. Receipts are in
 
 Direct local execution took about 9 minutes. Receipts are in
 `.for-ai-local/saturation-base/`. No worker, push or merge.
+
+## Physical input device picker — 2026-12-17
+
+- [x] Replaced the Input tab dropdown with five SVG device buttons. Keyboard
+  and gamepad controls have separate choices and highlighted keys or sticks.
+  All nine preset IDs, the custom binding path and recipe formats are unchanged.
+- [x] The picker regression failed on the old dropdown. All 93 focused and
+  1,150 full tests passed, plus SurveyJS and the browser build. Chrome passed
+  28 rendered checks from 320 × 480 and 568 × 360 through 1480 × 960, including
+  200% root text, spacing overrides, a German label, both disclosures, Pretext,
+  even row gaps, keyboard activation, custom restore and all nine bindings.
+  Live input accepted Up, then only W for up after switching to WASD.
+  Capturing Q produced a custom binding. Selecting Keyboard restored arrows.
+- [x] Saved and reopened a synthetic right-stick study with verified assets,
+  SHA-256 `1546398e672fccc778ed6168c3c632e0677c540ef84f27743c19830e1be3a2cd`.
+  Both readers and the native plan probe agreed on all six selections.
+  Unknown requirements and missing or modified questionnaire assets failed.
+  Runner `562b086` and VLC+ `89f608d` both read axes 2 and 3, mapped synthetic
+  input to (0.35, 0.65), and played video 5 for P001, both/en, variant-3 in
+  Chrome with synthetic host replies. Restored the normal player timeout after
+  the shortened test timer expired. HTML video and hidden LibVLC both advanced.
+- [x] Built the desktop frontend and unsigned x64 NSIS installer
+  (`08EA3DFF5A13`, zlib) from staged tree `ec44c74`. The release WebView
+  (`87466C10AA0C`) passed all 13 rendered states at 900 × 640 through
+  1480 × 960. Inspected 41 browser and WebView states in total.
+- [ ] BLOCKED on installation. The existing Ledger session showed a non-default
+  right stick and an unsaved design. Silent setup terminates that process.
+  Preserve the open draft until the user closes Ledger or clears it for
+  discard. Then run the installation, binary comparison, clean PATH media
+  checks, installed UI verification and normal launch. Record the combined
+  visual evidence and commit the staged change only after these checks.
+- [ ] Physical input and recorded output remain unqualified in both installed
+  runners. No participant session or recording was started.
+
+Local evidence is in `.for-ai-local/input-devices/` on `codex/grid-zero-axes`
+from `1b5e78e`. Pre-existing diagnostics, attachment and skill edits are outside
+the change. Direct local execution took about 30 minutes including the rebuild
+for enlarged text. No worker, commit, push or merge.
+
+## Sequential Ledger navigation — 2026-12-17
+
+- [x] Moved confirmation and final save into the persistent footer. Earlier
+  tabs stay editable. Stale confirmations lock later tabs without clearing
+  drafts. Unchanged recipe copies remain available on the first sheet.
+- [x] After the initial regression failures, all 63 focused and 1,154 full
+  Node tests passed. SurveyJS, both frontend builds and 97 browser checks
+  passed. The synthetic save, unchanged copy and rebound export shared
+  SHA-256 `fd544d9af9ba32cb62b979b2454defcc874bd30fe02b6821dd16106640f65f40`.
+- [x] Inspected 17 Chrome states from 320 × 480 and 568 × 360 to 1480 × 960
+  including 200% text, a German label with spacing overrides, keyboard
+  traversal and invalid-field focus. Verified nine states each in the release
+  and installed WebViews at 900 × 640 through 1480 × 960. The first native
+  startup scan replaced the synthetic catalogue and relocked the later tabs.
+  Retested after the scan settled. All 35 visual checks passed.
+- [x] The user authorized closing the unsaved draft. This resolves the prior
+  installation blocker with a combined build including the device picker and
+  existing project-folder changes. Installed unsigned x64 NSIS `b6de32fad109`
+  with exit 0. Installed `0.4.0-alpha.1` binary `83c5e7217558` matched the
+  release except for the NSIS marker. Bundled media probe and conversion
+  passed with a clean PATH. Relaunched normally and left Ledger responding.
+
+Direct local checks and a scoped patch are in `.for-ai-local/sequence/`.
+Built working source tree `d24db3a` with a separate verification index at
+`1b5e78e` on `codex/grid-zero-axes`. Existing staged and unstaged work overlaps
+these paths. Keep those changes separate at commit time. No commit, push,
+merge, participant run or change to recipe semantics from this navigation work.
